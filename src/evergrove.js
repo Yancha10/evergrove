@@ -47369,12 +47369,17 @@ void main(){
           saveMine: () => lvMineSave(),
           calm: () => !!n.motion, // «Reducir movimiento» activado
           // Lavado: llevar al paseante a un punto de la Tierra (para los enlaces «ven aquí»).
-          teleport: (e, t) => {
+          teleport: (e, t, r) => {
             if (!Number.isFinite(e) || !Number.isFinite(t) || Math.abs(e) > 2e4 || Math.abs(t) > 2e4 || p.active()) return !1;
             V?.close();
             let n = [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6], [3, 3], [-3, -3], [3, -3], [-3, 3], [6, 0], [-6, 0], [0, 6], [0, -6]]
               .map(([n, r]) => TP([e + n, t + r]))
               .find((e) => f.can(e));
+            // Lavado: con un rumbo en grados (0 norte, 90 este) el paseante mira hacia allí.
+            if (n && Number.isFinite(r)) {
+              let e = (r * Math.PI) / 180;
+              return (ao(`earth`, n, new U(Math.sin(e), 0, -Math.cos(e))), f.camera(1, !0), !0);
+            }
             return n ? (ao(`earth`, n), !0) : !1;
           },
           church: () => ({ x: L[0], z: L[1] }),
