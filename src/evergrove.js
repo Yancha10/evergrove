@@ -47478,7 +47478,7 @@ void main(){
     function wa() {
       if (ho() || V || f.space !== `earth`) return;
       if (f.perch) return i.warn(`Desde el campanario no se puede volar. Baja primero a la iglesia.`);
-      if (f.lvDeck) return i.warn(`Baja del catamarán para volar.`);
+      if (f.lvDeck) return i.warn(globalThis.Evergrove?._alt?.() ? `En la estación no se vuela: aquí se camina agarrado a los pasamanos.` : `Baja del catamarán para volar.`);
       if (f.boat) return i.warn(`Baja de la barca para volar.`);
       let e = !p.active(),
         t = p.toggle();
@@ -47738,6 +47738,9 @@ void main(){
       else if (e === `belesar`) ao(`earth`, TP([4532, 5205]), new U(-0.95, 0, -0.3));
       else if (e === `eiras`) ao(`earth`, TP([1548, 4835]), new U(0, 0, -1));
       else if (e === `burgueira`) ao(`earth`, TP([800, 3000]), new U(0, 0, -1));
+      // Estación Espacial: el paseante queda en tierra bajo la estación y el plugin
+      // estacion-espacial.js lo sube a bordo con una cubierta (lv.deck) y su propio cielo.
+      else if (e === `iss`) (ao(`earth`, TP([-620, -640]), new U(1, 0, 0)), globalThis.Evergrove?.bus?.emit(`iss`, `enter`));
       else if (dt(e)) Sn(e);
       else if (te(e)) {
         let t = P[e];
@@ -48202,7 +48205,9 @@ void main(){
         (O.visible = b.root.visible && !p.active()),
         b.label && (b.label.visible = !V),
         S.animate(o, f, g, n.motion, !!V),
-        c.render(I, d),
+        // Estación Espacial: un plugin puede pedir que se dibuje otra escena (espacio, Tierra
+        // y estación) con el paseante dentro; luego el paseante vuelve a la escena del juego.
+        ((e) => (e ? (e.add(b.root, O), c.render(e, d), I.add(b.root, O)) : c.render(I, d)))(globalThis.Evergrove?._alt?.()),
         ua && ((ua = !1), (e.dataset.ready = `true`), e.dispatchEvent(new Event(`worldready`))),
         ma++,
         (da = da * 0.963 + 0.037 * Math.min(r, 140)),
@@ -50721,6 +50726,11 @@ void main(){
                 ),
                 s.append(r));
             }
+            // Estación Espacial Internacional, también desde el menú de los planetas.
+            let lvI = o(`Estación Espacial`, () => t(`iss`));
+            (lvI.setAttribute(`aria-label`, `Estación Espacial Internacional`),
+              lvI.caption?.append(a(`small`, `Laboratorios, nodos y la Cupola sobre la Tierra`)),
+              s.append(lvI));
             r.append(i, s);
           },
           `moon`,
@@ -51096,6 +51106,7 @@ void main(){
         s(`Belesar`, `pin`, () => $?.go(`belesar`), `Ribeira Sacra, presa y socalcos`),
         s(`As Eiras`, `pin`, () => $?.go(`eiras`), `Baixo Miño, al sur`),
         s(`Planetas`, `moon`, () => $?.go(`mars`), `De Mercurio a Neptuno`),
+        s(`Estación Espacial`, `moon`, () => $?.go(`iss`), `La Estación Espacial Internacional, por dentro`),
         s(`Tren de estrellas`, `moon`, () => $?.go(`portal`), `Vega, la Luna, Nácar y Ámbar`),
       ),
       r.append(a(`h3`, `A dónde ir`), c, i),

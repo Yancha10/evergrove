@@ -7,8 +7,8 @@
 //             pequeño explorador de ruedas (sin marcas).
 //   Júpiter   bandas de nubes que corren en el cielo, la Gran Mancha Roja y óvalos blancos.
 //   Saturno   bandas suaves y el hexágono del polo norte justo encima de la llegada.
-//   Urano     bruma verdosa y auroras.
-//   Neptuno   bandas azules muy rápidas, la Gran Mancha Oscura, nubes blancas y auroras.
+//   Urano     bruma verdosa (las auroras las pone el plugin «auroras»).
+//   Neptuno   bandas azules muy rápidas, la Gran Mancha Oscura, nubes blancas (auroras: plugin «auroras»).
 // En todos: un Sol del tamaño que toca según la distancia, la Tierra pequeñita y azul
 // en el cielo y un cartel con un dato real.
 // Todo se construye la primera vez que se llega a cada planeta y solo se ve allí, fuera
@@ -289,40 +289,6 @@
         holder.add(spin);
         holder.userData.spin = spin;
         return holder;
-      }
-      // Auroras: cortinas que ondulan (se mueven unos cientos de vértices por fotograma).
-      function aurora(dist, az0, az1, y0, h, c0, c1, seed) {
-        const N = 44,
-          p = new Float32Array((N + 1) * 2 * 3),
-          c = new Float32Array((N + 1) * 2 * 4),
-          ix = [],
-          a = col(c0),
-          b = col(c1);
-        for (let i = 0; i < N; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 3, i * 2, i * 2 + 3, i * 2 + 2);
-        const g = new T.BufferGeometry();
-        g.setAttribute(`position`, new T.BufferAttribute(p, 3));
-        g.setAttribute(`color`, new T.BufferAttribute(c, 4));
-        g.setIndex(ix);
-        const m = new T.Mesh(g, skyMat({ blending: ADD }));
-        m.renderOrder = -1;
-        m.frustumCulled = !1;
-        const update = (t) => {
-          for (let i = 0; i <= N; i++) {
-            const u = i / N,
-              az = az0 + (az1 - az0) * u,
-              rr = dist + 9 * Math.sin(u * 11 + t * 0.35 + seed) + 4 * Math.sin(u * 23 - t * 0.6),
-              x = Math.cos(az) * rr,
-              z = Math.sin(az) * rr,
-              lift = 5 * Math.sin(u * 7 + t * 0.25 + seed),
-              glow = (0.35 + 0.65 * Math.max(0, Math.sin(u * 17 - t * 0.9 + seed))) * Math.sin(Math.PI * u);
-            p.set([x, y0 + lift, z, x * 1.02, y0 + lift + h * (0.8 + 0.3 * Math.sin(u * 13 + t * 0.4)), z * 1.02], i * 6);
-            c.set([a.r, a.g, a.b, 0.75 * glow, b.r, b.g, b.b, 0], i * 8);
-          }
-          g.attributes.position.needsUpdate = !0;
-          g.attributes.color.needsUpdate = !0;
-        };
-        update(0);
-        return { mesh: m, update };
       }
       // La Tierra: una canica azul con continentes, su halo y su nombre.
       function earth(dir, dist) {
@@ -723,10 +689,7 @@
                 [-0.55, `#86d0d4`, 0.45],
               ]),
             );
-          const cols = id === `uranus` ? [[`#7dffc8`, `#b48cff`], [`#9ff6ff`, `#ff9ad8`]] : [[`#78e6ff`, `#c08cff`], [`#9fffd2`, `#7aa8ff`]];
-          const au = [aurora(130, -2.6, -1.2, 22, 34, cols[0][0], cols[0][1], 1), aurora(150, -1.6, -0.3, 30, 28, cols[1][0], cols[1][1], 4)];
-          for (const a of au) P.sky.add(a.mesh);
-          ticks.push((dt, t) => au.forEach((a) => a.update(t)));
+          // Las auroras polares las pone el plugin «auroras».
         }
         P.tick = (dt, t) => {
           for (const [s, rate] of spots) s.rotation.y += dt * rate;
