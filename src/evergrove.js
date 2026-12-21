@@ -31350,6 +31350,7 @@ float lvFruitShow(float z){
       d = { value: 0 },
       f = { value: 1 },
       lvYear = { value: 0.5 },
+      lvPush = { value: new U(0, -1e4, 0) },
       p = new S0({ vertexColors: !0, side: 2 });
     p.onBeforeCompile = (p) => {
       (Object.assign(p.uniforms, {
@@ -31357,6 +31358,7 @@ float lvFruitShow(float z){
         uWind: r,
         uLeaf: i,
         uGrass: a,
+        uLvPush: lvPush,
         uFrost: o,
         uLamplight: c,
         uBloom: s,
@@ -31369,7 +31371,7 @@ float lvFruitShow(float z){
         uYear: lvYear,
       }),
         (p.vertexShader =
-          `attribute vec3 brush; varying vec3 worldBrush,worldNrm;varying float meadow,canopy;uniform float uClock,uWind,uFrost,uBloom,uFruit,uYear;uniform vec3 uLeaf,uGrass;uniform vec4 uSeason;
+          `attribute vec3 brush; varying vec3 worldBrush,worldNrm;varying float meadow,canopy;uniform float uClock,uWind,uFrost,uBloom,uFruit,uYear;uniform vec3 uLeaf,uGrass,uLvPush;uniform vec4 uSeason;
 ` +
           LV_FRUIT_GLSL +
           s5 +
@@ -31422,6 +31424,23 @@ float lvFruitShow(float z){
        float sweep=max(0.,brush.y)*brush.x*gust;
        transformed.y-=sweep*.19*gust;
        vColor.rgb+=vColor.rgb*sweep*vec3(1.96,1.34,.53);
+     }
+     // Lavado: la hierba y las flores se apartan un poco al pasar el paseante.
+     if (brush.x>0. && brush.y>0.) {
+       vec2 away=worldBrush.xz-uLvPush.xz;
+       float dd=length(away);
+       if (dd<1.15 && abs(worldBrush.y-uLvPush.y)<1.6) {
+         float k=1.-dd/1.15;
+         k*=k*brush.x*.55;
+         vec2 dir=away/max(dd,.05);
+         #ifdef USE_INSTANCING
+         vec3 a3=vec3(dir.x,0.,dir.y);
+         transformed.xz+=k*vec2(dot(instanceMatrix[0].xyz,a3),dot(instanceMatrix[2].xyz,a3))*inversesqrt(max(.00001,dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz)));
+         #else
+         transformed.xz+=k*dir;
+         #endif
+         transformed.y-=k*.35;
+       }
      }`,
             )),
         (p.fragmentShader =
@@ -31524,6 +31543,7 @@ float lvFruitShow(float z){
       season: u,
       fruit: d,
       year: lvYear,
+      push: lvPush,
       grade: f,
       paint: e,
       shadow: g,
@@ -46602,7 +46622,7 @@ void main(){
         fo(),
         po());
       let l = _D(ca, la(), o);
-      if (((ca = l), globalThis.Evergrove?._frame({ dt: o, t: ta, env: l }), be.update(l, ta, f.pos), et?.update(l, o, f.pos, n.motion), Se)) {
+      if (((ca = l), u.push && (f.space === `earth` && !f.inside && !p.active() ? u.push.value.copy(f.pos) : u.push.value.set(0, -1e4, 0)), globalThis.Evergrove?._frame({ dt: o, t: ta, env: l }), be.update(l, ta, f.pos), et?.update(l, o, f.pos, n.motion), Se)) {
         let e = p.active() ? 0 : w(f.pos.x, f.pos.z);
         (et && (et.points.visible = e < 0.07),
           e > 0 && ((be.fill.intensity *= 1 - 0.37 * e), (be.sun.intensity *= 1 - 0.54 * e)),
