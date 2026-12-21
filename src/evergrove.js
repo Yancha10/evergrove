@@ -337,6 +337,9 @@
       // Esencial: los planetas enanos más conocidos
       ceres: { name: `Ceres`, r: 14, base: `moon`, sky: 0xcfc8bd, desc: `Planeta enano del cinturón de asteroides, con manchas brillantes de sal` },
       pluto: { name: `Plutón`, r: 16, base: `moon`, sky: 0xd8c7b8, desc: `Planeta enano helado, con un gran corazón de nieve` },
+      // Esencial: dos planetitas inventados para Evergrove
+      brio: { name: `Brío`, r: 12, base: `amber`, sky: 0xf3b98a, desc: `Planetita de entrenamiento: circuito de agilidad para correr con tu mascota` },
+      ocaso: { name: `Ocaso`, r: 9, base: `star`, sky: 0xf6b77c, desc: `Un planetita diminuto donde el sol siempre está a punto de ponerse` },
     };
   }
   function lvSol(e) {
@@ -356,6 +359,8 @@
       saturn: [`trocito de anillo`, `trocitos`, 0xf2e2b8, `Los anillos de Saturno son hielo y roca, finos como un papel.`, `Saturno flotaría en una bañera lo bastante grande.`, `Titán, su luna mayor, tiene lagos y lluvia.`],
       uranus: [`cristal de hielo`, `cristales`, 0xbff1ee, `Urano gira tumbado, rodando por su órbita.`, `Cada polo pasa cuarenta y dos años de día y otros tantos de noche.`, `Su color viene del metano de sus nubes.`],
       ceres: [`grano de sal brillante`, `granos`, 0xf2f0e6, `Ceres es el objeto más grande del cinturón de asteroides.`, `Sus manchas brillantes del cráter Occator son sal.`, `Fue el primer asteroide descubierto, en 1801.`],
+      brio: [`medalla de agilidad`, `medallas`, 0xffd36a, `Brío es un planetita para entrenar: corre el circuito con tu mascota.`, `Una vuelta entera a Brío son solo setenta y cinco pasos.`, `Los perros pastores son los campeones de agilidad.`],
+      ocaso: [`luz de atardecer`, `luces`, 0xffb36a, `En Ocaso, el sol siempre está a punto de ponerse.`, `Si mueves el banco unos pasos, vuelves a ver el atardecer.`, `Aquí cabe un solo árbol, y lo cuidamos entre todos.`],
       pluto: [`copo de nitrógeno`, `copos`, 0xf3e3d0, `El corazón de Plutón es una llanura de hielo de nitrógeno.`, `Caronte, su luna, es casi la mitad de grande que él.`, `Un año en Plutón dura doscientos cuarenta y ocho años de la Tierra.`],
       neptune: [`gota azul`, `gotas`, 0x8fb4f0, `En Neptuno soplan los vientos más rápidos del sistema solar.`, `Un año aquí dura ciento sesenta y cinco años de la Tierra.`, `Fue el primer planeta encontrado con cálculos antes que con el telescopio.`],
     }[e];
@@ -45846,6 +45851,8 @@ void main(){
             neptune: J(`#28549e`, `#7fa6ea`, 0.55 + l * 0.45 + n * 0.15),
             ceres: J(`#5f5a55`, `#a8a299`, 0.55 + l * 0.5 + e * 0.35),
             pluto: J(`#8a6a55`, `#efe2d2`, 0.5 + l * 0.5 + n * 0.2),
+            brio: J(`#4f8a3a`, `#a8d26a`, 0.5 + l * 0.5 + n * 0.15),
+            ocaso: J(`#7a5a8a`, `#e8b0a0`, 0.5 + l * 0.5 + e * 0.15),
           }[t];
         if (t === `jupiter`) {
           let e = Math.hypot(r.x - 0.35, r.y - 0.82, r.z - 0.42);
@@ -48340,6 +48347,8 @@ void main(){
             BufferAttribute: eh,
             Points: r1,
             PointsMaterial: T_, // Esencial
+            BoxGeometry: l1, // Esencial
+            TorusGeometry: p0, // Esencial
             Box3: sm, // Esencial
             SRGB: nd,
             AdditiveBlending: 2,
@@ -48736,6 +48745,8 @@ void main(){
         neptune: [170, -28],
         ceres: [149, -77],
         pluto: [176, -14],
+        brio: [126, -60],
+        ocaso: [100, -112],
         ridge: [-78, -79],
         dunes: [83, 51],
       },

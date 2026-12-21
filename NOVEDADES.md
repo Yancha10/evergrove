@@ -84,3 +84,7 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - **Planetas enanos**: Ceres y Plutón (con Caronte en el cielo), en el menú Planetas.
 - **Arreglos**: llegada a Burgueira en el prado (antes dentro de una casa), cartel de salida
   del fondo del mar que ya no tapa la cámara y rótulo correcto en la Estación Espacial.
+- **Dos planetitas inventados**: **Brío**, con un circuito de agilidad (salida, slalom, aros, rampa,
+  túnel, podio y cuenco de agua) para correr con tu mascota, y **Ocaso**, un planeta diminuto con
+  el sol siempre bajo, un árbol de farolillos con columpio, un banco, un catalejo, un pozo y lavanda.
+- Ceres y Plutón con cráteres propios; Plutón con su corazón de hielo y Ceres con sus manchas de sal.
