@@ -200,6 +200,8 @@
 .lv-chat-card input{border:1px solid var(--line,#d7d7c1);border-radius:10px;padding:6px 8px;font:inherit;background:#fff}
 .lv-chat-card .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .lv-chat-count{font-size:12px;opacity:.75;padding-left:4px}
+.lv-chat-form{flex-wrap:wrap}.lv-chat-quick{flex-basis:100%;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.lv-chat-quick::-webkit-scrollbar{display:none}
+.lv-chat-form .lv-chat-quick button{background:transparent;color:inherit;border:1px solid var(--line,#d7d7c1);border-radius:999px;padding:3px 10px;font-size:13px;white-space:nowrap}
 .tool.lv-chat-on{background:var(--ink,#153c33);color:#faf7ea}
 .lv-chat[hidden],.lv-chat [hidden]{display:none!important}
 @media (pointer:coarse){.lv-chat{bottom:calc(max(84px,80px + var(--inset-bottom,0px)) + 118px);width:min(300px,calc(100vw - 32px))}.lv-chat-log{max-height:22vh}}
@@ -214,7 +216,16 @@
         more = ui.el(`button`, `···`, `ghost`);
       ((input.maxLength = cfg.maxLength), (input.placeholder = `Escribe a quien esté cerca`), (input.enterKeyHint = `send`), (input.autocomplete = `off`));
       ((send.type = `submit`), (more.type = `button`), (more.title = `Ajustes del chat`));
-      form.append(input, send, more);
+      // Frases rápidas para quien no quiere teclear (sobre todo en el móvil).
+      const quick = ui.el(`div`, ``, `lv-chat-quick`);
+      for (const t of cfg.quick ?? [`Hola`, `Qué bonito`, `Un abrazo`, `Te acompaño`, `Buen paseo`]) {
+        const b = ui.el(`button`, t);
+        ((b.type = `button`), (b.onclick = () => ((input.value = t), form.requestSubmit ? form.requestSubmit() : form.onsubmit({ preventDefault() {} }))));
+        quick.append(b);
+      }
+      form.append(quick, input, send, more);
+      // Lectores de pantalla: anunciar los mensajes nuevos sin interrumpir.
+      log.setAttribute?.(`aria-live`, `polite`);
       box.append(log, count, form);
       box.hidden = !0;
       ui.app.append(box);
