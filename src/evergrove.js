@@ -36927,6 +36927,10 @@ vec2 alongWind() {
       },
     };
   }
+  // Lavado: aspecto real de casas de Burgueira (Street View y satélite, dic 2026).
+  // w pared, st granito en todas las caras, b/bh zócalo de piedra, f plantas, r tejado,
+  // d puerta, dt tipo (m metálica, g cristal, w madera), fr marcos, bal balcón, pt patín, ch chimenea.
+  var lvLook = {"154":{"r":"#8a8784"},"169":{"r":"#9e5f4c"},"193":{"r":"#8a8784"},"210":{"r":"#c4603c","w":"#dcd8cf","f":2,"fr":"#5a4636"},"219":{"r":"#c8643a","w":"#ece8df","f":3,"d":"#e9e6df","dt":"g","bal":"#f2f2f0","shop":"Bar Rocha"},"221":{"r":"#8a8784"},"223":{"w":"#958f85","f":1,"d":"#6d777c","dt":"m","st":1},"225":{"r":"#a9573d","w":"#928b80","f":1,"d":"#6a5642","dt":"w","st":1},"242":{"r":"#8a8784"},"301":{"r":"#8e766c"},"311":{"r":"#9e5f4c","w":"#9a948a","f":1,"d":"#6d777c","dt":"m","ch":"#a8432e","st":1},"314":{"r":"#8e766c"},"336":{"r":"#8e766c"},"350":{"w":"#efede6","b":"#8f897f","bh":2.8,"f":3,"r":"#c4603c","d":"#e9e6df","fr":"#f2f2f0","bal":"#f2f2f0"},"361":{"r":"#8e766c"},"392":{"r":"#b85a3a","w":"#b3b2ae","f":3,"d":"#e3e3e0","fr":"#f2f2f0","bal":"#f2f2f0"},"404":{"r":"#b05a3c","w":"#958f85","f":1,"st":1},"413":{"r":"#b85a3a","w":"#b3b2ae","f":3,"fr":"#f2f2f0"},"424":{"r":"#9e5f4c","w":"#9c4644","b":"#6e6b66","bh":2.6,"f":2,"d":"#a8302c"},"430":{"r":"#8a8784"},"436":{"w":"#8e877c","f":2,"r":"#a8583e","d":"#6b5a4a","fr":"#f2f2f0","bal":"#6b4a33","st":1},"450":{"r":"#8a8784"},"451":{"r":"#c4643c"},"488":{"r":"#b05a3c"},"582":{"r":"#b05a3c"},"584":{"r":"#a9573d","w":"#8f887d","f":2,"d":"#5c4a3a","fr":"#3e3a36","pt":1,"st":1},"585":{"r":"#9e5f4c"}};
   function rE(e, t, n, r, i) {
     let { points: a, x: o, z: s, yaw: c, d: l, id: u } = t,
       o_ = o,
@@ -36934,7 +36938,7 @@ vec2 alongWind() {
       n_ = n,
       d = l * 0.5,
       f = Math.min(3.48, d * (r ? 0.278 : 0.433)),
-      p = r ? `#72675e` : [`#ae563b`, `#b45132`, `#ba6544`, `#974738`, `#b96944`][u % 5],
+      p = r ? `#72675e` : (lvLook[u]?.r ?? [`#ae563b`, `#b45132`, `#ba6544`, `#974738`, `#b96944`][u % 5]),
       m = a.map(([e, t]) => h(e - o, t - s, c)),
       g = ([e, t]) => [e, f * (1 - Math.abs(t) / d), t];
     e.place([o, n, s], [0, c, 0]);
@@ -36982,7 +36986,7 @@ vec2 alongWind() {
         continue;
       let s = a + (o - a) * 0.31;
       lvChimneys.set(u, [o_ + s * Math.cos(c) + 0.33 * Math.sin(c), n_ + f + 1.45, s_ - s * Math.sin(c) + 0.33 * Math.cos(c)]);
-      e.box([s, f + 0.3, 0.33], [0.61, 1.46, 0.57], eE)
+      e.box([s, f + 0.3, 0.33], [0.61, 1.46, 0.57], lvLook[u]?.ch ?? eE)
         .box([s, f + 1.05, 0.33], [0.76, 0.159, 0.72], wT)
         .box([s, f + 1.21, 0.33], [0.54, 0.18, 0.51], ET)
         .box([s, f + 1.33, 0.33], [0.81, 0.16, 0.72], p);
@@ -37019,16 +37023,16 @@ vec2 alongWind() {
     }
     e.effects();
   }
-  function aE(e, t, n, r, i, a = !0) {
+  function aE(e, t, n, r, i, a = !0, lvF, lvS) {
     if (
       (e
-        .box([t, n, 0.053], [1.274, 1.534, 0.166], eE)
-        .box([t, n, 0.142], [1.063, 1.364, 0.056], ET)
+        .box([t, n, 0.053], [1.274, 1.534, 0.166], lvS ?? eE)
+        .box([t, n, 0.142], [1.063, 1.364, 0.056], lvF ?? ET)
         .effects(0, -1.69)
         .box([t, n, 0.18], [0.97, 1.286, 0.038], `#416063`)
         .effects()
         .box([t, n - 0.792, 0.168], [1.397, 0.15, 0.423], TT),
-      a && e.box([t, n, 0.24], [0.053, 1.41, 0.069], TT).box([t, n + 0.084, 0.24], [1.002, 0.061, 0.069], TT),
+      a && e.box([t, n, 0.24], [0.053, 1.41, 0.069], lvF ?? TT).box([t, n + 0.084, 0.24], [1.002, 0.061, 0.069], lvF ?? TT),
       i)
     )
       for (let i of tE) {
@@ -37040,7 +37044,7 @@ vec2 alongWind() {
   }
   function oE(e, t, n, r) {
     let i = t - 0.62,
-      a = r ? `#f3e6cc` : ET;
+      a = typeof r == `string` ? r : r ? `#f3e6cc` : ET;
     e.box([0, n, 0.54], [i, 0.182, 1.28], eE)
       .box([0, n + 1.019, 1.14], [i, 0.085, 0.083], a)
       .box([0, n + 0.32, 1.14], [i, 0.061, 0.061], a);
@@ -37053,12 +37057,31 @@ vec2 alongWind() {
         eE,
       );
   }
-  function sE(e, t, n, r) {
+  function sE(e, t, n, r, lvT, lvS) {
     let i = r ? 2.93 : 1.361;
-    e.box([t, 1.201, 0.089], [i + 0.412, 2.57, 0.217], eE)
-      .box([t, 1.114, 0.219], [i, 2.352, 0.104], ET)
-      .box([t, 0.015, 0.323], [i + 0.53, 0.166, 0.684], `#b6a386`);
+    e.box([t, 1.201, 0.089], [i + 0.412, 2.57, 0.217], lvS ?? eE)
+      .box([t, 1.114, 0.219], [i, 2.352, 0.104], lvT ? J(n, `#1e1e1e`, 0.35) : ET)
+      .box([t, 0.015, 0.323], [i + 0.53, 0.166, 0.684], lvS ?? `#b6a386`);
     for (let r of tE) {
+      // Lavado: puerta metálica de lamas, de cristal con perfil o de tablones de madera
+      if (lvT === `m`) {
+        e.box([t + r * i * 0.245, 1.139, 0.278], [i * 0.468, 2.234, 0.103], n);
+        for (let a = 0.3; a < 2.2; a += 0.22) e.box([t + r * i * 0.245, a, 0.335], [i * 0.45, 0.05, 0.02], J(n, `#ffffff`, 0.18));
+        e.box([t + r * 0.07, 1.05, 0.36], [0.03, 0.22, 0.04], `#2b2b2b`);
+        continue;
+      }
+      if (lvT === `g`) {
+        e.box([t + r * i * 0.245, 1.139, 0.278], [i * 0.468, 2.234, 0.103], n);
+        e.effects(0, -1.69).box([t + r * i * 0.245, 1.17, 0.335], [i * 0.36, 1.95, 0.02], `#4d6a70`).effects();
+        e.box([t + r * 0.06, 1.05, 0.36], [0.03, 0.4, 0.04], `#c9c9c9`);
+        continue;
+      }
+      if (lvT === `w`) {
+        for (let a = 0; a < 4; a++)
+          e.box([t + r * i * (0.06 + a * 0.115), 1.139, 0.278], [i * 0.11, 2.234, 0.103], J(n, `#2a1f16`, ((a * 7) % 3) * 0.12));
+        e.box([t + r * i * 0.245, 1.6, 0.34], [i * 0.45, 0.09, 0.03], J(n, `#2a1f16`, 0.3));
+        continue;
+      }
       e.box([t + r * i * 0.245, 1.139, 0.278], [i * 0.468, 2.234, 0.103], n);
       for (let n of [0.376, 1.823]) e.box([t + r * i * 0.244, n, 0.348], [i * 0.469, 0.076, 0.079], ET);
       e.oval([t + r * 0.084, 1.071, 0.387], [0.039, 0.057, 0.043], TT, void 0, 5);
@@ -37202,17 +37225,20 @@ vec2 alongWind() {
       l = e.points.map(([e, t]) => wn(e, t)),
       u = Math.min(...l) - 0.45,
       d = Math.max(...l),
+      LK = lvLook[r] ?? {},
       p = r === 585,
-      m = r === 404,
+      m = r === 404 && !LK.st,
       h = r === 424 || a === 2 || i < 34,
       _ = a === 1,
-      v = _ || h ? 1 : p || m || [311, 392, 450].includes(r) || (i >= 64 && s() > 0.38) ? 2 : 1,
-      y = _ ? 1.26 + s() : h ? 2.66 + s() * 0.432 : v * 2.92 + 0.49,
+      v = _ ? 1 : LK.f ?? (h ? 1 : p || m || [311, 392, 450].includes(r) || (i >= 64 && s() > 0.38) ? 2 : 1),
+      y = _ ? 1.26 + s() : h && v < 2 ? 2.66 + s() * 0.432 : v * 2.92 + 0.49,
       b = Math.min(d, (u + d) / 2 + 1.21) + y,
       x = r === 450 || (!m && !p && !h && r % 7 == 0),
-      S = p || [311, 392, 424].includes(r) || r % 4 == 0 || _,
-      C = m ? `#bd6748` : r === 450 ? `#ecd69e` : S ? J(`#968a7a`, `#d6bc94`, s()) : J(`#ddb686`, `#fff3d8`, s()),
-      w = p ? `#416e67` : m ? `#f8e8cb` : [`#55534a`, `#456962`, `#476976`, `#865441`, `#815134`][r % 5],
+      S = LK.w ? !!LK.st : p || [311, 392, 424].includes(r) || r % 4 == 0 || _,
+      // Lavado: paredes como las de la parroquia: granito gris a la vista o enlucido blanco roto
+      C = LK.w ?? (m ? `#bd6748` : r === 450 ? `#ecd69e` : S ? J(`#8f887d`, `#b3aa9b`, s()) : J(`#e4d8c2`, `#f6f2ea`, s())),
+      w = LK.d ?? (p ? `#416e67` : m ? `#f8e8cb` : [`#55534a`, `#456962`, `#476976`, `#865441`, `#815134`][r % 5]),
+      lvSu = S && !p ? `#a7a094` : void 0,
       T = o.map((e) => {
         let t = e.x + e.dx / 2,
           n = e.z + e.dz / 2,
@@ -37247,12 +37273,22 @@ vec2 alongWind() {
         !n ||
           o < 0.5 ||
           (c
-            .box([0, 0.263, 0.027], [o, 0.627, 0.107], S ? `#847865` : `#b19d7d`)
+            .box([0, 0.263, 0.027], [o, 0.627, 0.107], S ? `#7d766b` : `#9a948a`)
             .box([0, y - 0.161, 0.053], [o, 0.253, 0.152], wT),
           _))
       )
         continue;
-      if ((S || m) && o > 2 && d) {
+      if (LK.b && o > 1) {
+        let e = Math.max(1, Math.floor((LK.bh - 0.34) / 0.42)),
+          t = (LK.bh - 0.34) / e;
+        for (let n = 0; n < e; n++)
+          for (let r = -f; r < f; ) {
+            let i = Math.min(f - r, 0.55 + s() * 0.7);
+            (i > 0.022 && c.box([r + i * 0.5, 0.34 + t * (n + 0.5), 0.03], [i - 0.017, t - 0.018, 0.06 + s() * 0.02], J(LK.b, `#5a534b`, s() * 0.4)),
+              (r += i));
+          }
+      }
+      if ((S || m) && o > 2 && (d || LK.st)) {
         let e = Math.floor((y - 0.34) / (m ? 0.234 : 0.421));
         for (let t = 0; t < e; t++) {
           let n = -f;
@@ -37269,17 +37305,27 @@ vec2 alongWind() {
           }
         }
       }
-      if (o < 2.4 || (d && o > 1.87 && sE(c, 0, h ? `#637476` : w, h && o > 4.34), h)) continue;
+      if (o < 2.4 || (d && o > 1.87 && sE(c, 0, h && !LK.d ? `#637476` : w, h && o > 4.34, LK.dt, lvSu), h && v < 2)) continue;
       let x = Math.max(1, Math.min(8, Math.floor(o / 2.67)));
       for (let e = 0; e < v; e++) {
         let t = e === 1 ? y - 1.673 : 1.626;
         if (!(t < 1.107 || t > y - 0.734))
           for (let n = 0; n < x; n++) {
             let i = o * ((n + 0.5) / x - 0.5);
-            (d && !e && Math.abs(i) < 1.963) || aE(c, i, t, w, !m && (p || r % 3 == 0), !m);
+            (d && !e && Math.abs(i) < 1.963) ||
+              (h && !e) ||
+              aE(c, i, t, LK.fr && LK.fr !== `#3e3a36` && LK.fr !== `#5a4636` ? `#e8e6e0` : w, !m && !LK.fr && (p || r % 3 == 0), !m, LK.fr, lvSu);
           }
       }
-      if ((v > 1 && d && o > 4.7 && oE(c, Math.min(o, 12.35), y - 3.254, m || r === 450), d && o > 5.61))
+      if (LK.pt && d && n && o > 9.8) {
+        // Lavado: patín, la escalera exterior de piedra de las casas viejas
+        let e = Math.min(8, Math.round(2.9 / 0.36));
+        for (let t = 0; t < e; t++)
+          c.box([-f + 0.45 + t * 0.32, ((t + 1) * 0.36) / 2, 0.62], [0.33, (t + 1) * 0.36, 1], J(C, `#6a6157`, 0.15 + (t % 2) * 0.1));
+        c.box([-f + 0.45 + e * 0.32 + 0.45, e * 0.18, 0.62], [0.95, e * 0.36, 1], J(C, `#6a6157`, 0.2));
+        c.box([-f + 0.3 + (e * 0.32) / 2, e * 0.18 + 0.75, 1.1], [e * 0.32 + 1.3, 0.12, 0.1], J(C, `#6a6157`, 0.3), [0, 0, Math.atan2(e * 0.36, e * 0.32) * 0.55]);
+      }
+      if (((LK.w ? LK.bal : v > 1) && v > 1 && d && o > 4.7 && oE(c, Math.min(o, 12.35), y - 3.254, LK.bal ?? (m || r === 450)), d && o > 5.61))
         for (let e of tE) {
           let n = e * (f - 0.996),
             [o, u] = g(n, 0.718, a);
@@ -37288,6 +37334,11 @@ vec2 alongWind() {
     }
     (_ || rE(c, e, b, x, n), c.place([0, 0, 0]), lvHorreo(c, e, n));
     let D = c.build(t.lit, n);
+    if (LK.shop && n) {
+      let { x: e, y: t, z: n, yaw: r } = T[E],
+        i = wx(LK.shop, 2.2, 0.46);
+      (i.position.set(e + Math.sin(r) * 0.3, t + 2.75, n + Math.cos(r) * 0.3), (i.rotation.y = r), D.add(i));
+    }
     if (p && n) {
       let { x: e, y: t, z: n, yaw: r } = T[E],
         i = wx(`Casa da Eira`, 2.524, 0.516);
