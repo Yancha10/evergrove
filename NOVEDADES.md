@@ -44,3 +44,24 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - Red compartida (`src/ext/net.js`): local entre pestañas o Supabase Realtime.
 - Panel técnico con `?dev` al final de la dirección (F3 lo oculta).
 - Los efectos nuevos se ajustan a la calidad gráfica.
+
+## Noche del 21 de diciembre
+- **Planetas al detalle** (`planetas-detalle.js`): cráteres en Mercurio, bruma y lava en Venus,
+  rocas, rover, remolinos de polvo y monte Olimpo en Marte, bandas, Gran Mancha Roja, hexágono
+  de Saturno y auroras; la Tierra y el Sol en el cielo de cada planeta y un cartel con un dato real.
+- **Vida en el río** (`rio-vida.js`): catamarán con horario real entre Belesar y la curva del Miño,
+  barcas amarradas, juncos, nenúfares, patos, garzas, pescadores, brillos al atardecer y el
+  Miradoiro de Belesar.
+- **Paseos** (`paseos-rio.js`): subir y bajar del catamarán (gancho `lv.deck` en el juego para ir
+  sobre una cubierta que se mueve) y pescar desde la orilla (cuenta en `evergrove:pesca`).
+- **Aldeas** (`aldea-detalle.js`): farolas que se encienden de noche, faroles en las puertas,
+  cruceiros, lavadoiros, bancos de granito, buzones, leña y gatos dormidos.
+- **Nadal en las aldeas** (`nadal-aldeas.js`, del 1 de diciembre a Reyes): luces en los aleros,
+  guirnaldas con estrella y belenes junto a San Pedro y San Bartolomé de Eiras.
+- **Fauna del monte** (`fauna-monte.js`): tres manadas de bestas galegas y corzos al atardecer.
+- **Adegas de Belesar** (`belesar-adegas.js`): adegas, bocoys, lagares, cestos y el monorraíl de
+  los socalcos.
+- **Cielo de noche** (`ceo-noite.js`): Vía Láctea, constelaciones, fases reales de la luna y
+  lluvias de estrellas (Gemínidas, Perseidas).
+- **Sonido de ambiente** (`sonido-ambiente.js`, gancho `lv.audio`): agua del Miño, ranas y grillos,
+  mirlo y cuco, gaviotas en As Eiras y viento distinto en cada planeta, todo por el canal Ambiente.
