@@ -64,6 +64,7 @@ Un plugin se puede apagar sin borrarlo con `"plugins": { "mi-funcion": false }` 
 | `velas` | «Encender una vela a San Pedro» deja una vela encendida en la barandilla del altar; con el chat, la ven los demás. |
 | `compartir-sitio` | Enlaces `…/#ir=x,z` que llevan a un punto concreto; en el chat, «···» → «Copiar enlace a este sitio». |
 | `motas` | Motas de polvo doradas flotando dentro de casas e iglesia durante el día. |
+| `guardar-lapidas` | Opción en «A tu ritmo» para guardar tus lápidas (con fotos si caben) en el navegador. Apagada por defecto. |
 | `pistas` | Avisos breves la primera vez que entras en una casa con escalera o en la iglesia. |
 | `panel-dev` | Panel técnico con `?dev` al final de la dirección (F3 lo oculta). |
 

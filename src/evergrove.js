@@ -34839,12 +34839,47 @@ vec2 alongWind() {
   }
   (di(), gr(), rt(), Tt());
   var uC = 3.6,
-    dC = [];
+    dC = lvMineLoad();
   function fC() {
     return [...dC];
   }
   function pC(e) {
-    dC = [...e];
+    ((dC = [...e]), lvMineSave());
+  }
+  // Lavado: las lápidas propias se pueden guardar en este dispositivo si se activa en
+  // «A tu ritmo» (plugin «guardar-lapidas»). Por defecto no se guarda nada, como antes.
+  function lvMineOn() {
+    try {
+      return localStorage.getItem(`evergrove:guardar`) === `1`;
+    } catch {
+      return !1;
+    }
+  }
+  function lvMineLoad() {
+    try {
+      if (!lvMineOn()) return [];
+      let e = JSON.parse(localStorage.getItem(`evergrove:lapidas`) ?? `[]`);
+      return Array.isArray(e)
+        ? e
+            .filter((e) => e && Number.isFinite(e.x) && Number.isFinite(e.z) && e.memorial && typeof e.memorial.id == `string` && typeof e.memorial.name == `string`)
+            .map((e) => ({ ...e, yaw: Number.isFinite(e.yaw) ? e.yaw : 0, memorial: { offerings: [], ...e.memorial } }))
+            .slice(0, 60)
+        : [];
+    } catch {
+      return [];
+    }
+  }
+  // Devuelve 0 si no se guarda, 1 si cabe todo, 2 sin el álbum, 3 sin ninguna foto.
+  function lvMineSave() {
+    if (!lvMineOn()) return 0;
+    for (let e = 0; e < 3; e++)
+      try {
+        let t = dC.map((t) =>
+          e ? { ...t, memorial: { ...t.memorial, photos: e === 1 && t.memorial.image ? [t.memorial.image] : [], image: e === 1 ? t.memorial.image : null } } : t,
+        );
+        return (localStorage.setItem(`evergrove:lapidas`, JSON.stringify(t)), e + 1);
+      } catch {}
+    return 0;
   }
   function mC(e, t, n, r) {
     if (Er(e, t, [], !1)) return `Aquí no: hay agua, roca, un muro o un edificio`;
@@ -46880,6 +46915,7 @@ void main(){
           toll: (e, t) => k.toll?.(e, t),
           duck: (e) => k.duck?.(e),
           gesture: (e) => (e === `wave` || e === `sit` || e === `flower` ? (Ca(e), !0) : !1),
+          saveMine: () => lvMineSave(),
           // Lavado: llevar al paseante a un punto de la Tierra (para los enlaces «ven aquí»).
           teleport: (e, t) => {
             if (!Number.isFinite(e) || !Number.isFinite(t) || Math.abs(e) > 2e4 || Math.abs(t) > 2e4 || p.active()) return !1;
