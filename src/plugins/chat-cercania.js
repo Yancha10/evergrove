@@ -41,6 +41,8 @@
     return [...t].slice(0, max).join(``);
   }
   const cleanName = (n) => clean(n, 20).replace(/···/g, ``).trim() || null;
+  // Compartido con otros plugins (p. ej. «amigos») para usar el mismo filtro de texto.
+  E.textoSeguro = { clean, cleanName };
 
   // ---------- Identidad local (sin cuentas) ----------
   const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, `0`)).join(``);
@@ -258,7 +260,7 @@ body.cine .lv-chat{display:none!important}
       function nameTag(p) {
         const b = ui.el(`b`, p.name);
         b.style.color = `hsl(${p.hue} 45% 32%)`;
-        b.title = `Silenciar a ` + p.name;
+        b.title = `Añadir como amigo o silenciar a ` + p.name;
         b.onclick = () => askMute(p);
         return b;
       }
@@ -277,8 +279,10 @@ body.cine .lv-chat{display:none!important}
         return c;
       }
       function askMute(p) {
-        card(`¿Silenciar a ${p.name}? Dejarás de ver sus mensajes y su farolillo.`, [
+        const fp = peers.get(p.id);
+        card(`${p.name}: puedes añadirle como amigo o silenciarle (dejarás de ver sus mensajes y su farolillo).`, [
           [`Cancelar`, null, !0],
+          ...(fp?.fc && E.amigos && fp.fc !== E.amigos.code ? [[`Añadir amigo`, () => E.amigos.add(fp.fc), !0]] : []),
           [
             `Silenciar`,
             () => {
@@ -409,6 +413,7 @@ body.cine .lv-chat{display:none!important}
           ((l.position.y = 1.62), p.node.add(l), (p.label = l));
         }
         ((p.tx = x), (p.tz = z), Number.isFinite(+d.y) && (p.ty = +d.y), (p.seen = performance.now()));
+        typeof d.fc === `string` && /^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(d.fc) && (p.fc = d.fc);
         if (avatars && ev === `pos`) {
           const st = readState(d.st),
             now = performance.now();
@@ -476,6 +481,7 @@ body.cine .lv-chat{display:none!important}
             y: Math.round(pl.y * 10) / 10,
             z: Math.round(pl.z * 10) / 10,
             place: placeKey(pl),
+            ...(E.amigos?.code ? { fc: E.amigos.code } : {}),
             ...(avatars ? { st: myState() } : {}),
           });
         }

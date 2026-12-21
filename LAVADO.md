@@ -139,3 +139,14 @@ está al lado, paseos en grupo...) puede usarla igual que el chat.
 - Guardar denuncias en una tabla de Supabase con una función que limite por persona.
 - Pasar los mensajes por una Edge Function con filtro en servidor antes de reenviarlos.
 - Canales privados de Realtime con autorización, para que nadie pueda escribir directamente.
+
+## Amigos y mensajes (plugin `amigos`)
+- Botón «Amigos»: código de amigo, peticiones que hay que aceptar, mensajes guardados entre amigos, quitar y bloquear.
+  En el chat, al tocar el nombre de alguien cercano aparece «Añadir amigo».
+- Necesita Supabase con **Authentication → Sign In / Providers → Allow anonymous sign-ins** activado: cada navegador
+  tiene una identidad anónima (sin correo ni contraseña). Si se borran los datos del navegador se pierde la lista.
+- Base de datos (migración `evergrove_amigos`): tablas `eg_profiles`, `eg_friendships`, `eg_messages` con RLS y sin
+  acceso directo; todo pasa por funciones `eg_*` que comprueban `auth.uid()` (solo se escribe a amigos aceptados, sin
+  enlaces, máximo 15 mensajes por minuto, 300 caracteres).
+- Limpieza de identidades anónimas viejas (no es automática en Supabase):
+  `delete from auth.users where is_anonymous and created_at < now() - interval '90 days';`
