@@ -46,9 +46,42 @@
         saturn: () => ring(40 * 1.55, 40 * 2.7, [`#f3dfb0`, `#fff1cf`, `#e6c690`, `#fff6df`, `#d6b98a`, `#f8e8c0`], 0.5),
         uranus: () => ring(34 * 1.7, 34 * 2.0, [`#c9f2f4`, `#a6dde2`], 1.35),
       };
+      // Lunas y cuerpos en el cielo de cada planeta: Fobos y Deimos en Marte, Ío, Europa,
+      // Ganímedes y Calisto en Júpiter, Titán en Saturno y Tritón en Neptuno.
+      function moons(list) {
+        const g = new T.Group();
+        for (const [r, color, x, y, z] of list) {
+          const m = new T.Mesh(new T.SphereGeometry(r, 18, 12), new T.MeshBasicMaterial({ color: new T.Color(color), fog: !1 }));
+          m.position.set(x, y, z);
+          g.add(m);
+        }
+        g.visible = !1;
+        E.world.add(g);
+        return g;
+      }
+      const skies = {
+        mars: () => moons([
+          [3.2, `#9a8878`, -60, 95, -140],
+          [1.8, `#b8a898`, 120, 70, -160],
+        ]),
+        jupiter: () => moons([
+          [4, `#e8d46a`, -90, 120, -170],
+          [3.4, `#d9cdb8`, -20, 150, -190],
+          [5, `#a89c8c`, 70, 135, -180],
+          [4.6, `#6e655c`, 150, 100, -150],
+        ]),
+        saturn: () => moons([[6, `#d89a4a`, -130, 120, -170]]),
+        neptune: () => moons([[3.6, `#d9c9c4`, 90, 115, -160]]),
+      };
+      const madeSky = {};
       const made = {};
       E.bus.on(`frame`, ({ player }) => {
         const p = player ?? E.player();
+        for (const k of Object.keys(skies)) {
+          const on = !!p && p.space === k && !p.inside;
+          on && !madeSky[k] && (madeSky[k] = skies[k]());
+          madeSky[k] && (madeSky[k].visible = on);
+        }
         for (const k of Object.keys(rings)) {
           const on = !!p && p.space === k && !p.inside;
           on && !made[k] && (made[k] = rings[k]());
