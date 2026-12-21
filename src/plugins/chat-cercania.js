@@ -75,6 +75,31 @@
         lastSend = -1e9,
         last = { x: 1e9, z: 1e9 },
         player = null;
+      // Si el juego sabe dibujar a otros paseantes (api.receive), se ven con su figura
+      // y su ropa, andando; si no, como farolillos.
+      const avatars = typeof E.api?.receive === `function` && typeof E.api?.location === `function`;
+      const num = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
+      function myState() {
+        const l = E.api.location(),
+          r = (a) => (Array.isArray(a) ? a.slice(0, 3).map((v) => Math.round(num(v) * 100) / 100) : [0, 0, 0]);
+        return { zone: String(l.zone ?? ``).slice(0, 40), p: r(l.p), d: r(l.d), s: Math.round(num(l.s) * 10) / 10, gesture: l.gesture ?? ``, air: !!l.air, outfit: num(E.api.outfit?.()?.outfit, 0) | 0 };
+      }
+      function readState(st) {
+        if (!st || typeof st !== `object`) return null;
+        const v3 = (a) => (Array.isArray(a) && a.length === 3 && a.every((v) => Number.isFinite(+v)) ? a.map(Number) : null),
+          p = v3(st.p),
+          d = v3(st.d);
+        if (!p || !d) return null;
+        return {
+          zone: String(st.zone ?? ``).slice(0, 40),
+          p,
+          d,
+          s: Math.max(0, Math.min(15, num(st.s))),
+          gesture: /^[a-z]{0,12}$/.test(st.gesture ?? ``) ? (st.gesture ?? ``) : ``,
+          air: !!st.air,
+          outfit: Math.max(0, Math.min(40, num(st.outfit) | 0)),
+        };
+      }
       const peers = new Map(); // id → { name, hue, x, y, z, tx, ty, tz, place, seen, node, label, bubble, bubbleUntil }
 
       // ---------- Farolillos de los demás ----------
@@ -283,6 +308,7 @@
         } else {
           E.net.send(`bye`, { id: me.id }, `near`);
           E.net.release();
+          avatars && setTimeout(feedAvatars, 0);
           for (const id of [...peers.keys()]) drop(id);
           box.hidden = !0;
         }
@@ -325,6 +351,10 @@
           ((l.position.y = 1.62), p.node.add(l), (p.label = l));
         }
         ((p.tx = x), (p.tz = z), Number.isFinite(+d.y) && (p.ty = +d.y), (p.seen = performance.now()));
+        if (avatars && ev === `pos`) {
+          p.st = readState(d.st);
+          for (const c of p.node.children.slice(0, 3)) c.visible = !p.st;
+        }
         if (ev === `msg` && dist <= R * 1.15) {
           const text = clean(d.text, cfg.maxLength);
           text && (line([nameTag(p), document.createTextNode(text)]), say(p, text), E.bus.emit(`chat:message`, { from: p.name, text }));
@@ -337,7 +367,13 @@
       }
 
       // ---------- Cada fotograma ----------
-      let acc = 0;
+      let acc = 0,
+        avatarAcc = 0;
+      function feedAvatars() {
+        try {
+          E.api.receive(on ? [...peers.values()].filter((p) => p.st).map((p) => ({ id: `chat:` + p.id, ...p.st, tag: p.name })) : []);
+        } catch {}
+      }
       E.bus.on(`frame`, ({ dt, player: pl }) => {
         player = pl;
         if (!on) return;
@@ -351,12 +387,21 @@
           if (p.bubble && now > p.bubbleUntil) (p.node.remove(p.bubble), dispose(p.bubble), (p.bubble = null));
           if (now - p.seen > 15e3) drop(p.id);
         }
-        if ((acc += dt) < 0.5) return;
+        avatars && (avatarAcc += dt) > 0.1 && ((avatarAcc = 0), feedAvatars());
+        if ((acc += dt) < (avatars ? 0.1 : 0.5)) return;
         acc = 0;
         const moved = Math.hypot(pl.x - last.x, pl.z - last.z);
-        if ((moved > 0.8 && now - lastSend > 1200) || now - lastSend > 6000) {
+        if ((moved > 0.3 && now - lastSend > (avatars ? 280 : 1200)) || now - lastSend > (avatars ? 2500 : 6000)) {
           ((last = { x: pl.x, z: pl.z }), (lastSend = now));
-          E.net.send(`pos`, { id: me.id, name: me.name, x: Math.round(pl.x * 10) / 10, y: Math.round(pl.y * 10) / 10, z: Math.round(pl.z * 10) / 10, place: placeKey(pl) });
+          E.net.send(`pos`, {
+            id: me.id,
+            name: me.name,
+            x: Math.round(pl.x * 10) / 10,
+            y: Math.round(pl.y * 10) / 10,
+            z: Math.round(pl.z * 10) / 10,
+            place: placeKey(pl),
+            ...(avatars ? { st: myState() } : {}),
+          });
         }
         count.textContent = peers.size ? (peers.size === 1 ? `1 paseante cerca` : `${peers.size} paseantes cerca`) : E.net.online ? `Nadie cerca ahora mismo` : `Conectando…`;
       });
