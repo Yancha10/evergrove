@@ -65,3 +65,16 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
   lluvias de estrellas (Gemínidas, Perseidas).
 - **Sonido de ambiente** (`sonido-ambiente.js`, gancho `lv.audio`): agua del Miño, ranas y grillos,
   mirlo y cuco, gaviotas en As Eiras y viento distinto en cada planeta, todo por el canal Ambiente.
+
+## Rama `memorial-esencial` (22 de diciembre)
+- **Crear su recuerdo en dos minutos** desde el móvil: foto, nombre, forma y piedra; se coloca
+  solo y sube su estrella.
+- **Su enlace, su QR y una placa para imprimir** desde su ficha.
+- **Su sonido**: un ladrido o maullido que suena suave al acercarte.
+- **Su vida**: línea del tiempo con fechas, palabras y fotos.
+- **Sus fechas**: su rincón florece el día que llegó y en el aniversario; se pueden añadir al
+  calendario.
+- **Un momento de calma**: un rincón para el duelo, con carta que no se envía y ayuda.
+- **Nube** (preparada, apagada hasta aplicar la migración): guardar de verdad, público con
+  revisión, familia, visitas, velas y flores de otros, avisos y borrar mis datos.
+- **Más ligero**: lo lejano de los plugins no se dibuja y el chat envía menos mensajes.

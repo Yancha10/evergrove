@@ -52,7 +52,8 @@
   const muted = new Set(E.storage.get(`chat:muted`, []));
   // Cada cuánto se envía la posición al andar. Con un servicio real se espacia más para no
   // gastar la cuota de mensajes (los demás ven el movimiento suavizado igualmente).
-  const posMs = E.config.chat?.posInterval ?? (E.net?.provider === `supabase` ? 650 : 280);
+  // Esencial: con Supabase, 1,2 s andando y un latido cada 15 s parado; más espaciado si hay mucha gente cerca.
+  const posMs = E.config.chat?.posInterval ?? (E.net?.provider === `supabase` ? 1200 : 280);
   let needHi = 0;
   let sound = E.storage.get(`chat:sound`, !0),
     lastChime = -1e9,
@@ -472,7 +473,8 @@ body.cine .lv-chat{display:none!important}
         if ((acc += dt) < (avatars ? 0.1 : 0.5)) return;
         acc = 0;
         const moved = Math.hypot(pl.x - last.x, pl.z - last.z);
-        if ((moved > 0.3 && now - lastSend > (avatars ? posMs : 1200)) || now - lastSend > (avatars ? posMs * 9 : 6000)) {
+        const crowd = peers.size > 16 ? 2 : peers.size > 8 ? 1.5 : 1;
+        if ((moved > 0.3 && now - lastSend > (avatars ? posMs * crowd : 1200)) || now - lastSend > (avatars ? Math.max(posMs * 9, 15e3) : 15e3)) {
           ((last = { x: pl.x, z: pl.z }), (lastSend = now));
           E.net.send(`pos`, {
             id: me.id,

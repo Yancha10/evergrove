@@ -35499,7 +35499,7 @@ vec2 alongWind() {
       z: t,
       yaw: n,
       memorial: {
-        id: `libre-` + Date.now().toString(36) + `-` + r,
+        id: `libre-` + Date.now().toString(36) + `-` + r + Math.random().toString(36).slice(2, 6), // Esencial: único también en la nube
         plot: c + `-libre-` + (r + 1),
         name: i,
         species: a,
@@ -48331,6 +48331,8 @@ void main(){
             BufferGeometry: fh,
             BufferAttribute: eh,
             Points: r1,
+            PointsMaterial: T_, // Esencial
+            Box3: sm, // Esencial
             SRGB: nd,
             AdditiveBlending: 2,
           },
@@ -48411,6 +48413,31 @@ void main(){
         go: oo,
         takeOff: wa,
         memorials: {
+          // Esencial: dónde están los recuerdos propios, si un sitio está libre y añadir uno desde un plugin.
+          spots: () => Cn.map((e) => ({ id: e.memorial.id, x: e.x, z: e.z, yaw: e.yaw })),
+          free: (e, t) => f.space === `earth` && !f.inside && !mC(e, t, St.values(), Cn),
+          add(e, t = {}) {
+            if (f.space !== `earth` || f.inside) return null;
+            let n = t.x ?? f.pos.x + f.facing.x * 3,
+              r = t.z ?? f.pos.z + f.facing.z * 3,
+              i = null;
+            for (let a = 0; a < 60 && !i; a++) {
+              let o = a * 2.39996,
+                s = a === 0 ? 0 : 1.5 + Math.sqrt(a) * 2.2,
+                c = n + Math.cos(o) * s,
+                l = r + Math.sin(o) * s;
+              mC(c, l, St.values(), Cn) || (i = [c, l]);
+            }
+            if (!i) return null;
+            let a = Number.isFinite(t.yaw) ? t.yaw : Math.atan2(f.pos.x - i[0], f.pos.z - i[1]),
+              o = hC(i[0], i[1], a, Cn.length, e.name ?? `Mi compañero`, e.species ?? `Perro`, e.epitaph ?? ``, !!e.alive);
+            ((o.memorial = { ...o.memorial, ...e, id: e.id ?? o.memorial.id, plot: o.memorial.plot }), (Cn = [...Cn, o]), pC(Cn), ar());
+            if (t.star && !e.alive) {
+              let s = new U(i[0], z(i[0], i[1]), i[1]);
+              (k.chime(), gE(o.memorial.name, null).then((e) => Ti.launch(o.memorial.id, new U(s.x, s.y + 1.2, s.z), f.facing.clone(), e)));
+            }
+            return o.memorial.id;
+          },
           mine: () => Cn.map((e) => e.memorial),
           get: (e) => Cn.find((t) => t.memorial.id === e)?.memorial,
           restyle(e) {
@@ -50967,6 +50994,8 @@ void main(){
       r.append(a(`p`, iF(e.plot), `muted`)),
       Q.append(r),
       n && n.role === `owner` && Q.append(o(`Personalizar su memorial`, () => yL(n), `leaf`, `primary`)),
+      // Esencial: los plugins añaden aquí su parte de la ficha (enlace, su voz, su vida...).
+      globalThis.Evergrove?.bus.emit(`card`, { memorial: e, mine: n ?? null, content: Q, near: t, close: fL, taller: n ? () => yL(n) : null }),
       (e.photos ?? []).length > 1 && (Q.append(a(`h3`, `Álbum`)), xF(Q, e.photos ?? [], e.name)),
       e.likes && Q.append(a(`p`, `Le encantaba: ` + e.likes, `likes`)),
       e.story)
@@ -51448,7 +51477,7 @@ void main(){
           e === `Escape` && EL());
       },
     });
-    globalThis.Evergrove?.ready($, { el: a, button: o, icon: i, select: s, toggle: c, slider: l, railLeft: oR, railRight: sR, notify: dL, app: wF, close: fL });
+    globalThis.Evergrove?.ready($, { el: a, button: o, icon: i, select: s, toggle: c, slider: l, railLeft: oR, railRight: sR, notify: dL, app: wF, close: fL, show: pL, card: bL }); // Esencial: show(título) abre la ventana y devuelve su contenido; card(recuerdo) abre su ficha
     let e = 0,
       t = () => (++e >= 3 ? lR() : requestAnimationFrame(t));
     requestAnimationFrame(t);

@@ -61,7 +61,11 @@
         closed = !1;
       const host = new URL(cfg.url).host,
         scheme = cfg.url.startsWith(`http://`) ? `ws` : `wss`,
-        topic = (c) => `realtime:evergrove:${c}`,
+        // Esencial: «copias» de cada zona para mucha gente. Con "chat": { "shards": 4 } cada
+        // navegador cae siempre en la misma copia (según su identidad) y solo ve a los de ella.
+        shards = Math.max(1, Math.min(32, +cfg.shards || 1)),
+        shard = shards > 1 ? [...String(E.storage.get(`chat:me`)?.id ?? Math.random())].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7) % shards : 0,
+        topic = (c) => `realtime:evergrove:${shards > 1 ? `s${shard}:` : ``}${c}`,
         push = (t, event, payload) => ws?.readyState === 1 && ws.send(JSON.stringify({ topic: t, event, payload, ref: String(++ref) }));
       function sync() {
         for (const c of [...joined]) want.has(c) || (push(topic(c), `phx_leave`, {}), joined.delete(c));
