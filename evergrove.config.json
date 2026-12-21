@@ -1,8 +1,8 @@
 {
   "chat": {
-    "provider": "none",
-    "url": "",
-    "anonKey": "",
+    "provider": "supabase",
+    "url": "https://ymuscfmcwcuyqgwuegpz.supabase.co",
+    "anonKey": "sb_publishable_DNEWkGw2vxVDuk-tkOsNEg_y3dQ3Bb0",
     "radius": 40,
     "maxLength": 140
   },
