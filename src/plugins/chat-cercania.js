@@ -394,7 +394,7 @@
         p && (say(p, `👋`), line([nameTag(p), document.createTextNode(`te saluda`)]));
       });
       E.map.add(() =>
-        on ? [...peers.values()].map((p) => ({ x: p.node.position.x, z: p.node.position.z, kind: `special`, label: p.name })) : [],
+        on ? [...peers.values()].map((p) => ({ x: p.node.position.x, z: p.node.position.z, kind: `walker`, color: `hsl(${p.hue} 70% 78%)`, size: 5, label: p.name })) : [],
       );
       function nearest() {
         let best = null,

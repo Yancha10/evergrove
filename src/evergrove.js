@@ -48521,9 +48521,9 @@ void main(){
         a < -10 ||
         i > 310 ||
         a > 310 ||
-        ((t.fillStyle = bI[r.kind] ?? `#fff`),
+        ((t.fillStyle = r.color ?? bI[r.kind] ?? `#fff`),
         t.beginPath(),
-        t.arc(i, a, r.kind === `memorial` ? 2.5 : r.kind === `mine` ? 6 : 7, 0, Math.PI * 2),
+        t.arc(i, a, r.size ?? (r.kind === `memorial` ? 2.5 : r.kind === `mine` ? 6 : 7), 0, Math.PI * 2),
         t.fill());
     }
     if (yI) {
