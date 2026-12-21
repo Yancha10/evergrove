@@ -60,6 +60,7 @@ Un plugin se puede apagar sin borrarlo con `"plugins": { "mi-funcion": false }` 
 | `bandadas` | Bandadas lejanas al amanecer y al atardecer; en uve en primavera y otoño. |
 | `huellas` | Huellas en la nieve que se borran solas. |
 | `campanas` | La iglesia da las horas (8 a 21) con campanadas graves que se oyen según la distancia. |
+| `velas` | «Encender una vela a San Pedro» deja una vela encendida en la barandilla del altar; con el chat, la ven los demás. |
 | `pistas` | Avisos breves la primera vez que entras en una casa con escalera o en la iglesia. |
 | `panel-dev` | Panel técnico con `?dev` al final de la dirección (F3 lo oculta). |
 

@@ -46518,7 +46518,7 @@ void main(){
           lvStairs(a, n, r),
           a(Math.hypot(n - vw.x, r - vw.z), 1.9, `Subir al campanario`, gn),
           a(Math.hypot(n, r + 9.6), 2.2, `Encender una vela a San Pedro`, () => {
-            (Ca(`flower`), k.chime());
+            (Ca(`flower`), k.chime(), globalThis.Evergrove?.bus?.emit(`vela`, {})); // Lavado: el plugin «velas» la enciende en la barandilla del altar
           }));
       else if (f.inside && yt) {
         let e = yt;
