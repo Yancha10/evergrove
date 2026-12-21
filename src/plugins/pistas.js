@@ -18,8 +18,18 @@
         last = performance.now();
         E.ui?.notify(text);
       };
-      let wait = 0;
+      let wait = 0,
+        intro = 6;
       E.bus.on(`space`, () => (wait = 1.2));
+      // Una sola vez por versión: qué hay de nuevo.
+      E.bus.on(`frame`, ({ dt }) => {
+        if (intro <= 0 || (intro -= dt) > 0) return;
+        if (seen.novedades === `2026-12-21`) return;
+        // Si hay una ventana abierta (guía, ajustes…), esperar a que se cierre.
+        if (globalThis.document?.querySelector?.(`dialog[open]`)) return void (intro = 3);
+        ((seen.novedades = `2026-12-21`), E.storage.set(`pistas`, seen));
+        ((last = performance.now()), E.ui?.notify(`Novedad: pulsa «Charlar» para hablar con quien pasee cerca. Y en San Pedro puedes dejar una vela encendida.`));
+      });
       E.bus.on(`frame`, ({ dt }) => {
         if (wait <= 0 || (wait -= dt) > 0) return;
         const fl = E.api?.lv?.floor?.();
