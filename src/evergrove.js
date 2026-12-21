@@ -39279,9 +39279,10 @@ void main(){
     };
   }
   (rt(), gr(), x(), m5());
-  var mO = `#c2ab89`,
-    hO = `#ecd5ac`,
-    gO = `#927960`,
+  // Lavado: la iglesia y sus muros son de granito gris curtido, como la de verdad.
+  var mO = `#a39e94`,
+    hO = `#cac5b9`,
+    gO = `#7e7a71`,
     _O = `#274547`,
     vO = `#24656b`,
     yO = [-1, 1];
