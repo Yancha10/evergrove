@@ -8,6 +8,10 @@
 //   scene  (scene)                     se ha reconstruido la escena 3D
 //   space  ({ from, to })              cambio de lugar (tierra, luna, interiores...)
 // Los objetos añadidos con E.world.add() se mantienen al cambiar de escena.
+// Además, un plugin puede añadir:
+//   E.actions.add({ id, label, radius, distance(player), run })  botón de acción al acercarse
+//   E.map.add(() => [{ x, z, kind, label }])                       puntos en el mapa
+//   E.settings.add(() => [elementos])                              filas en «A tu ritmo»
 // La configuración viene de evergrove.config.json (la inserta tools/build.mjs).
 // ------------------------------------------------------------------------------
 (function () {
@@ -36,6 +40,16 @@
   };
   const plugins = [];
   const persistent = new Set();
+  const actions = new Set(),
+    mapProviders = new Set(),
+    settingProviders = new Set();
+  const safe = (fn, d) => {
+    try {
+      return fn();
+    } catch (e) {
+      return (console.warn(`[Evergrove]`, e), d);
+    }
+  };
   let api = null,
     lastScene = null,
     lastSpace = null;
@@ -82,6 +96,21 @@
         persistent.delete(o);
         o.removeFromParent?.();
       },
+    },
+    actions: { add: (a) => (actions.add(a), () => actions.delete(a)) },
+    map: { add: (f) => (mapProviders.add(f), () => mapProviders.delete(f)) },
+    settings: { add: (f) => (settingProviders.add(f), () => settingProviders.delete(f)) },
+    _actions(near, player) {
+      for (const a of actions) {
+        const d = safe(() => a.distance(player), 1 / 0);
+        Number.isFinite(d) && near(d, a.radius ?? 2, typeof a.label === `function` ? a.label(player) : a.label, () => safe(() => a.run(player)));
+      }
+    },
+    _mapPoints(player) {
+      return [...mapProviders].flatMap((f) => safe(() => f(player) ?? [], []));
+    },
+    _settings() {
+      return [...settingProviders].flatMap((f) => safe(() => f() ?? [], []));
     },
     player: () => api?.lv?.player() ?? null,
     three: () => api?.lv?.three ?? null,

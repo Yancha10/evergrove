@@ -489,6 +489,9 @@
       addEventListener(`pagehide`, () => on && t.send(`bye`, { id: me.id }, cells));
       on && setOn(!0);
       (box.hidden = !0);
+      E.settings.add(() => [
+        ui.toggle(`Chat de cercanía`, on, (v) => (v ? (ui.close?.(), consent()) : setOn(!1))),
+      ]);
       // Para pruebas y para otros plugins.
       E.chat = { clean, cellsFor, receive, peers, setOn, get on() { return on; } };
     },

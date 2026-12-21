@@ -46528,6 +46528,7 @@ void main(){
           for (let [e, t] of _t)
             a(Math.hypot(e - n, t - r), 2.12, ut === `sit` ? `Levantarse` : `Sentarse`, () => Ca(`sit`));
       }
+      globalThis.Evergrove?._actions(a, { space: f.space, inside: f.inside, interior: f.inside ? Ct : null, x: n, y: f.pos.y, z: r });
       let o = t;
       if (me) {
         let e = re.find((e) => e.id === me),
@@ -46870,6 +46871,7 @@ void main(){
               !dt(t.region) &&
               e.push({ x: t.anchor[0], z: t.anchor[2], kind: `memorial`, label: `` });
           for (let t of Cn) e.push({ x: t.x, z: t.z, kind: `mine`, label: t.memorial.name });
+          for (let t of globalThis.Evergrove?._mapPoints({ space: f.space, x: f.pos.x, z: f.pos.z }) ?? []) e.push(t);
           return { x: f.pos.x, z: f.pos.z, yaw: Math.atan2(f.facing.x, f.facing.z), points: e };
         },
         festival(e) {
@@ -49467,6 +49469,7 @@ void main(){
             ((TF.mute = !0), dL(`El navegador no pudo activar el sonido.`));
           }));
       }),
+      ...(globalThis.Evergrove?._settings() ?? []),
       o(`Continuar`, fL, `arrow`, `primary`),
     );
   }
@@ -49679,7 +49682,7 @@ void main(){
           e === `Escape` && EL());
       },
     });
-    globalThis.Evergrove?.ready($, { el: a, button: o, icon: i, railLeft: oR, railRight: sR, notify: dL, app: wF });
+    globalThis.Evergrove?.ready($, { el: a, button: o, icon: i, select: s, toggle: c, slider: l, railLeft: oR, railRight: sR, notify: dL, app: wF, close: fL });
     let e = 0,
       t = () => (++e >= 3 ? lR() : requestAnimationFrame(t));
     requestAnimationFrame(t);
