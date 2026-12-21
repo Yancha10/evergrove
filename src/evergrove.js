@@ -40397,6 +40397,28 @@ void main(){
       e.box([x + 0.12, u + 2.32, S], [0.16, 0.05, 0.3], r),
       t.oval([x + 0.16, u + 2.18, S], [0.07, 0.11, 0.07], `#ffcf6a`, void 0, 8));
   }
+  // Lavado: detalles que dan vida a las casas principales: gato junto al fuego,
+  // leña, plantas junto a la puerta, una maceta colgada y un taburete.
+  function lvCozy(e, t, n, r) {
+    let i = f(r.length * 71 + 5),
+      a = r === `ice` ? `#5a5652` : r === `pool` ? `#d98a3a` : `#3b3532`;
+    (e.oval([0.95, 0.38, -3.45], [0.32, 0.16, 0.24], a, [0, 0.5, 0], 10),
+      e.oval([0.7, 0.42, -3.3], [0.13, 0.11, 0.12], a, void 0, 8),
+      e.oval([0.66, 0.52, -3.36], [0.03, 0.06, 0.03], a, void 0, 4),
+      e.oval([0.66, 0.52, -3.24], [0.03, 0.06, 0.03], a, void 0, 4),
+      e.pole([1.22, 0.33, -3.3], [0.9, 0.3, -3.15], 0.04, 0.03, a, 5));
+    for (let t = 0; t < 7; t++)
+      e.pole([-1.45 + (t % 4) * 0.14, 0.3 + Math.floor(t / 4) * 0.13, -3.55], [-1.45 + (t % 4) * 0.14, 0.3 + Math.floor(t / 4) * 0.13, -3.15], 0.06, 0.06, J(`#7a4c33`, `#b98a5c`, i()), 6);
+    for (let t of [-1, 1]) (lvPlant(e, t * 2.35, 4.1, 1.05, i), n.push({ x: t * 2.35, z: 4.1, r: 0.32, h: 1 }));
+    (e.pole([4.8, 5.4, 2.0], [4.8, 3.3, 2.0], 0.008, 0.008, `#c9a273`, 3),
+      e.pole([4.8, 3.0, 2.0], [4.8, 3.3, 2.0], 0.2, 0.17, `#b5653f`, 10),
+      e.effects(0.06, 0, 1));
+    for (let t = 0; t < 8; t++) {
+      let n = (t * _) / 8;
+      e.oval([4.8 + Math.sin(n) * 0.22, 2.85 - (t % 3) * 0.22, 2.0 + Math.cos(n) * 0.22], [0.1, 0.22, 0.1], J(`#3f7a45`, `#8fb35a`, i()), void 0, 7);
+    }
+    (e.effects(), e.pole([3.1, 0, 2.3], [3.1, 0.38, 2.3], 0.26, 0.24, J(`#8a3f37`, `#b98a5c`, i()), 12), e.oval([3.1, 0.4, 2.3], [0.27, 0.07, 0.27], `#f3e6c8`, void 0, 12), n.push({ x: 3.1, z: 2.3, r: 0.3, h: 0.4 }));
+  }
   function lvStoreys(e) {
     let { id: t, area: n, kind: r } = e,
       i = f(t * 9929 + 17);
@@ -40787,6 +40809,7 @@ void main(){
       r.add(l),
       Sk(i, a, t),
       lvHouseStair(i, a, { wood: X, step: Z, accent: s ? `#2f5d58` : `#8a3f37` }),
+      lvCozy(i, a, n, t),
       r.add(i.build(e.lit), a.build(e.glow, !1)),
       {
         root: r,
