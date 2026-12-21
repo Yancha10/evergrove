@@ -1,0 +1,10 @@
+{
+  "chat": {
+    "provider": "none",
+    "url": "",
+    "anonKey": "",
+    "radius": 40,
+    "maxLength": 140
+  },
+  "plugins": {}
+}

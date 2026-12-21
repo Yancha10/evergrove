@@ -1,15 +1,58 @@
-// Construye index.html a partir de src/evergrove.js y src/shell.html.
+// Construye index.html.
 // Uso: node tools/build.mjs   (necesita esbuild: npm i --no-save esbuild)
-import { readFileSync, writeFileSync } from "node:fs";
+//
+// Orden del script final:
+//   1. la configuración (evergrove.config.json) como globalThis.__EVERGROVE_CONFIG__
+//   2. src/ext/*.js       la capa de extensiones (bus de eventos, plugins, almacenamiento)
+//   3. src/evergrove.js   el juego
+//   4. src/plugins/*.js   las funciones añadidas como plugins, por orden alfabético
+// Después se minifica, se inserta en src/shell.html y se pone su huella sha256 en la
+// política de seguridad de la página. Si hay un servicio de chat configurado, su
+// dirección se añade a connect-src; si no, la página no puede conectarse a nada.
+import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { transformSync } from "esbuild";
 
 const root = new URL("..", import.meta.url).pathname;
-const src = readFileSync(root + "src/evergrove.js", "utf8");
-const shell = readFileSync(root + "src/shell.html", "utf8");
+const read = (p) => readFileSync(root + p, "utf8");
+const list = (dir) =>
+  existsSync(root + dir)
+    ? readdirSync(root + dir)
+        .filter((f) => f.endsWith(".js") && !f.startsWith("_"))
+        .sort()
+        .map((f) => dir + "/" + f)
+    : [];
+const config = existsSync(root + "evergrove.config.json") ? JSON.parse(read("evergrove.config.json")) : {};
+// Para probar el chat sin servicio: EVERGROVE_CHAT=local node tools/build.mjs
+if (process.env.EVERGROVE_CHAT) config.chat = { ...(config.chat ?? {}), provider: process.env.EVERGROVE_CHAT };
+const files = [...list("src/ext"), "src/evergrove.js", ...list("src/plugins")];
+const src =
+  `globalThis.__EVERGROVE_CONFIG__ = ${JSON.stringify(config)};\n` +
+  files.map((f) => `// ${f}\n;${read(f)}\n`).join("\n");
 const { code } = transformSync(src, { minify: true, target: "es2022", legalComments: "none", charset: "utf8" });
 const js = code.trim().replace(/<\/script/gi, "<\\/script");
 const hash = createHash("sha256").update(js, "utf8").digest("base64");
-const out = shell.replace("__EVERGROVE_HASH__", hash).replace("/*__EVERGROVE_SCRIPT__*/", () => js);
+let connect = "'none'";
+const chatUrl = config.chat?.provider !== "none" && config.chat?.url;
+if (chatUrl) {
+  const u = new URL(chatUrl);
+  connect = `https://${u.host} wss://${u.host}`;
+}
+const out = read("src/shell.html")
+  .replace("__EVERGROVE_HASH__", hash)
+  .replace("connect-src 'none'", `connect-src ${connect}`)
+  .replace("/*__EVERGROVE_SCRIPT__*/", () => js);
 writeFileSync(root + "index.html", out);
-console.log(`index.html: ${(out.length / 1024).toFixed(0)} KB, script ${(js.length / 1024).toFixed(0)} KB`);
+console.log(`index.html: ${(out.length / 1024).toFixed(0)} KB, script ${(js.length / 1024).toFixed(0)} KB, ${files.length} archivos, connect-src ${connect}`);
+// Comprobación de arranque: ejecuta el juego sin navegador y avisa si no llega a dibujar.
+// (Para saltarla: EVERGROVE_SIN_COMPROBAR=1)
+if (!process.env.EVERGROVE_SIN_COMPROBAR) {
+  const { spawnSync } = await import("node:child_process");
+  const r = spawnSync(process.execPath, [root + "tools/comprobar-arranque.mjs", root + "index.html"], { encoding: "utf8" });
+  process.stdout.write(r.stdout ?? ``);
+  if (r.status !== 0) {
+    process.stderr.write(r.stderr ?? ``);
+    console.error(`\nNO SUBIR este index.html: el juego no arranca.`);
+    process.exit(1);
+  }
+}

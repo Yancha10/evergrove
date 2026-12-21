@@ -40,6 +40,7 @@
       plus: `M12 4v16M4 12h16`,
       walk: `M10 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M5 12l5-3 4 1 4 4M12 10l-2 5 5 2 1 5m-6-7-4 6`,
       link: `M9 15l6-6m-5-2 3-3a5 5 0 0 1 7 7l-3 3m-3 3-3 3a5 5 0 0 1-7-7l3-3`,
+      chat: `M4 4.5h16a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H11l-5 4v-4H4A1.5 1.5 0 0 1 2.5 16V6A1.5 1.5 0 0 1 4 4.5M7.5 11h.2M12 11h.2M16.5 11h.2`,
     };
   function i(e) {
     return (
@@ -31118,9 +31119,9 @@ void main() {
           }
           lvM.instanceMatrix.needsUpdate = !0;
           let lvOn = lvE ? lvE.light < 0.3 && d[1] + d[0] * 0.5 > 0.4 && ![2, 4].includes(lvE.weather) : !1;
-          lvFM.count = lvOn ? lvFN : 0;
+          lvFM.count = lvOn ? (lvQ > 0 ? lvFN : 28) : 0;
           if (lvOn) {
-            for (let e = 0; e < lvFN; e++) {
+            for (let e = 0; e < lvFM.count; e++) {
               let [r, a, o, s, u] = lvFP[e],
                 d = n + ((((r + Math.sin(t * 0.13 * u + s) * 2.5 - n) % 30) + 45) % 30) - 15,
                 f = i + ((((a + Math.cos(t * 0.11 * u + s) * 2.5 - i) % 30) + 45) % 30) - 15,
@@ -31349,6 +31350,8 @@ float lvFruitShow(float z){
       d = { value: 0 },
       f = { value: 1 },
       lvYear = { value: 0.5 },
+      lvPush = { value: new U(0, -1e4, 0) },
+      lvCloud = { value: 0 },
       p = new S0({ vertexColors: !0, side: 2 });
     p.onBeforeCompile = (p) => {
       (Object.assign(p.uniforms, {
@@ -31356,6 +31359,8 @@ float lvFruitShow(float z){
         uWind: r,
         uLeaf: i,
         uGrass: a,
+        uLvPush: lvPush,
+        uLvCloud: lvCloud,
         uFrost: o,
         uLamplight: c,
         uBloom: s,
@@ -31368,7 +31373,7 @@ float lvFruitShow(float z){
         uYear: lvYear,
       }),
         (p.vertexShader =
-          `attribute vec3 brush; varying vec3 worldBrush,worldNrm;varying float meadow,canopy;uniform float uClock,uWind,uFrost,uBloom,uFruit,uYear;uniform vec3 uLeaf,uGrass;uniform vec4 uSeason;
+          `attribute vec3 brush; varying vec3 worldBrush,worldNrm;varying float meadow,canopy;uniform float uClock,uWind,uFrost,uBloom,uFruit,uYear;uniform vec3 uLeaf,uGrass,uLvPush;uniform vec4 uSeason;
 ` +
           LV_FRUIT_GLSL +
           s5 +
@@ -31421,10 +31426,29 @@ float lvFruitShow(float z){
        float sweep=max(0.,brush.y)*brush.x*gust;
        transformed.y-=sweep*.19*gust;
        vColor.rgb+=vColor.rgb*sweep*vec3(1.96,1.34,.53);
+     }
+     // Lavado: la hierba y las flores se apartan un poco al pasar el paseante.
+     if (brush.x>0. && brush.y>0.) {
+       vec2 away=worldBrush.xz-uLvPush.xz;
+       float dd=length(away);
+       if (dd<1.15 && abs(worldBrush.y-uLvPush.y)<1.6) {
+         float k=1.-dd/1.15;
+         k*=k*brush.x*.55;
+         vec2 dir=away/max(dd,.05);
+         #ifdef USE_INSTANCING
+         vec3 a3=vec3(dir.x,0.,dir.y);
+         transformed.xz+=k*vec2(dot(instanceMatrix[0].xyz,a3),dot(instanceMatrix[2].xyz,a3))*inversesqrt(max(.00001,dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz)));
+         #else
+         transformed.xz+=k*dir;
+         #endif
+         transformed.y-=k*.35;
+       }
      }`,
             )),
         (p.fragmentShader =
-          `varying vec3 worldBrush,worldNrm;varying float meadow,canopy;uniform sampler2D uPaint,uLeaves;uniform float uLamplight,uGrade;uniform vec3 uRim;uniform vec4 uSeason;
+          `varying vec3 worldBrush,worldNrm;varying float meadow,canopy;uniform sampler2D uPaint,uLeaves;uniform float uLamplight,uGrade,uLvCloud,uClock;uniform vec3 uRim;uniform vec4 uSeason;
+float lvCH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float lvCN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lvCH(i),lvCH(i+vec2(1.,0.)),f.x),mix(lvCH(i+vec2(0.,1.)),lvCH(i+vec2(1.)),f.x),f.y);}
 ` +
           p.fragmentShader
             .replace(
@@ -31436,6 +31460,13 @@ float lvFruitShow(float z){
           float edge=pow(1.-clamp(dot(viewN,normalize(vViewPosition)),0.,1.),2.6);
           float crownRim=canopy>.5?1.:.42;
           outgoingLight+=uRim*edge*crownRim*diffuseColor.rgb*1.7;
+          // Lavado: sombras de nubes que pasan despacio sobre el suelo y las copas.
+          if(uLvCloud>.001){
+            vec2 cq=worldBrush.xz*.011+vec2(.908,.42)*uClock*.018;
+            float cn=lvCN(cq)*.65+lvCN(cq*2.7+3.1)*.35;
+            float up=smoothstep(-.2,.6,normalize(worldNrm).y);
+            outgoingLight*=1.-uLvCloud*up*smoothstep(.48,.68,cn);
+          }
           // Painted grade: cool shadows, warm light, a touch more colour.
           float lum=dot(outgoingLight,vec3(.2126,.7152,.0722));
           vec3 graded=mix(vec3(lum),outgoingLight,1.1);
@@ -31523,6 +31554,8 @@ float lvFruitShow(float z){
       season: u,
       fruit: d,
       year: lvYear,
+      push: lvPush,
+      cloudShade: lvCloud,
       grade: f,
       paint: e,
       shadow: g,
@@ -34464,6 +34497,23 @@ vec2 alongWind() {
   (cx(), x(), di());
   var eC = (e) => new S0({ color: e }),
     tC = {
+      // Lavado: conejos que corretean a saltos por los prados del roble.
+      rabbit: function () {
+        let e = new W(),
+          t = eC(0x9b8471),
+          n = eC(0xf3ece2),
+          r = new K(new f0(0.13, 10, 8), t);
+        (r.scale.set(1, 0.85, 1.35), (r.position.y = 0.13));
+        let i = new K(new f0(0.085, 10, 8), t);
+        i.position.set(0, 0.24, 0.15);
+        let a = new K(new f0(0.055, 8, 6), n);
+        a.position.set(0, 0.16, -0.17);
+        for (let n of [-1, 1]) {
+          let r = new K(new f0(0.03, 6, 5), t);
+          (r.scale.set(0.7, 2.9, 0.5), r.position.set(n * 0.035, 0.36, 0.12), (r.rotation.z = n * -0.18), (r.rotation.x = -0.25), e.add(r));
+        }
+        return (e.add(r, i, a), e);
+      },
       squirrel: function () {
         let e = new W(),
           t = eC(0xb5622e),
@@ -34580,7 +34630,7 @@ vec2 alongWind() {
         r.set(c, l),
         (i = s),
         s === `oak`
-          ? d(`squirrel`, c, l, 6)
+          ? (d(`squirrel`, c, l, 6), d(`rabbit`, c, l, 3))
           : s === `ice`
             ? d(`deer`, c, l, 4)
             : s === `burg`
@@ -34601,7 +34651,7 @@ vec2 alongWind() {
       tick(e, o, c, d, f, m) {
         (c !== i || Math.hypot(d - r.x, f - r.y) > 55) && p(c, d, f);
         for (let i of n) {
-          let n = i.kind === `deer` ? 1.3 : i.kind === `gull` ? 5 : i.kind === `squirrel` ? 2.4 : 1.6,
+          let n = i.kind === `deer` ? 1.3 : i.kind === `gull` ? 5 : i.kind === `squirrel` ? 2.4 : i.kind === `rabbit` ? 2.1 : 1.6,
             a = Math.hypot(d - i.x, f - i.z);
           if (
             (a < 3.5 && i.kind !== `gull` && ((i.tx = i.x + (i.x - d) * 2), (i.tz = i.z + (i.z - f) * 2), (i.wait = 0)),
@@ -34630,7 +34680,12 @@ vec2 alongWind() {
               Er(c, l, [], !1) ? (i.wait = 0.5) : ((i.x = c), (i.z = l), (i.mesh.rotation.y = Math.atan2(r, o)));
             }
           }
-          let s = i.kind === `squirrel` && i.wait <= 0 ? Math.abs(Math.sin(o * 12 + i.phase)) * 0.12 : 0;
+          let s =
+            i.kind === `squirrel` && i.wait <= 0
+              ? Math.abs(Math.sin(o * 12 + i.phase)) * 0.12
+              : i.kind === `rabbit` && i.wait <= 0
+                ? Math.abs(Math.sin(o * 8.5 + i.phase)) * 0.2
+                : 0;
           if ((i.mesh.position.set(i.x, z(i.x, i.z) + s, i.z), i.kind === `deer`))
             for (let e of i.mesh.children)
               e.userData.leg !== void 0 &&
@@ -34806,12 +34861,47 @@ vec2 alongWind() {
   }
   (di(), gr(), rt(), Tt());
   var uC = 3.6,
-    dC = [];
+    dC = lvMineLoad();
   function fC() {
     return [...dC];
   }
   function pC(e) {
-    dC = [...e];
+    ((dC = [...e]), lvMineSave());
+  }
+  // Lavado: las lápidas propias se pueden guardar en este dispositivo si se activa en
+  // «A tu ritmo» (plugin «guardar-lapidas»). Por defecto no se guarda nada, como antes.
+  function lvMineOn() {
+    try {
+      return localStorage.getItem(`evergrove:guardar`) === `1`;
+    } catch {
+      return !1;
+    }
+  }
+  function lvMineLoad() {
+    try {
+      if (!lvMineOn()) return [];
+      let e = JSON.parse(localStorage.getItem(`evergrove:lapidas`) ?? `[]`);
+      return Array.isArray(e)
+        ? e
+            .filter((e) => e && Number.isFinite(e.x) && Number.isFinite(e.z) && e.memorial && typeof e.memorial.id == `string` && typeof e.memorial.name == `string`)
+            .map((e) => ({ ...e, yaw: Number.isFinite(e.yaw) ? e.yaw : 0, memorial: { offerings: [], ...e.memorial } }))
+            .slice(0, 60)
+        : [];
+    } catch {
+      return [];
+    }
+  }
+  // Devuelve 0 si no se guarda, 1 si cabe todo, 2 sin el álbum, 3 sin ninguna foto.
+  function lvMineSave() {
+    if (!lvMineOn()) return 0;
+    for (let e = 0; e < 3; e++)
+      try {
+        let t = dC.map((t) =>
+          e ? { ...t, memorial: { ...t.memorial, photos: e === 1 && t.memorial.image ? [t.memorial.image] : [], image: e === 1 ? t.memorial.image : null } } : t,
+        );
+        return (localStorage.setItem(`evergrove:lapidas`, JSON.stringify(t)), e + 1);
+      } catch {}
+    return 0;
   }
   function mC(e, t, n, r) {
     if (Er(e, t, [], !1)) return `Aquí no: hay agua, roca, un muro o un edificio`;
@@ -35061,10 +35151,13 @@ vec2 alongWind() {
     CC = [`#7a4c33`, `#9b6a45`, `#b98a5c`, `#6b4a3a`, `#a39a8c`, `#8c6248`],
     wC = [`#3f6e66`, `#8a3f37`, `#3e5f86`, `#c58b2e`, `#5d7d3f`, `#7b4f7d`, `#2f5d58`, `#b5563c`],
     TC = [`#8a3f37`, `#3e5f86`, `#c58b2e`, `#2f5d58`, `#e0c9a0`, `#5d7d3f`, `#7b4f7d`, `#a6553a`];
+  // Lavado: en las casas con escalera, nada de muebles en el hueco de la escalera.
+  var lvInStair = (e, t, n) => !!e.lvZone && t > e.lvZone.x0 && t < e.lvZone.x1 && n > e.lvZone.z0 && n < e.lvZone.z1;
   function EC(e, t, n, r, i) {
+    if (lvInStair(e, t, n)) return;
     (e.b.place([t, 0, n], [0, r, 0]), e.g.place([t, 0, n], [0, r, 0]), i(), e.b.place([0, 0, 0]), e.g.place([0, 0, 0]));
   }
-  var ew = (e, t, n, r, i = 1.5) => e.objects.push({ x: t, z: n, r, h: i });
+  var ew = (e, t, n, r, i = 1.5) => lvInStair(e, t, n) || e.objects.push({ x: t, z: n, r, h: i });
   function tw(e, t, n, r = Z) {
     e.b.box([0, 0.78, 0], [t, 0.08, n], r);
     for (let r of [-1, 1])
@@ -35107,6 +35200,7 @@ vec2 alongWind() {
       e.b.box([t, 0.028, n], [r - 0.7, 0.02, i - 0.7], a));
   }
   function sw(e, t, n, r = 1) {
+    if (lvInStair(e, t, n)) return;
     (e.b.pole([t, 0, n], [t, 0.42 * r, n], 0.2 * r, 0.25 * r, `#b5653f`, 10), e.b.effects(0.03, 0, 1));
     for (let i = 0; i < 5; i++)
       e.b.oval(
@@ -35247,7 +35341,7 @@ vec2 alongWind() {
               );
           }),
             ew(e, 4.6, -2.6, 0.9));
-          for (let t = 0; t < 6; t++)
+          for (let t = 0; t < 6 && !e.lvZone; t++)
             e.b.box(
               [-5.3 + (t % 2) * 0.3, 0.6 + Math.floor(t / 2) * 0.05, -3 + t * 0.4],
               [0.1, 1.1, 0.9],
@@ -35359,6 +35453,7 @@ vec2 alongWind() {
             [4.3, -2.6],
             [-3.9, 2.8],
           ]) {
+            if (lvInStair(e, t, n)) continue;
             e.b.pole([t, 0, n], [t, 1.05, n], 0.38, 0.38, `#8a5a36`, 12);
             for (let r of [0.2, 0.85]) e.b.ring([t, r, n], 0.4, 0.03, _S, [Math.PI / 2, 0, 0], 16);
             ew(e, t, n, 0.45);
@@ -35661,7 +35756,7 @@ vec2 alongWind() {
       h = o || i() > 0.72,
       g = CC[(i() * CC.length) | 0],
       lv2 = !o && lvStoreys(t) === 2;
-    d.lvStair = lv2;
+    ((d.lvStair = lv2), (d.lvZone = lv2 ? { x0: -6, x1: -3.3, z0: -3.7, z1: 3.9 } : null));
     if (h)
       for (let e = 0; e < 12; e++)
         for (let t = 0; t < 10; t++)
@@ -35757,7 +35852,7 @@ vec2 alongWind() {
     }
     let S = [`a lareira da familia`, `a casa do mariñeiro`, `a casa dos animais`, `o forno de pan`].includes(a.name),
       C = new ny(0xff9a48, S ? 16 : 5, 9);
-    lv2 && lvHouseStair(s, c, { wood: X, step: J(g, `#d9b38c`, 0.3), accent: u });
+    lv2 && !globalThis.__lvSkipStair && lvHouseStair(s, c, { wood: X, step: J(g, `#d9b38c`, 0.3), accent: u });
     if ((C.position.set(0, 1.2, -3.1), r.add(C), r.add(s.build(e.lit), c.build(e.glow, !1)), m)) {
       r.scale.x = -1;
       for (let e = p; e < n.length; e++) n[e].x *= -1;
@@ -36160,7 +36255,7 @@ vec2 alongWind() {
           ]),
           !0,
         ),
-        floor: lvFloorSpec({ stair: LV_CHURCH_STAIR, deck: { x0: -4.35, x1: 4.35, z0: 5.45, z1: 8.9, H: 3.75 } }) }
+        floor: lvFloorSpec({ stair: LV_CHURCH_STAIR, deck: { x0: -4.35, x1: 4.35, z0: 5.45, z1: 8.9, H: 3.75 }, foot: { x: 3, z: 2.35 } }) }
     );
   }
   (cx(), x(), eS(), m5(), vS());
@@ -36689,13 +36784,13 @@ vec2 alongWind() {
             t = Math.min(1, e[2] * 0.7 + e[3] + (1 - a.light) * 0.5 + a.golden * 0.4);
           ((s.value = 0.3 + 0.7 * t), c.value.set(`#d9d5ce`).lerp(Ex(`#5d6577`), 1 - a.light));
         }
-        if (Math.hypot(e - d, i - p) < 6 && m === lvChimneys.size) return;
-        ((d = e), (p = i), (m = lvChimneys.size));
+        if (Math.hypot(e - d, i - p) < 6 && m === lvChimneys.size + lvQ * 1e6) return;
+        ((d = e), (p = i), (m = lvChimneys.size + lvQ * 1e6));
         let f = [...lvChimneys.values()]
           .map((t) => [Math.hypot(t[0] - e, t[2] - i), t])
           .filter((e) => e[0] < 150)
           .sort((e, t) => e[0] - t[0])
-          .slice(0, t);
+          .slice(0, lvQ > 0 ? t : 6);
         r.fill(-1e3);
         for (let [e, [, t]] of f.entries()) for (let i = 0; i < n; i++) r.set(t, (e * n + i) * 3);
         o.attributes.position.needsUpdate = !0;
@@ -37456,6 +37551,7 @@ vec2 alongWind() {
             if (this.planet) return !this.orbs.some((t) => t.point.distanceToSquared(e) < (t.r + 0.29) ** 2);
             if (this.sanctuary)
               return _e(e.x, e.z) && !this.objects.some((t) => (e.x - t.x) ** 2 + (e.z - t.z) ** 2 < (t.r + 0.29) ** 2);
+            if (this.inside && this.lvFloor?.blocked?.(e.x, e.z, e.y)) return !1;
             let lvO =
                 this.inside && this.lvFloor
                   ? ((e) => this.objects.filter((t) => (t.lvl ?? 0) === e))(this.lvFloor.level(e.y))
@@ -38002,7 +38098,7 @@ void main(){
           lvSkyU().skyEdge.value.copy(v),
           (lvSkyU().day.value = h),
           (lvSkyU().gold.value = g),
-          (lvSkyU().rain.value = u.weather === 2 ? 1 : 0)),
+          (lvSkyU().rain.value = u.weather === 2 && lvQ > 0 ? 1 : 0)),
           s.color.copy(v).lerp(b, r ? 0.46 : 0.49),
           (s.density = n ? 0.004 : r ? 0.016 : u.fog),
           a.position.copy(p).addScaledVector(f, 60),
@@ -39562,8 +39658,10 @@ void main(){
       },
     };
   }
+  // Lavado: calidad gráfica actual (0 baja, 1 media, 2 alta) para escalar los efectos nuevos.
   var lvPonds = [],
-    lvSmk = null;
+    lvSmk = null,
+    lvQ = 2;
   // Lavado: uniformes del cielo compartidos con el agua (sol, colores, lluvia).
   var lvSkyUniforms = null;
   function lvSkyU() {
@@ -39648,6 +39746,7 @@ void main(){
     });
     s.userData.owned = !0;
     let c = new K(new d1(1, 96), s);
+    c.userData.lvIce = o;
     return ((c.rotation.x = -Math.PI / 2), c.scale.set(r * 1.18, i * 1.18, 1), c.position.set(e, n, t), c);
   }
   // Lavado: nenúfares (con flor en primavera y verano), espadañas y piedras
@@ -39734,7 +39833,7 @@ void main(){
     let y = new W(),
       b = u.pos.length ? u.build(a.lit, !1, !0) : null,
       x = d.pos.length ? d.build(a.lit, !1, !0) : null,
-      S = p.pos.length ? p.build(a.lit, !0, !0) : null;
+      S = p.pos.length ? p.build(a.lit, lvQ > 0, !0) : null;
     for (let e of [b, x, S]) e && y.add(e);
     // Libélulas de día en verano: revolotean, se paran en el aire y salen disparadas.
     let lvDf = [],
@@ -41006,6 +41105,12 @@ void main(){
       level(e) {
         return r > 0 && e > r * 0.5 ? 1 : 0;
       },
+      // Lavado: a ras de suelo no se puede pasar entre la escalera y la pared ni bajo el rellano.
+      blocked(r_, s_, y_) {
+        if (r > 0 && y_ > r * 0.5) return !1;
+        let g = e.gap;
+        return (!!g && r_ > g.x0 && r_ < g.x1 && s_ > g.z0 && s_ < g.z1) || (!!e.solidBelow && a(r_, s_));
+      },
       solid(t, n, s) {
         return (e.roof && n > e.roof(s) - 0.12) || (a(t, s) && n > r - 0.34 && n < r + 0.02) || (i(t, s) && n < o(s) - 0.04);
       },
@@ -41015,7 +41120,7 @@ void main(){
     if (t > 0) return e;
     let n = (e) => e && { ...e, x0: -e.x1, x1: -e.x0 },
       r = (e) => e && { ...e, x: -e.x };
-    return { ...e, stair: n(e.stair), deck: n(e.deck), hatch: n(e.hatch), up: r(e.up), down: r(e.down), spawn: r(e.spawn), sx: t };
+    return { ...e, stair: n(e.stair), deck: n(e.deck), hatch: n(e.hatch), gap: n(e.gap), up: r(e.up), down: r(e.down), spawn: r(e.spawn), sx: t };
   }
   // Escalera de una casa, pegada a la pared izquierda (antes de reflejar la casa).
   var LV_HOUSE_STAIR = { x0: -5.3, x1: -4.3, zb: 2.6, zt: -1, H: 2.45 },
@@ -41025,6 +41130,8 @@ void main(){
       {
         stair: LV_HOUSE_STAIR,
         deck: LV_HOUSE_DECK,
+        gap: { x0: -5.8, x1: -5.3, z0: -3.4, z1: 2.6 },
+        solidBelow: !0,
         up: { x: -5.02, z: -2.45, r: 0.42 },
         spawn: { x: -4.75, y: 2.45, z: -1.55 },
         sx: 1,
@@ -41434,12 +41541,13 @@ void main(){
         dS(i),
         i.place([0, 0, 0]),
         n.push({ x: e * 3.42, z: -0.9, r: 0.69, h: 1.4 }),
-        i.box([e * 4.32, 0.77, 3.68], [1.83, 1.54, 0.81], Z));
-      for (let t = 0; t < 8; t++) {
+        e < 0 || i.box([e * 4.32, 0.77, 3.68], [1.83, 1.54, 0.81], Z));
+      // Lavado: la estantería de la izquierda tapaba el pie de la escalera; sale de ahí.
+      for (let t = 0; t < 8 && e > 0; t++) {
         let n = 0.41 + o() * 0.48;
         i.box([e * 4.31 + t * 0.15 - 0.56, 1.54 + n * 0.5, 3.64], [0.136, n, 0.33], J(`#247268`, `#d78a55`, o()));
       }
-      (n.push({ x: e * 4.34, z: 3.63, r: 0.78, h: 2.45 }),
+      (e > 0 && n.push({ x: e * 4.34, z: 3.63, r: 0.78, h: 2.45 }),
         uS(i, a, e * 2.51, 1.31, -4.18, 1.45),
         i.box([e * 2.51, 0.66, -4.24], [0.46, 1.32, 0.48], Z));
     }
@@ -43125,6 +43233,39 @@ void main(){
     function O(e, t) {
       e.gain.setTargetAtTime(t, w().currentTime, 0.09);
     }
+    // Lavado: textura de las pisadas con ruido filtrado: roce de hierba, crujido de nieve,
+    // chapoteo en el agua y nada extra dentro de casa (ya suena el golpe de madera).
+    let lvNoise = null,
+      lvDuck = 1;
+    function lvStep(k) {
+      if (!t || !k || !n) return;
+      if (!lvNoise) {
+        lvNoise = t.createBuffer(1, (t.sampleRate * 0.5) | 0, t.sampleRate);
+        let e = lvNoise.getChannelData(0);
+        for (let t = 0; t < e.length; t++) e[t] = Math.random() * 2 - 1;
+      }
+      let e = t.currentTime,
+        r = t.createBufferSource(),
+        i = t.createBiquadFilter(),
+        a = t.createGain(),
+        o = k === 2 ? 0.055 : k === 3 ? 0.05 : 0.016,
+        s = k === 2 ? 0.17 : k === 3 ? 0.24 : 0.09;
+      ((r.buffer = lvNoise),
+        (i.type = k === 2 ? `bandpass` : k === 3 ? `lowpass` : `highpass`),
+        (i.frequency.value = k === 2 ? 2100 + C() * 900 : k === 3 ? 820 + C() * 300 : 1700 + C() * 700),
+        (i.Q.value = k === 2 ? 1.3 : 0.7),
+        a.gain.setValueAtTime(0, e),
+        a.gain.linearRampToValueAtTime(o, e + 0.012),
+        k === 2 && (a.gain.setValueAtTime(o * 0.45, e + 0.05), a.gain.linearRampToValueAtTime(o * 0.85, e + 0.075)),
+        a.gain.exponentialRampToValueAtTime(1e-4, e + s),
+        r.connect(i),
+        i.connect(a),
+        a.connect(n),
+        r.start(e, C() * 0.25, s + 0.03),
+        (r.onended = () => {
+          (r.disconnect(), i.disconnect(), a.disconnect());
+        }));
+    }
     return {
       onSong(e) {
         (c.push(e), s?.onSong(e));
@@ -43166,7 +43307,7 @@ void main(){
           P = v(e.ambient / 100) * (e.mute ? 0 : E ? 0.35 : 1);
         if (
           (O(n, P),
-          O(r, v(e.music / 100) * (e.mute ? 0 : E ? 0.45 : 1)),
+          O(r, v(e.music / 100) * (e.mute ? 0 : E ? 0.45 : 1) * lvDuck),
           O(a, (N ? 0.03 : M ? 0.045 : 0.22) * (0.71 + Math.sin(j * 0.39) * 0.14 + 0.29 * c.wind)),
           O(i, M ? 0.02 : _ * 0.176),
           O(o, (c.weather === 2 ? 0.087 : 0.019) * (0.82 + 0.18 * Math.sin(j * 1.58)) * (M || N ? 0.12 : 1)),
@@ -43230,7 +43371,7 @@ void main(){
         }
         if ((l += A.bike ? 0 : w * T) > 0.94 && w > 0.21) {
           let e = M ? 158 : c.biome === `ice` ? 284 : c.biome === `pool` ? 115 : 179;
-          (D(n, e + C() * 30, 0.134, 0.092, 0, 60, 0.009), (l = 0));
+          (D(n, e + C() * 30, 0.134, 0.092, 0, 60, 0.009), lvStep(M || N ? 0 : c.snow > 0.3 ? 2 : c.biome === `pool` ? 3 : c.biome === `ice` ? 2 : 1), (l = 0));
         }
       },
       chime: function () {
@@ -43238,6 +43379,23 @@ void main(){
       },
       bell: function () {
         t && !e.mute && (D(n, 2093, 1.4, 0.07), D(n, 2093, 1.2, 0.06, 0.16), D(n, 3136, 0.8, 0.02, 0.16));
+      },
+      // Lavado: baja la música mientras alguien habla por la voz de cercanía.
+      duck: function (e = 1) {
+        lvDuck = Math.max(0, Math.min(1, e));
+      },
+      // Lavado: campanada grave de la iglesia (parciales de campana: zumbido, fundamental, tercera, quinta, octava).
+      toll: function (i = 1, a = 0) {
+        if (!t || e.mute || !(i > 0.01)) return;
+        for (let [e, r, o] of [
+          [0.5, 5.2, 0.05],
+          [1, 4.2, 0.06],
+          [1.19, 3.1, 0.03],
+          [1.5, 2.5, 0.018],
+          [2, 2.2, 0.024],
+          [2.51, 1.4, 0.008],
+        ])
+          D(n, 311 * e, r, o * Math.min(1, i), a);
       },
       quiet: function () {
         t?.state === `running` && (O(n, 0), O(r, 0));
@@ -45194,6 +45352,7 @@ void main(){
     ((c.shadowMap.enabled = !0), (c.shadowMap.type = 1));
     let l = nO(),
       u = bx(),
+      lvU = u, // Lavado: alias de los uniformes del mundo para el bucle de fotogramas (allí «u» es otra cosa)
       d = new ey(49, 1, 0.046, 1400),
       f = new dD(),
       p = xM(f),
@@ -45939,6 +46098,7 @@ void main(){
         c.setPixelRatio(Math.min(devicePixelRatio, [0.78, 1.14, 1.64][oa])),
         c.setSize(t, r, !1),
         (c.shadowMap.enabled = oa !== 0),
+        (lvQ = oa),
         be?.quality(oa));
     }
     function Ca(e) {
@@ -46286,10 +46446,40 @@ void main(){
       if (Ct === `alto` && r.down) {
         let i = Math.hypot(t - r.down.x, n - r.down.z);
         (e(i, 1.3, `Bajar al piso de abajo`, lvDown), i < r.down.r && lvDown());
-      } else if (r.up && R?.alto && f.pos.y > r.H * 0.6) {
-        let i = Math.hypot(t - r.up.x, n - r.up.z);
-        (e(i, 1.25, `Subir al piso de arriba`, lvUp), i < r.up.r && lvUp());
+      } else {
+        // Lavado: al pie de la escalera hay siempre un botón para subir, y arriba del coro otro para bajar.
+        let s = r.stair;
+        if (s && f.pos.y < 0.5) {
+          let d = Math.sign(s.zt - s.zb),
+            i = r.foot ? Math.hypot(t - r.foot.x, n - r.foot.z) : Math.hypot(t - (s.x0 + s.x1) / 2, n - (s.zb - d * 0.55));
+          e(i, 1.2, R?.alto ? `Subir al piso de arriba` : `Subir por la escalera`, () => lvClimb(r));
+        } else if (s && !R?.alto && f.pos.y > s.H * 0.6) {
+          let d = Math.sign(s.zt - s.zb),
+            i = Math.hypot(t - (s.x0 + s.x1) / 2, n - (s.zt + d * 0.45));
+          e(i, 1.1, `Bajar por la escalera`, () => lvClimbDown(r));
+        }
+        if (r.up && R?.alto && f.pos.y > r.H * 0.6) {
+          let i = Math.hypot(t - r.up.x, n - r.up.z);
+          (e(i, 1.25, `Subir al piso de arriba`, lvUp), i < r.up.r && lvUp());
+        }
       }
+    }
+    function lvClimb(r) {
+      if (performance.now() < lvBusy) return;
+      if (R?.alto) return lvUp();
+      lvBusy = performance.now() + 900;
+      let s = r.stair,
+        d = Math.sign(s.zt - s.zb);
+      (f.reset(f.space, new U((s.x0 + s.x1) / 2, s.H, s.zt + d * 0.7), new U(0, 0, d)), f.camera(1, !0), k.chime());
+    }
+    function lvClimbDown(r) {
+      if (performance.now() < lvBusy) return;
+      lvBusy = performance.now() + 900;
+      let s = r.stair,
+        d = Math.sign(s.zt - s.zb);
+      (f.reset(f.space, r.foot ? new U(r.foot.x, 0, r.foot.z) : new U((s.x0 + s.x1) / 2, 0, s.zb - d * 0.8), new U(0, 0, -d)),
+        f.camera(1, !0),
+        k.chime());
     }
     function lvUp() {
       if (!R?.alto) return;
@@ -46383,9 +46573,10 @@ void main(){
       } else if (f.inside && Ct === `alto`) lvStairs(a, n, r);
       else if (f.inside && Ct === `church`)
         (f.pos.y < 1.5 && a(Math.hypot(n - _w.x, r - 9), 2.2, `Salir al atrio`, () => ao(`earth`, un(0, 18.2), dn())),
+          lvStairs(a, n, r),
           a(Math.hypot(n - vw.x, r - vw.z), 1.9, `Subir al campanario`, gn),
           a(Math.hypot(n, r + 9.6), 2.2, `Encender una vela a San Pedro`, () => {
-            (Ca(`flower`), k.chime());
+            (Ca(`flower`), k.chime(), globalThis.Evergrove?.bus?.emit(`vela`, {})); // Lavado: el plugin «velas» la enciende en la barandilla del altar
           }));
       else if (f.inside && yt) {
         let e = yt;
@@ -46434,7 +46625,7 @@ void main(){
             [...N, `Llamar a las luciérnagas`, !1],
           ])
             a(Math.hypot(e - n, t - r), 5.9, i, () => {
-              (Ca(`flower`), k.chime(), Se?.release(o, ta));
+              (Ca(`flower`), k.chime(), Se?.release(o, ta), globalThis.Evergrove?.bus?.emit(`release`, { bird: o })); // Lavado: avisa a los plugins (p. ej. para compartirlo con quien esté cerca)
             });
           for (let e of tn)
             a(
@@ -46477,6 +46668,7 @@ void main(){
           for (let [e, t] of _t)
             a(Math.hypot(e - n, t - r), 2.12, ut === `sit` ? `Levantarse` : `Sentarse`, () => Ca(`sit`));
       }
+      globalThis.Evergrove?._actions(a, { space: f.space, inside: f.inside, interior: f.inside ? Ct : null, x: n, y: f.pos.y, z: r });
       let o = t;
       if (me) {
         let e = re.find((e) => e.id === me),
@@ -46518,7 +46710,7 @@ void main(){
         fo(),
         po());
       let l = _D(ca, la(), o);
-      if (((ca = l), be.update(l, ta, f.pos), et?.update(l, o, f.pos, n.motion), Se)) {
+      if (((ca = l), lvU.push && (f.space === `earth` && !f.inside && !p.active() ? lvU.push.value.copy(f.pos) : lvU.push.value.set(0, -1e4, 0)), lvU.cloudShade && (lvU.cloudShade.value = f.space === `earth` && !f.inside && lvQ > 0 ? (l.weather === 1 ? 0.3 : 0) * (l.light ?? 0) : 0), globalThis.Evergrove?._frame({ dt: o, t: ta, env: l }), be.update(l, ta, f.pos), et?.update(l, o, f.pos, n.motion), Se)) {
         let e = p.active() ? 0 : w(f.pos.x, f.pos.z);
         (et && (et.points.visible = e < 0.07),
           e > 0 && ((be.fill.intensity *= 1 - 0.37 * e), (be.sun.intensity *= 1 - 0.54 * e)),
@@ -46576,7 +46768,9 @@ void main(){
         TE(ta, d.position),
         _e && !_e.tick() && io(),
         eo && eo.position.set(0.086 * Math.sin(ta * 0.42), 0.015 * Math.cos(ta * 1.5), 0.172 * Math.sin(ta * 0.35)));
-      for (let e of we) e.material.uniforms.light.value = 0.24 + l.light * 0.76;
+      for (let e of we)
+        ((e.material.uniforms.light.value = 0.24 + l.light * 0.76),
+          (e.material.uniforms.koi.value = lvQ > 0 && !e.userData.lvIce ? 1 : 0));
       for (let e of lvPonds) e.tick(l.weights, l);
       if (R) {
         R.flame.intensity = 17 + 1.26 * Math.sin(ta * 3);
@@ -46694,6 +46888,70 @@ void main(){
             })
           : (oo(a ?? `home`), (aa = requestAnimationFrame(mo))),
       {
+        // Lavado: acceso para la capa de extensiones (src/ext/core.js) y los plugins.
+        lv: {
+          scene: () => I,
+          camera: () => d,
+          renderer: () => c,
+          env: () => ca,
+          player: () => ({
+            space: f.space,
+            inside: !!f.inside,
+            interior: f.inside ? (Ct ?? null) : null,
+            x: f.pos.x,
+            y: f.pos.y,
+            z: f.pos.z,
+            yaw: Math.atan2(f.facing.x, f.facing.z),
+            flying: p.active(),
+          }),
+          three: {
+            Group: W,
+            Mesh: K,
+            Vector3: U,
+            Color: G,
+            Sprite: lg,
+            SpriteMaterial: Sh,
+            CanvasTexture: a1,
+            MeshBasicMaterial: hg,
+            MeshLambertMaterial: S0,
+            SphereGeometry: f0,
+            CircleGeometry: d1,
+            PlaneGeometry: u0,
+            CylinderGeometry: f1,
+            PointLight: ny,
+            ShaderMaterial: v0,
+            InstancedMesh: l_,
+            Matrix4: df,
+            Quaternion: _d,
+            BufferGeometry: fh,
+            BufferAttribute: eh,
+            Points: r1,
+            SRGB: nd,
+            AdditiveBlending: 2,
+          },
+          ground: (e, t) => (f.space === `earth` && !f.inside ? z(e, t) : 0),
+          floor: () => (f.inside && f.lvFloor ? { stairs: !!f.lvFloor.stair, upstairs: !!R?.alto, attic: Ct === `alto`, church: Ct === `church` } : null),
+          uniforms: () => u,
+          // Lavado: calidad gráfica (0 baja, 1 media, 2 alta), campanita suave y soltar pájaros/luciérnagas desde plugins.
+          quality: () => lvQ,
+          chime: () => k.chime(),
+          toll: (e, t) => k.toll?.(e, t),
+          duck: (e) => k.duck?.(e),
+          gesture: (e) => (e === `wave` || e === `sit` || e === `flower` ? (Ca(e), !0) : !1),
+          saveMine: () => lvMineSave(),
+          calm: () => !!n.motion, // «Reducir movimiento» activado
+          // Lavado: llevar al paseante a un punto de la Tierra (para los enlaces «ven aquí»).
+          teleport: (e, t) => {
+            if (!Number.isFinite(e) || !Number.isFinite(t) || Math.abs(e) > 2e4 || Math.abs(t) > 2e4 || p.active()) return !1;
+            V?.close();
+            let n = [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6], [3, 3], [-3, -3], [3, -3], [-3, 3], [6, 0], [-6, 0], [0, 6], [0, -6]]
+              .map(([n, r]) => TP([e + n, t + r]))
+              .find((e) => f.can(e));
+            return n ? (ao(`earth`, n), !0) : !1;
+          },
+          church: () => ({ x: L[0], z: L[1] }),
+          release: (e) => (f.space === `earth` && !f.inside ? (Se?.release(!!e, ta), !0) : !1),
+        },
         go: oo,
         takeOff: wa,
         memorials: {
@@ -46783,6 +47041,7 @@ void main(){
               !dt(t.region) &&
               e.push({ x: t.anchor[0], z: t.anchor[2], kind: `memorial`, label: `` });
           for (let t of Cn) e.push({ x: t.x, z: t.z, kind: `mine`, label: t.memorial.name });
+          for (let t of globalThis.Evergrove?._mapPoints({ space: f.space, x: f.pos.x, z: f.pos.z }) ?? []) e.push(t);
           return { x: f.pos.x, z: f.pos.z, yaw: Math.atan2(f.facing.x, f.facing.z), points: e };
         },
         festival(e) {
@@ -48285,8 +48544,28 @@ void main(){
         typeof a == `number` && a >= t && a <= r && (e === `sensitivity` || Number.isInteger(a)) && (n[e] = a);
       }
       return ((i.quality === `low` || i.quality === `medium` || i.quality === `high`) && (n.quality = i.quality), n);
-    })(null, matchMedia(`(prefers-reduced-motion:reduce)`).matches);
+    })(lvLoadPrefs(), matchMedia(`(prefers-reduced-motion:reduce)`).matches);
   Object.assign(TF, { hour: 15, season: 0, weather: 5 });
+  // Lavado: se recuerdan entre visitas la calidad, el volumen de música y ambiente, la
+  // sensibilidad, invertir la cámara y reducir movimiento (no la hora, la estación ni el tiempo).
+  function lvLoadPrefs() {
+    try {
+      let e = JSON.parse(localStorage.getItem(`evergrove:ajustes`) ?? `null`);
+      return e && typeof e == `object` ? (delete e.hour, delete e.season, delete e.weather, delete e.south, JSON.stringify(e)) : null;
+    } catch {
+      return null;
+    }
+  }
+  {
+    let e = ``;
+    let t = () => {
+      try {
+        let t = JSON.stringify({ quality: TF.quality, music: TF.music, ambient: TF.ambient, sensitivity: TF.sensitivity, invert: TF.invert, motion: TF.motion });
+        t !== e && (e && localStorage.setItem(`evergrove:ajustes`, t), (e = t));
+      } catch {}
+    };
+    (t(), setInterval(t, 4e3), addEventListener(`pagehide`, t));
+  }
   var EF = a(`canvas`, ``, `world`),
     eI = a(`div`, ``, `hud`),
     tI = a(`header`),
@@ -48432,9 +48711,9 @@ void main(){
         a < -10 ||
         i > 310 ||
         a > 310 ||
-        ((t.fillStyle = bI[r.kind] ?? `#fff`),
+        ((t.fillStyle = r.color ?? bI[r.kind] ?? `#fff`),
         t.beginPath(),
-        t.arc(i, a, r.kind === `memorial` ? 2.5 : r.kind === `mine` ? 6 : 7, 0, Math.PI * 2),
+        t.arc(i, a, r.size ?? (r.kind === `memorial` ? 2.5 : r.kind === `mine` ? 6 : 7), 0, Math.PI * 2),
         t.fill());
     }
     if (yI) {
@@ -49279,7 +49558,7 @@ void main(){
           `«Medir 1 min» cuenta los fotogramas mientras paseas. Las pausas del menú y el tiempo en otra pestaña quedan fuera. Toca el contador para terminar antes.`,
         ),
         oL,
-        a(`p`, `Este paseo funciona sin red y sin cuentas. Al cerrar se pierden los ajustes y las medidas.`, `muted`),
+        a(`p`, `Este paseo funciona sin red y sin cuentas. Estos ajustes se guardan en este dispositivo; las medidas se pierden al cerrar.`, `muted`),
         o(`Continuar`, fL, `arrow`, `primary`),
         o(
           `Créditos y licencias`,
@@ -49380,6 +49659,7 @@ void main(){
             ((TF.mute = !0), dL(`El navegador no pudo activar el sonido.`));
           }));
       }),
+      ...(globalThis.Evergrove?._settings() ?? []),
       o(`Continuar`, fL, `arrow`, `primary`),
     );
   }
@@ -49592,6 +49872,7 @@ void main(){
           e === `Escape` && EL());
       },
     });
+    globalThis.Evergrove?.ready($, { el: a, button: o, icon: i, select: s, toggle: c, slider: l, railLeft: oR, railRight: sR, notify: dL, app: wF, close: fL });
     let e = 0,
       t = () => (++e >= 3 ? lR() : requestAnimationFrame(t));
     requestAnimationFrame(t);
