@@ -5472,7 +5472,7 @@
       if (
         !Tn(e, t) ||
         (e > LVRS_X - 5 && ((lvRSWet(e, t) > 0 && lvBridgeY(e, t) == null) || lvRSDam(e, t))) ||
-        (t > 3545 && (lvValWet(e, t) || lvEirasHit(e, t))) ||
+        (t > 3545 && ((lvValWet(e, t) && !globalThis.__LV_BUCEO) || lvEirasHit(e, t))) ||
         li(e, t) ||
         k(e, t) ||
         (t > 144 && (bn(e, t) || tr(e, t) || rr(e, t) || b(e, t, ...Se) < 1.03 || lvHorreoHit(e, t) || lvCemWall(e, t))) ||
@@ -38915,7 +38915,7 @@ vec2 alongWind() {
             (this.pos.copy(e), this.last.copy(e));
           }
           move(e, t, n, r) {
-            (!Number.isFinite(this.pos.lengthSq()) || this.pos.length() > 5e3) && this.reset(this.space, this.last);
+            (!Number.isFinite(this.pos.lengthSq()) || this.pos.length() > 2.5e4) && this.reset(this.space, this.last);
             let i = Math.min(1, Math.hypot(e, t));
             if (
               ((this.speed +=
@@ -48738,19 +48738,36 @@ void main(){
         `Base Topográfica cedida por © Instituto de Estudios del Territorio - Xunta de Galicia · CC BY 4.0. Relieve y volúmenes adaptados.`,
         `muted credit-map`,
       ),
-      b = t.region === `burg`,
+      // Mapa: tres vistas (general, Burgueira y la comarca con Belesar, el Miño y As Eiras)
+      lvCo = t.space === `earth` && (t.p[2] > 3545 || t.p[0] > 3550),
+      b = t.region === `burg` && !lvCo,
+      lvV = lvCo ? 2 : b ? 1 : 0,
       x = o(
         ``,
         () => {
-          ((b = !b), S(), x.focus());
+          ((lvV = (lvV + 1) % 3), (b = lvV === 1), S(), x.focus());
         },
         `map`,
         `line map-switch`,
       );
     function S() {
+      if (lvV === 2) {
+        (_.replaceChildren(),
+          (r.innerHTML = lvMapComarca(t)),
+          (x.caption.textContent = `Mapa general`),
+          (y.hidden = !1),
+          (v.textContent = `El Miño baja del cañón de Belesar hacia el oeste hasta As Eiras. Todo se puede andar: por el monte desde Burgueira o por la orilla.`));
+        for (let [e, n2, i2] of [
+          [`Burgueira`, `burgueira`, `pin`],
+          [`Belesar`, `belesar`, `pin`],
+          [`As Eiras`, `eiras`, `pin`],
+        ])
+          _.append(o(e, () => n(n2), i2));
+        return;
+      }
       (_.replaceChildren(),
         (r.innerHTML = b ? nF(t) : g),
-        (x.caption.textContent = b ? `Mapa general` : `Mapa de Burgueira`),
+        (x.caption.textContent = b ? `Ribeira e Miño` : `Mapa de Burgueira`),
         (y.hidden = !b),
         (v.textContent = b
           ? `Desde el Valle, sigue el camino del sur hacia Torroña. Puedes caminar o elegir una parada.`
@@ -48765,6 +48782,80 @@ void main(){
       }
     }
     (S(), e.append(x, r, v, _, y), e.append(rF(t, n)));
+  }
+  // Mapa de la comarca: Burgueira, Belesar (cañón y encoro), el Baixo Miño y As Eiras.
+  var lvMapCoCache = null;
+  function lvMapComarca(e) {
+    let K = 0.0295,
+      t = ([x, z]) => [Number(((x + 2050) * K).toFixed(1)), Number(((z + 200) * K).toFixed(1))];
+    if (!lvMapCoCache) {
+      // agua del cañón de Belesar: filas de la máscara (1 encoro, 2 río)
+      let w = ``;
+      try {
+        let o = globalThis.__LV_RS;
+        if (o && lvRSGrid()) {
+          let q = [];
+          for (let [runs] of [[o.resRuns], [o.rivRuns]])
+            for (let k = 0; k < runs.length; k += 3) {
+              let row = runs[k];
+              if (row % 2) continue;
+              let [a, c] = t([LVRS_X + runs[k + 1] * o.step, LVRS_Z + row * o.step]);
+              q.push(`M` + a + ` ` + c + `h` + Math.max(0.4, runs[k + 2] * o.step * K).toFixed(2) + `v.62h-` + Math.max(0.4, runs[k + 2] * o.step * K).toFixed(2) + `z`);
+            }
+          w = `<path fill="#5c9fc0" d="` + q.join(``) + `"/>`;
+        }
+      } catch {}
+      // el Baixo Miño como una banda azul de ancho real
+      let s = lvValSamples(60),
+        L = s.map((e) => t([e.x + e.nx * e.hw, e.z + e.nz * e.hw]).join(`,`)),
+        Rr = s.map((e) => t([e.x - e.nx * e.hw, e.z - e.nz * e.hw]).join(`,`)).reverse(),
+        rio = `<polygon fill="#5c9fc0" stroke="#8fc3d8" stroke-width=".6" points="` + L.concat(Rr).join(` `) + `"/>`,
+        // casas: un bloque pequeño por casa
+        h = { b: ``, e: ``, s: `` };
+      for (let c of un.homes) {
+        let id = c[0],
+          n = 0,
+          a = 0,
+          o2 = 0;
+        for (let k = 2; k + 1 < c.length; k += 2) ((a += c[k] / 10), (o2 += c[k + 1] / 10), n++);
+        if (!n) continue;
+        let [x, z] = t([a / n, o2 / n]),
+          kk = id >= 4000 && id < 4100 ? `e` : id >= 3000 && id < 3100 ? `s` : `b`;
+        h[kk] += `M` + (x - 0.75).toFixed(1) + ` ` + (z - 0.75).toFixed(1) + `h1.5v1.5h-1.5z`;
+      }
+      let roads = ar
+        .filter((e) => e.kind <= 1)
+        .map((e) => `<polyline points="` + e.path.map((e) => t(e).join(`,`)).join(` `) + `"/>`)
+        .join(``);
+      lvMapCoCache = { w, rio, h, roads };
+    }
+    let { w, rio, h, roads } = lvMapCoCache,
+      lab = (n, p, dx = 0, dy = 0, cl = `#173e37`) => {
+        let [x, z] = t(p);
+        return `<text x="` + (x + dx) + `" y="` + (z + dy) + `" fill="` + cl + `">` + n + `</text>`;
+      },
+      [ch, cz] = t([LVEIRAS_CH.x, LVEIRAS_CH.z]),
+      [pa, pz] = t([5518, 1088]),
+      [ma, mz] = t([e.p[0], e.p[2]]),
+      here = e.space === `earth` && ma > -5 && ma < 262 && mz > -5 && mz < 200;
+    return `<svg viewBox="0 0 256 196" aria-hidden="true">
+    <rect width="256" height="196" fill="#a9c48e"/>
+    <path fill="#8fb27e" d="M100 0Q140 40 120 100T150 196H256V0Z" opacity=".55"/>
+    <path fill="#7da36f" d="M165 0Q190 60 172 120T190 196H256V0Z" opacity=".6"/>
+    ${w}${rio}
+    <g fill="none" stroke="#fff6d6" stroke-width=".55" stroke-linejoin="round" opacity=".85">${roads}</g>
+    <path fill="#6b5446" d="${h.b}"/><path fill="#8a4a35" d="${h.s}"/><path fill="#8a4a35" d="${h.e}"/>
+    <path d="M${pa - 3} ${pz}h6" stroke="#e8e2d0" stroke-width="1.6"/>
+    <path d="M${ch} ${cz - 3.4}v3M${ch - 1} ${cz - 2.4}h2" stroke="#2c3f3a" stroke-width=".6"/>
+    <g font-size="8.2" font-weight="700" stroke="#f6efd8" stroke-width="2.1" paint-order="stroke">
+    ${lab(`Burgueira`, [300, 1500], -16, 0)}${lab(`Belesar`, [4600, 5254], 6, 3)}${lab(`As Eiras`, [1560, 4800], -20, -9)}
+    ${lab(`Baixo Miño`, [-700, 5300], -16, 10, `#1d5a78`)}${lab(`Encoro de Belesar`, [5200, 650], -52, -4, `#1d5a78`)}
+    </g>
+    <g font-size="6.4" fill="#2d4a40" stroke="#f6efd8" stroke-width="1.6" paint-order="stroke">
+    ${lab(`Presa`, [5518, 1088], 4, 2)}${lab(`Socalcos`, [5000, 3000], -12, 0)}${lab(`Praia das Eiras`, [1420, 5060], -20, 9)}
+    </g>
+    <path d="M11 30 16 15 21 30 16 27Z" fill="#234d44"/><text x="12.6" y="12" fill="#173932" font-size="8">N</text>
+    ${here ? `<circle cx="` + ma + `" cy="` + mz + `" r="3.4" fill="#b5462c" stroke="#fff" stroke-width="1.4"/>` : ``}</svg>`;
   }
   function nF(e) {
     let t = ([e, t]) => [Number((e * 0.057 + 106).toFixed(1)), Number((t * 0.057 + 6).toFixed(1))],
