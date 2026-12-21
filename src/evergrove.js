@@ -37322,7 +37322,7 @@ vec2 alongWind() {
             let i = o * ((n + 0.5) / x - 0.5);
             (d && !e && Math.abs(i) < 1.963) ||
               (h && !e) ||
-              aE(c, i, t, LK.fr && LK.fr !== `#3e3a36` && LK.fr !== `#5a4636` ? `#e8e6e0` : w, !m && !LK.fr && (p || r % 3 == 0), !m, LK.fr, lvSu);
+              aE(c, i, t, LK.fr === `#3e3a36` || LK.fr === `#5a4636` ? (lvSu ?? J(C, `#ffffff`, 0.25)) : LK.fr ? `#e8e6e0` : w, !m && !LK.fr && (p || r % 3 == 0), !m, LK.fr, lvSu);
           }
       }
       if (LK.pt && d && n && o > 9.8) {
