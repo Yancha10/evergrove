@@ -23,6 +23,8 @@ const list = (dir) =>
         .map((f) => dir + "/" + f)
     : [];
 const config = existsSync(root + "evergrove.config.json") ? JSON.parse(read("evergrove.config.json")) : {};
+// Para probar el chat sin servicio: EVERGROVE_CHAT=local node tools/build.mjs
+if (process.env.EVERGROVE_CHAT) config.chat = { ...(config.chat ?? {}), provider: process.env.EVERGROVE_CHAT };
 const files = [...list("src/ext"), "src/evergrove.js", ...list("src/plugins")];
 const src =
   `globalThis.__EVERGROVE_CONFIG__ = ${JSON.stringify(config)};\n` +

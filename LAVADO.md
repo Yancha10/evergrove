@@ -1,11 +1,81 @@
-# Rama evergrove-lavado
+# Cómo está organizado Evergrove
 
-Esta rama guarda el código de Evergrove en un formato legible y editable:
+El juego se publica como un único `index.html` (GitHub Pages), pero se edita aquí:
 
-- `src/evergrove.js`: el código del juego (formateado a partir de la versión publicada en main).
-- `src/shell.html`: la página sin el script.
-- `tools/build.mjs`: vuelve a generar `index.html` (minifica el script e inserta su huella en la política de seguridad de la página).
+| Archivo | Qué es |
+| --- | --- |
+| `src/evergrove.js` | El juego (código legible). Los cambios hechos con Claude Duet llevan comentarios `// Lavado:`. |
+| `src/shell.html` | La página sin el script (estilos, cargador, política de seguridad). |
+| `src/ext/*.js` | La capa de extensiones: bus de eventos, registro de plugins, almacenamiento. |
+| `src/plugins/*.js` | Funciones añadidas como plugins (por ejemplo, el chat de cercanía). |
+| `evergrove.config.json` | Configuración: servicio de chat, plugins activados. |
+| `tools/build.mjs` | Genera `index.html`. |
 
-Para construir: `npm i --no-save esbuild && node tools/build.mjs`.
+Construir: `npm i --no-save esbuild && node tools/build.mjs`.
 
-Los cambios de esta rama están anotados con comentarios `// Lavado:` en `src/evergrove.js`, para poder trasladarlos a otra versión si main cambia.
+> **Importante para Opus/Astra:** a partir de ahora hay que editar estos archivos y construir
+> con `tools/build.mjs`. Si se sube un `index.html` compilado desde otra copia, se pierden
+> todos los cambios de aquí.
+
+## Añadir una función nueva (plugin)
+
+Crea un archivo en `src/plugins/`, por ejemplo `src/plugins/mi-funcion.js`:
+
+```js
+(function () {
+  const E = globalThis.Evergrove;
+  E?.use({
+    id: `mi-funcion`,
+    setup(E) {
+      const T = E.three();           // clases de Three.js del juego (Group, Mesh, Color...)
+      const g = new T.Group();
+      E.world.add(g);                // se mantiene en la escena aunque cambie el lugar
+      E.bus.on(`frame`, ({ dt, env, player }) => {
+        // env: hora, luz, clima, estación... player: lugar, posición, si vuela...
+      });
+      E.bus.on(`space`, ({ from, to }) => {});
+      const b = E.ui.button(`Mi función`, () => E.ui.notify(`Hola`), `leaf`, `tool`);
+      E.ui.railLeft.append(b);       // botón en la columna izquierda
+    },
+  });
+})();
+```
+
+Eventos del bus: `ready`, `frame`, `scene`, `space`, `chat:message`, `chat:sent`.
+Utilidades: `E.storage.get/set` (guarda en el navegador), `E.player()`, `E.config`.
+Un plugin se puede apagar sin borrarlo con `"plugins": { "mi-funcion": false }` en la configuración.
+
+## Chat de cercanía
+
+Archivo: `src/plugins/chat-cercania.js`. Cada paseante elige si lo activa. Al activarlo,
+quienes estén a menos de `chat.radius` metros (40 por defecto) ven su nombre de paseante,
+un farolillo donde está y lo que escribe. No hay cuentas ni se guarda nada en servidores.
+
+Moderación incluida (en el navegador): mensajes de 140 caracteres como máximo, se tapan
+enlaces, correos, teléfonos y menciones, se tapan palabras malsonantes, límite de mensajes
+por minuto, y botón para silenciar a una persona (pulsando su nombre).
+
+### Conectarlo de verdad (Supabase Realtime)
+
+GitHub Pages solo sirve archivos; para hablar en directo hace falta un servicio. El chat
+usa **Supabase Realtime (Broadcast)**, que tiene plan gratuito y no necesita servidor propio.
+
+1. Crea una cuenta y un proyecto en supabase.com (lo haces tú).
+2. En el proyecto, en *Project Settings → API*, copia la **Project URL** (`https://xxxx.supabase.co`)
+   y la clave pública **anon / publishable**. Esa clave está pensada para ir en la web; nunca
+   pases la clave `service_role` ni contraseñas.
+3. Pon esos dos datos en `evergrove.config.json`:
+   ```json
+   "chat": { "provider": "supabase", "url": "https://xxxx.supabase.co", "anonKey": "…", "radius": 40, "maxLength": 140 }
+   ```
+4. `node tools/build.mjs`. El script añade la dirección de Supabase a la política de seguridad
+   de la página; sin configurar, la página no puede conectarse a nada.
+
+Para probar sin servicio: `EVERGROVE_CHAT=local node tools/build.mjs` (habla entre pestañas
+del mismo navegador).
+
+### Siguiente paso de moderación (cuando haya gente)
+
+- Guardar denuncias en una tabla de Supabase con una función que limite por persona.
+- Pasar los mensajes por una Edge Function con filtro en servidor antes de reenviarlos.
+- Canales privados de Realtime con autorización, para que nadie pueda escribir directamente.
