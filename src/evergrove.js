@@ -43178,7 +43178,8 @@ void main(){
     }
     // Lavado: textura de las pisadas con ruido filtrado: roce de hierba, crujido de nieve,
     // chapoteo en el agua y nada extra dentro de casa (ya suena el golpe de madera).
-    let lvNoise = null;
+    let lvNoise = null,
+      lvDuck = 1;
     function lvStep(k) {
       if (!t || !k || !n) return;
       if (!lvNoise) {
@@ -43249,7 +43250,7 @@ void main(){
           P = v(e.ambient / 100) * (e.mute ? 0 : E ? 0.35 : 1);
         if (
           (O(n, P),
-          O(r, v(e.music / 100) * (e.mute ? 0 : E ? 0.45 : 1)),
+          O(r, v(e.music / 100) * (e.mute ? 0 : E ? 0.45 : 1) * lvDuck),
           O(a, (N ? 0.03 : M ? 0.045 : 0.22) * (0.71 + Math.sin(j * 0.39) * 0.14 + 0.29 * c.wind)),
           O(i, M ? 0.02 : _ * 0.176),
           O(o, (c.weather === 2 ? 0.087 : 0.019) * (0.82 + 0.18 * Math.sin(j * 1.58)) * (M || N ? 0.12 : 1)),
@@ -43321,6 +43322,10 @@ void main(){
       },
       bell: function () {
         t && !e.mute && (D(n, 2093, 1.4, 0.07), D(n, 2093, 1.2, 0.06, 0.16), D(n, 3136, 0.8, 0.02, 0.16));
+      },
+      // Lavado: baja la música mientras alguien habla por la voz de cercanía.
+      duck: function (e = 1) {
+        lvDuck = Math.max(0, Math.min(1, e));
       },
       // Lavado: campanada grave de la iglesia (parciales de campana: zumbido, fundamental, tercera, quinta, octava).
       toll: function (i = 1, a = 0) {
@@ -46873,6 +46878,7 @@ void main(){
           quality: () => lvQ,
           chime: () => k.chime(),
           toll: (e, t) => k.toll?.(e, t),
+          duck: (e) => k.duck?.(e),
           church: () => ({ x: L[0], z: L[1] }),
           release: (e) => (f.space === `earth` && !f.inside ? (Se?.release(!!e, ta), !0) : !1),
         },

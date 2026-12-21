@@ -37,6 +37,7 @@
         if (!on || !track || talking === v) return;
         talking = v;
         track.enabled = v;
+        E.bus.emit(`voice:self`, { on: v });
         btn.classList.toggle(`lv-chat-on`, v);
         E.net.send(`vtalk`, { id: me.id, on: v }, `near`);
       };
@@ -143,6 +144,11 @@
         }
       });
       E.net.on(`vtalk`, (d) => ok(d) && peers.has(d.id) && E.bus.emit(`voice:talking`, { id: d.id, on: !!d.on }));
+      // Mientras alguien habla (o hablas tú), la música baja para que se entienda bien.
+      const talkers = new Set();
+      const duck = () => E.api?.lv?.duck?.(talkers.size || talking ? 0.4 : 1);
+      E.bus.on(`voice:talking`, ({ id, on: v }) => (v ? talkers.add(id) : talkers.delete(id), duck()));
+      E.bus.on(`voice:self`, duck);
       E.net.on(`bye`, (d) => ok(d) && close(d.id));
       E.net.on(`pos`, (d) => {
         const p = ok(d) && peers.get(d.id);
