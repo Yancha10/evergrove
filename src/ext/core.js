@@ -15,7 +15,8 @@
 // La configuración viene de evergrove.config.json (la inserta tools/build.mjs).
 // ------------------------------------------------------------------------------
 (function () {
-  const listeners = new Map();
+  const listeners = new Map(),
+    fails = new WeakMap();
   const bus = {
     on(ev, fn) {
       let s = listeners.get(ev);
@@ -34,7 +35,11 @@
         try {
           fn(data);
         } catch (e) {
-          console.warn(`[Evergrove] ${ev}`, e);
+          // Un plugin que falla una y otra vez se desconecta solo para no frenar el juego.
+          const n = (fails.get(fn) ?? 0) + 1;
+          fails.set(fn, n);
+          n <= 3 && console.warn(`[Evergrove] ${ev}`, e);
+          n >= 20 && (s.delete(fn), console.warn(`[Evergrove] se desactiva un oyente de «${ev}» tras ${n} fallos`));
         }
     },
   };
