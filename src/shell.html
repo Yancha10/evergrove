@@ -40,6 +40,26 @@ html{background:#f6e6cf}
 @keyframes ldline{0%,2%{opacity:0;transform:translateY(4px)}6%,30%{opacity:1;transform:none}34%,100%{opacity:0}}
 @keyframes ldbar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
 @media(prefers-reduced-motion:reduce){#loader *{animation-duration:0s!important;animation-iteration-count:1!important}#loader .ld-card{opacity:1}#loader .ld-lines span:first-child{opacity:1}}
+
+/* Auditoría UI (móvil): zonas táctiles de 44 px sin cambiar el dibujo, mapa que cabe en
+   pantallas bajas y diálogo ancho que respeta la muesca. */
+@media (pointer:coarse){
+nav .tool,.links .bare{position:relative}
+nav .tool:after,.links .bare:after,.tool.return:after,.tool.onward:after{content:"";position:absolute;inset:-4px -2px}
+.map-layout .maplist button{min-height:44px}
+.look-chips button,.taller-tabs button,.taller-head button{min-height:44px}
+.album .album-nav{width:44px;min-height:44px}
+}
+dialog.wide-dialog{width:min(1120px,96vw,calc(100vw - 2 * max(var(--inset-left),var(--inset-right)) - 12px));max-width:calc(100vw - 2 * max(var(--inset-left),var(--inset-right)) - 12px)}
+@media (height<=520px){
+dialog{padding:16px 20px}
+.map-layout .map svg{max-height:calc(100dvh - 2 * max(var(--inset-top),var(--inset-bottom)) - 70px)}
+}
+@media (width<=420px){
+dialog.wide-dialog{padding:18px 14px}
+.map-right .maplist,.map-layout .maplist{gap:6px}
+.map-layout .maplist button{padding:6px 8px;overflow-wrap:anywhere}
+}
 </style>
 <div id="loader" role="status" aria-label="Cargando Evergrove"><div class="ld-sun"></div><svg viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 180 C150 120 300 150 420 130 C560 105 680 160 820 140 C960 120 1080 150 1200 130 V400 H0Z" fill="#b9cdb8"/><path d="M0 240 C180 200 330 250 520 215 C700 185 860 240 1040 210 C1110 200 1160 205 1200 210 V400 H0Z" fill="#9dbb9a"/><path d="M0 300 C200 270 380 320 600 290 C820 262 1000 312 1200 285 V400 H0Z" fill="#7fa77e"/><g fill="#6a8f66"><path d="M140 300 l22 -70 l22 70z"/><path d="M175 305 l16 -50 l16 50z"/><path d="M980 292 l24 -76 l24 76z"/><path d="M1020 298 l17 -52 l17 52z"/></g><g><rect x="596" y="250" width="8" height="40" fill="#5b4a3a"/><circle cx="600" cy="246" r="9" fill="#ffe7a3"/><circle cx="600" cy="246" r="20" fill="#ffe7a3" opacity=".35"/></g></svg><div class="ld-star"></div><i class="ld-fly" style="left:18%;top:70%;animation-delay:0s"></i><i class="ld-fly" style="left:30%;top:78%;animation-delay:1.2s"></i><i class="ld-fly" style="left:64%;top:72%;animation-delay:0.6s"></i><i class="ld-fly" style="left:78%;top:80%;animation-delay:2.1s"></i><i class="ld-fly" style="left:44%;top:84%;animation-delay:3s"></i><i class="ld-fly" style="left:86%;top:66%;animation-delay:1.7s"></i><i class="ld-fly" style="left:10%;top:82%;animation-delay:2.6s"></i><i class="ld-fly" style="left:56%;top:76%;animation-delay:3.6s"></i><div class="ld-card"><p class="ld-title">Evergrove</p><div class="ld-lines"><span>Encendiendo los farolillos…</span><span>Despertando a las luciérnagas…</span><span>Preparando el camino al valle…</span></div><div class="ld-bar"><i></i></div></div></div>
 <main><section class="flat"><h1>Evergrove</h1><p>Abriendo el Valle del Roble…</p><p>Si solo ves este aviso, abre el archivo en un navegador con JavaScript y WebGL 2.</p></section></main>

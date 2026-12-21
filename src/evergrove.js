@@ -5097,6 +5097,8 @@
   }
   function wn(e, t) {
     if (t > 3545 && lvValIn(e, t)) return lvValH(e, t);
+    // Auditoría: dentro del modelo de Belesar no hace falta el relieve genérico (lvRSH no lo usa)
+    if (e >= LVRS_X) return lvRSH(e, t, 0);
     let n = Cn(un.land, e, t);
     if (e > LVRS_X0) return lvRSH(e, t, n);
     if (t > 2640 && t < 3310 && e > 440 && e < 1110) {
@@ -5464,7 +5466,9 @@
       b(e, t, ...ht) < (4.5 + n) ** 2
     );
   }
-  function Er(e, t, n, r = !1) {
+  // Buceo: solo el paseante (f.can pasa lvP) cruza el lecho del Miño; animales, recuerdos
+  // y puntos de apeo siguen tratando el agua como pared.
+  function Er(e, t, n, r = !1, lvP = !1) {
     if (!Number.isFinite(e + t)) return !0;
     if (r) {
       if (Math.abs(e) > 5.35 || Math.abs(t) > 4.32 || (t < -3.28 && Math.abs(e) < 1.7)) return !0;
@@ -5472,7 +5476,7 @@
       if (
         !Tn(e, t) ||
         (e > LVRS_X - 5 && ((lvRSWet(e, t) > 0 && lvBridgeY(e, t) == null) || lvRSDam(e, t))) ||
-        (t > 3545 && ((lvValWet(e, t) && !globalThis.__LV_BUCEO) || lvEirasHit(e, t))) ||
+        (t > 3545 && ((lvValWet(e, t) && !(lvP && globalThis.__LV_BUCEO)) || lvEirasHit(e, t))) ||
         li(e, t) ||
         k(e, t) ||
         (t > 144 && (bn(e, t) || tr(e, t) || rr(e, t) || b(e, t, ...Se) < 1.03 || lvHorreoHit(e, t) || lvCemWall(e, t))) ||
@@ -31478,6 +31482,24 @@ void main() {
     let c = new K(new f0(0.09, 10, 8), new hg({ color: n.clone().lerp(new G(1, 1, 1), 0.35) }));
     return (c.position.set(e + 0.9, i + 0.86, t - 0.6), r.add(s, c), r);
   }
+  // Auditoría: altura del suelo para las partículas decorativas (mariposas, luciérnagas,
+  // hojas): se cachea en una rejilla de 1 m y se interpola. En Belesar y As Eiras el
+  // relieve real es caro y se pedía cientos de veces por fotograma.
+  var lvZC = new Map();
+  function lvZCell(e, t) {
+    let n = e * 65536 + t,
+      r = lvZC.get(n);
+    return (r === void 0 && (lvZC.size > 8192 && lvZC.clear(), (r = z(e, t)), lvZC.set(n, r)), r);
+  }
+  function lvZFast(e, t) {
+    let n = Math.floor(e),
+      r = Math.floor(t),
+      i = e - n,
+      a = t - r,
+      o = lvZCell(n, r),
+      s = lvZCell(n + 1, r);
+    return y(y(o, s, i), y(lvZCell(n, r + 1), lvZCell(n + 1, r + 1), i), a);
+  }
   function fx() {
     // Lavado: hojas, pétalos y vilanos que caen dando vueltas según la estación,
     // con muchos colores. Una sola malla instanciada, así que cuesta muy poco.
@@ -31529,7 +31551,7 @@ void main() {
               f = t * 0.12 * u + r,
               h = n + Math.cos(f) * a + Math.sin(t * 0.37 * u + d) * 1.4,
               g = i + Math.sin(f * 1.3) * a * 0.8 + Math.cos(t * 0.29 * u + d) * 1.4,
-              _ = z(h, g) + 0.55 + o * 0.9 + Math.sin(t * 1.7 * u + d) * 0.25,
+              _ = lvZFast(h, g) + 0.55 + o * 0.9 + Math.sin(t * 1.7 * u + d) * 0.25,
               v = Math.atan2(-Math.sin(f) * a, Math.cos(f * 1.3) * a * 1.04) + Math.sin(t * 2 + d) * 0.4,
               y = Math.sin(t * (11 + u * 4) + d) * 1.05 + 0.25;
             p.set(h, _, g);
@@ -31549,7 +31571,7 @@ void main() {
                 d = n + ((((r + Math.sin(t * 0.13 * u + s) * 2.5 - n) % 30) + 45) % 30) - 15,
                 f = i + ((((a + Math.cos(t * 0.11 * u + s) * 2.5 - i) % 30) + 45) % 30) - 15,
                 h = Math.max(0, Math.sin(t * (0.9 + u) + s * 3)) ** 3;
-              (p.set(d, z(d, f) + o + Math.sin(t * 0.7 + s) * 0.2, f),
+              (p.set(d, lvZFast(d, f) + o + Math.sin(t * 0.7 + s) * 0.2, f),
                 lvFS.setScalar(0.012 + 0.05 * h),
                 c.compose(p, l.identity(), lvFS),
                 lvFM.setMatrixAt(e, c));
@@ -31578,7 +31600,7 @@ void main() {
             k = (t * w * 0.18 * q5 + q3) % 7,
             X0 = n + q0 + Math.sin(t * 0.9 * q5 + q3) * 0.9 + k * h * 0.7,
             Z0 = i + q1 + Math.cos(t * 0.7 * q5 + q3) * 0.7 + k * h * 0.3;
-          (p.set(X0, z(X0, Z0) + q2 * 0.55 + 4.2 - k * 0.62, Z0),
+          (p.set(X0, lvZFast(X0, Z0) + q2 * 0.55 + 4.2 - k * 0.62, Z0),
             b === `seed`
               ? u.set(0, 0, 0)
               : u.set(t * q5 * 1.3 + q4, t * 0.8 * q5 + q3, Math.sin(t * q5 + q4) * 1.2),
@@ -37971,8 +37993,41 @@ vec2 alongWind() {
     } catch {}
     return lvHorreoList;
   }
+  // Auditoría: rejilla de 16 m para no recorrer todos los hórreos en cada consulta
+  // (la cámara pregunta varias veces por fotograma). Se rehace si la lista crece.
+  var lvHorreoGrid = null,
+    lvHorreoGridN = -1;
+  function lvHorreoCell(e, t) {
+    let n = lvHorreos();
+    if (n.length !== lvHorreoGridN) {
+      lvHorreoGrid = new Map();
+      lvHorreoGridN = n.length;
+      for (let r of n) {
+        let i = Math.floor(r.x / 16) + `,` + Math.floor(r.z / 16),
+          a = lvHorreoGrid.get(i);
+        a ? a.push(r) : lvHorreoGrid.set(i, [r]);
+      }
+    }
+    return lvHorreoGrid.get(e + `,` + t);
+  }
   function lvHorreoHit(e, t, n = 0) {
     if (t < 144) return !1;
+    if (n > 10) return lvHorreoScan(e, t, n);
+    let r = Math.floor(e / 16),
+      i = Math.floor(t / 16);
+    for (let a = r - 1; a <= r + 1; a++)
+      for (let o = i - 1; o <= i + 1; o++) {
+        let c = lvHorreoCell(a, o);
+        if (!c) continue;
+        for (let s of c) {
+          if (Math.abs(s.x - e) > 4 + n || Math.abs(s.z - t) > 4 + n) continue;
+          let [l, u] = h(e - s.x, t - s.z, s.yaw);
+          if (Math.abs(l) < LV_HL + 0.45 + n && Math.abs(u) < LV_HW + 0.4 + n) return s;
+        }
+      }
+    return !1;
+  }
+  function lvHorreoScan(e, t, n = 0) {
     for (let r of lvHorreos()) {
       if (Math.abs(r.x - e) > 4 + n || Math.abs(r.z - t) > 4 + n) continue;
       let [i, a] = h(e - r.x, t - r.z, r.yaw);
@@ -38898,7 +38953,7 @@ vec2 alongWind() {
                 [r, i] = h(e.x - n.x, e.z - n.z, n.yaw);
               return Math.abs(r) < n.half && Math.abs(i) < n.half && !t(e.x, e.z);
             }
-            return !Er(e.x, e.z, lvO, this.inside);
+            return !Er(e.x, e.z, lvO, this.inside, !0);
           }
           orbit(e, t) {
             (this.forward.applyAxisAngle(this.up, -e).projectOnPlane(this.up).normalize(),
@@ -38966,6 +39021,13 @@ vec2 alongWind() {
                 return !0;
             } else if (this.lvDeck) {
               if (n < this.lvDeck.y + 0.16 || n < z(t, r) + 0.16) return !0;
+              let D = this.lvDeck,
+                Q = D.room;
+              if (Q) {
+                if (n > D.y + Q.top) return !0;
+                let [a, o] = h(t - D.x, r - D.z, D.yaw);
+                if (Math.abs(a - (D.ox ?? 0)) > D.hx + Q.pad || Math.abs(o) > D.hz + Q.pad) return !0;
+              }
             } else if (this.perch) return n < this.perch.y + 0.16;
             else if (this.boat) return n < ti + 0.1;
             else if (this.inside) {
@@ -39001,12 +39063,16 @@ vec2 alongWind() {
             return !1;
           }
           camera(e, t, n = this.pos, r = 0) {
-            let i = n.clone().addScaledVector(this.up, (this.inside ? 1.87 : 2.06) + r),
+            // Estación Espacial: en un pasillo con techo (lvDeck.room) la cámara va más baja,
+            // más cerca y casi sin inclinarse, y occluded() la mete dentro del pasillo.
+            let Q = !this.inside && this.lvDeck?.room,
+              P = Q ? v(this.pitch, Q.pitch[0], Q.pitch[1]) : this.pitch,
+              i = n.clone().addScaledVector(this.up, (Q ? Q.eye : this.inside ? 1.87 : 2.06) + r),
               a = this.forward
                 .clone()
-                .multiplyScalar(-Math.cos(this.pitch))
-                .addScaledVector(this.up, Math.sin(this.pitch)),
-              o = v(this.distance, 0.74, this.inside ? 4.55 : 14),
+                .multiplyScalar(-Math.cos(P))
+                .addScaledVector(this.up, Math.sin(P)),
+              o = v(this.distance, 0.74, Q ? Q.far : this.inside ? 4.55 : 14),
               s = new U();
             for (let e = 0.15; e < o + 0.13; e += 0.146)
               if (this.occluded(s.copy(i).addScaledVector(a, e))) {
@@ -46916,8 +46982,30 @@ void main(){
         (f.distance = f.currentDistance = 3.1),
         k.chime());
     }
+    // Auditoría: si el paseante aparece sobre algo que no se puede pisar (un mueble, un muro,
+    // un tronco), lo lleva al hueco libre más cercano; antes se quedaba clavado sin moverse.
+    // Prefiere un hueco con paso libre hacia delante.
+    function lvUnstick(R) {
+      if (f.can(f.ground(f.pos.clone()))) return !1;
+      let x = f.pos.x,
+        z = f.pos.z,
+        d = f.facing.clone().setY(0).normalize(),
+        o = null;
+      for (let r of R)
+        for (let k = 0; k < 16; k++) {
+          let a = (k / 16) * Math.PI * 2,
+            c = f.ground(new U(x + Math.sin(a) * r, 0, z + Math.cos(a) * r));
+          if (!f.can(c)) continue;
+          if (f.can(f.ground(c.clone().addScaledVector(d, 0.6)))) return (f.pos.copy(c), f.last.copy(c), f.camera(1, !0), !0);
+          o ??= c;
+        }
+      return o ? (f.pos.copy(o), f.last.copy(o), f.camera(1, !0), !0) : !1;
+    }
     function _n(e) {
       (++ee, (me = ``), f.bike && wi(!1), ao(`inside-burg`, new U(0, 0, 2.1), new U(0, 0, -1), e));
+      // Auditoría: en ~1 de cada 5 casas un mueble cae sobre la entrada (0, 2.1) y el paseante
+      // quedaba clavado sin poder moverse; se busca el hueco libre más cercano.
+      lvUnstick([0.45, 0.75, 1.05, 1.4, 1.8, 2.3]);
     }
     function vn(e) {
       let t = lE(e),
@@ -47319,7 +47407,7 @@ void main(){
     }
     let si = 0;
     function ci(e, t, n) {
-      let r = at?.memory && f.speed < 0.4 && !f.inside && !p.active() && !br ? 1 : 0;
+      let r = at?.memory && f.speed < 0.4 && !f.inside && !f.lvDeck?.room && !p.active() && !br ? 1 : 0;
       if ((si += (r - si) * Math.min(1, n * 2.2)) < 0.01) return;
       let i = new U().subVectors(t, e).cross(f.up).normalize();
       (e.addScaledVector(i, 1.5 * si).addScaledVector(f.up, -0.45 * si), t.addScaledVector(i, 0.5 * si));
@@ -47735,9 +47823,10 @@ void main(){
       else if (e === `dunes`) ao(`earth`, TP([83, 51]), new U(0.88, 0, -0.47));
       else if (e === `lake`) ao(`earth`, TP([gt.x, 0.65]));
       else if (e === `portal`) ao(`earth`, TP([ht[0], ht[1] + 3.3]));
-      else if (e === `belesar`) ao(`earth`, TP([4532, 5205]), new U(-0.95, 0, -0.3));
-      else if (e === `eiras`) ao(`earth`, TP([1548, 4835]), new U(0, 0, -1));
-      else if (e === `burgueira`) ao(`earth`, TP([800, 3000]), new U(0, 0, -1));
+      else if (e === `belesar`) (ao(`earth`, TP([4532, 5205]), new U(-0.95, 0, -0.3)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
+      else if (e === `eiras`) (ao(`earth`, TP([1548, 4835]), new U(0, 0, -1)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
+      // Auditoría: la llegada a Burgueira caía sobre un punto bloqueado y no se podía andar.
+      else if (e === `burgueira`) (ao(`earth`, TP([800, 3000]), new U(0, 0, -1)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
       // Estación Espacial: el paseante queda en tierra bajo la estación y el plugin
       // estacion-espacial.js lo sube a bordo con una cubierta (lv.deck) y su propio cielo.
       else if (e === `iss`) (ao(`earth`, TP([-620, -640]), new U(1, 0, 0)), globalThis.Evergrove?.bus?.emit(`iss`, `enter`));
@@ -47799,6 +47888,8 @@ void main(){
         n = f.space === `earth` ? D(f.pos.x, f.pos.z) : ``,
         r =
           (f.perch ? `Campanario de San Pedro` : ``) ||
+          // Estación Espacial (estacion-espacial.js): el paseante sigue en la Tierra, sobre los Altos
+          (f.lvDeck && globalThis.Evergrove?._alt?.() ? `Estación Espacial Internacional` : ``) ||
           n ||
           (F
             ? pe[F.land] + ` · Piso ` + F.level
@@ -47815,7 +47906,10 @@ void main(){
                       ? mw(yt).title
                       : ft[f.room].name
               : (ot === `burg` && f.space === `earth` ? (f.pos.z > 3545 && lvValIn(f.pos.x, f.pos.z) ? `Baixo Miño` : f.pos.x > LVRS_X0 ? `Ribeira Sacra` : ct[ot]) : ct[ot]) + (t ? ` · ` + t : ``));
-      r !== st && ((st = r), i.region(ot, st), (e.dataset.space = f.space));
+      // Estación Espacial: el plugin da el nombre del lugar (y del módulo) mientras se está a bordo.
+      let lvP = f.lvDeck ? globalThis.Evergrove?._place?.() : null;
+      lvP && (r = lvP);
+      r !== st && ((st = r), i.region(ot, st, !!lvP), (e.dataset.space = f.space));
     }
     // Lavado: subir y bajar por las escaleras de las casas
     let lvBusy = 0;
@@ -47874,7 +47968,8 @@ void main(){
       if (p.active()) return;
       let e = 1 / 0,
         t = null,
-        { x: n, z: r } = f.pos;
+        { x: n, z: r } = f.pos,
+        lvAltOn = !!(f.lvDeck && globalThis.Evergrove?._alt?.());
       function a(n, r, i, a, o) {
         n < r && n < e && ((t = { name: i, run: a, memory: o }), (e = n));
       }
@@ -47965,7 +48060,8 @@ void main(){
           a(Math.hypot(n, r - 4.1), 1.8, `Salir al jardín`, uo));
         for (let e of [-1, 1])
           f.pos.y < 1 && a(Math.hypot(n - e * 3.42, r + 0.9), 2.3, ut === `sit` ? `Levantarse` : `Sentarse`, () => Ca(`sit`));
-      } else {
+      } else if (!lvAltOn) {
+        // (a bordo de la Estación Espacial no se ofrecen las cosas del suelo que quedan debajo)
         let e = f.space === `earth` && !f.perch && !f.lvDeck;
         if (f.boat && e) {
           let e = gr(n, r);
@@ -48030,7 +48126,7 @@ void main(){
             a(Math.hypot(t, i - 4.3), 2.9, `Entrar · ` + e.name, () => lo(e.id));
           }
         }
-        for (let e of oe) {
+        for (let e of lvAltOn ? [] : oe) {
           let t = le(e.plot);
           t &&
             !dt(t.region) &&
@@ -48043,7 +48139,7 @@ void main(){
               e,
             );
         }
-        if (!F)
+        if (!F && !lvAltOn)
           for (let [e, t] of _t)
             a(Math.hypot(e - n, t - r), 2.12, ut === `sit` ? `Levantarse` : `Sentarse`, () => Ca(`sit`));
       }
@@ -48098,7 +48194,7 @@ void main(){
       (tt?.tick(l, n.motion),
         k.update(
           l,
-          f.space,
+          f.lvDeck?.room ? `inside-iss` : f.space, // Estación Espacial: sonido de interior, sin viento ni lluvia
           f.space === `earth` && Math.hypot(f.pos.x - 98, f.pos.z - 265) < 19
             ? 1 - v(Math.hypot(f.pos.x - 98, f.pos.z - 265) / 19)
             : F
@@ -48391,7 +48487,10 @@ void main(){
               (f.facing.copy(u), f.forward.copy(u));
             } else if (e && o.yaw !== e.yaw)
               (f.facing.applyAxisAngle(f.up, o.yaw - e.yaw).normalize(), f.forward.applyAxisAngle(f.up, o.yaw - e.yaw).normalize());
-            f.lvDeck = { x: o.x, y: o.y, z: o.z, yaw: o.yaw, hx: o.hx, hz: o.hz, ox: n };
+            // Estación Espacial: «room» = { top, pad, eye, far, pitch: [mín, máx] } convierte la
+            // cubierta en un pasillo con techo: la cámara no sale de él (ver camera y occluded).
+            let rm = o.room && Number.isFinite(o.room.top) ? { top: o.room.top, pad: o.room.pad ?? 0.2, eye: o.room.eye ?? 1.5, far: o.room.far ?? 2.6, pitch: o.room.pitch ?? [-0.5, 0.2] } : void 0;
+            f.lvDeck = { x: o.x, y: o.y, z: o.z, yaw: o.yaw, hx: o.hx, hz: o.hz, ox: n, room: rm };
             (f.pos.set(o.x + i, o.y, o.z + a), f.last.copy(f.pos));
             return !0;
           },
@@ -50750,7 +50849,7 @@ void main(){
     }),
     rL = o(`Tren a la Luna`, () => $?.go(`moon`), `moon`, `tool wide onward`);
   rL.hidden = !0;
-  var iL = o(`Volver a la Tierra`, () => $?.go(`portal`), `undo`, `tool wide return`),
+  var iL = o(`Volver a la Tierra`, () => $?.go(globalThis.Evergrove?._place?.() ? `home` : `portal`), `undo`, `tool wide return`),
     aL = o(`Salir a la superficie`, () => $?.places.leaveRealm(), `undo`, `tool wide return`);
   aL.hidden = !0;
   var oL = o(`Medir 1 min`, () => (sL ? iR() : rR()), `sun`, `bare`),
@@ -51435,8 +51534,9 @@ void main(){
           (mI.hidden = !e),
           (mI.caption.textContent = e?.name ?? ``));
       },
-      region(e, t) {
-        ((iI.textContent = t), (iL.hidden = !dt(e)), nL.update(e));
+      region(e, t, n) {
+        // n: a bordo de la Estación Espacial también se ofrece «Volver a la Tierra».
+        ((iI.textContent = t), (iL.hidden = !dt(e) && !n), nL.update(e));
       },
       warn: (e) => dL(EF.dataset.contextLost ? `La imagen está en pausa. Puedes seguir leyendo los recuerdos.` : e),
       show: (e) => bL(e, !0),

@@ -95,6 +95,8 @@
 .tool .lv-am-badge{position:absolute;top:2px;right:2px;min-width:16px;height:16px;border-radius:8px;background:#b8423a;color:#fff;font-size:11px;line-height:16px;text-align:center;padding:0 4px}
 .lv-am[hidden]{display:none!important}
 body.cine .lv-am{display:none!important}
+@media (pointer:coarse){.lv-am input{font-size:16px}}
+@media (max-height:520px){.lv-am{bottom:max(8px,var(--inset-bottom,0px));max-height:calc(100dvh - max(8px,var(--inset-bottom,0px)) - max(64px,calc(var(--inset-top,0px) + 56px)))}}
 `;
       document.head.append(css);
       const panel = ui.el(`div`, ``, `lv-am`);

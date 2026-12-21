@@ -106,6 +106,9 @@
     map: { add: (f) => (mapProviders.add(f), () => mapProviders.delete(f)) },
     settings: { add: (f) => (settingProviders.add(f), () => settingProviders.delete(f)) },
     _actions(near, player) {
+      // El juego pasa solo sitio y posición; se completa con lo demás (deck, flying, yaw)
+      // para que los plugins puedan mirar si el paseante va en una cubierta o volando.
+      player = { ...(safe(() => api?.lv?.player(), null) ?? {}), ...player };
       for (const a of actions) {
         const d = safe(() => a.distance(player), 1 / 0);
         Number.isFinite(d) && near(d, a.radius ?? 2, typeof a.label === `function` ? a.label(player) : a.label, () => safe(() => a.run(player)));

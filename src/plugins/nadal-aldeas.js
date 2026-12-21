@@ -126,8 +126,9 @@ float a=mix(core*0.85,max(core,glow*0.85)*vI,uK);if(a<0.01)discard;gl_FragColor=
           g.setAttribute(`aPh`, new T.BufferAttribute(new Float32Array(L.ph), 1));
           g.setAttribute(`aSz`, new T.BufferAttribute(new Float32Array(L.s), 1));
           g.computeBoundingSphere?.();
+          // Auditoría: se recorta fuera de cámara (esfera con margen para el halo de cada luz)
+          g.boundingSphere && (g.boundingSphere.radius += 3);
           const o = new T.Points(g, lightMat);
-          o.frustumCulled = !1;
           o.renderOrder = 4;
           return o;
         }

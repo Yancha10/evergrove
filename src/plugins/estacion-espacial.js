@@ -855,6 +855,9 @@
         const o = W(R);
         o.at = at;
         Number.isFinite(face) && (o.face = face);
+        // Dentro, la cubierta es un pasillo de 2 x 2,1 m con techo: la cámara se queda dentro
+        // (más baja, más cerca y sin pasar del techo ni de las paredes).
+        if (R.inside) o.room = { top: 1.85, pad: 0.15, eye: 1.45, far: 2.5, pitch: [-0.45, 0.16] };
         if (!L.deck(o)) return !1;
         cur = R;
         setMode(R.inside);
@@ -874,6 +877,20 @@
         else on = !1;
       });
       E._alt = () => (on && built && E.player()?.deck ? built.alt : null);
+      // Nombre del lugar en el rótulo de arriba: la estación y el módulo en el que se está.
+      const ISS = `Estación Espacial Internacional`;
+      function moduleAt(x, z) {
+        if (!cur) return ``;
+        if (!cur.inside) return `Viga exterior`;
+        if (cur.id === `unity`) return z > 2.28 ? `Quest` : z < -9 ? `Cupola` : z < -2.28 ? `Tranquility` : `Unity`;
+        if (cur.id === `harmony`) return z > 2.2 ? `Columbus` : z < -2.2 ? `Kibo` : `Harmony`;
+        return x < -17.35 ? `Zvezda` : x < -4.75 ? `Zarya` : x < 2.75 ? `Unity` : x < 11.25 ? `Destiny` : x < 18.45 ? `Harmony` : `Dragon`;
+      }
+      E._place = () => {
+        if (!on || !cur || !E.player()?.deck) return null;
+        const q = E.iss.local();
+        return q ? ISS + ` · ` + moduleAt(q.x, q.z) : ISS;
+      };
       // API para otros plugins y pruebas
       E.iss = {
         get on() {
@@ -881,6 +898,10 @@
         },
         get rect() {
           return cur?.id ?? null;
+        },
+        get module() {
+          const q = on && cur ? E.iss.local() : null;
+          return q ? moduleAt(q.x, q.z) : null;
         },
         get tris() {
           return built?.tris ?? 0;
@@ -918,7 +939,9 @@
         if (cur?.inside) {
           const alongZ = Math.abs(Math.cos(p.yaw)) > Math.abs(Math.sin(p.yaw));
           for (const R of RECTS) {
-            if (R === cur || !R.inside || !inside(R, x, z)) continue;
+            // margen de 0,4 m: las escotillas de los cruces miden 2 m y el pasillo pisable 1,2 m,
+            // así que se puede doblar sin estar justo en el centro (deck() lo recoloca dentro)
+            if (R === cur || !R.inside || !inside(R, x, z, 0.4)) continue;
             const zRect = R.hz > R.hx;
             if (zRect === alongZ) {
               board(R, [x - R.cx, z - R.cz]);

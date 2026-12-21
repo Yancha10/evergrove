@@ -273,7 +273,8 @@
         if (!io || io.ctx.state !== `running`) return;
         if (!A || A.ctx !== io.ctx) build(io.ctx, io.out);
         clock += step;
-        const earth = p.space === `earth` && !p.inside,
+        // a bordo de la Estación Espacial (otra escena) no hay grillos, pájaros ni río
+        const earth = p.space === `earth` && !p.inside && !(p.deck && E._alt?.()),
           spec = !p.inside && PLANETAS[p.space],
           light = env?.light ?? 1,
           night = clamp((0.32 - light) / 0.18),
@@ -291,7 +292,7 @@
           const near = Math.pow(clamp(1 - (w.d - 6) / 190), 1.6);
           wl = near * (w.calm ? 1 : 0.35);
           wr = near * (w.calm ? 0.25 : 1) * (w.hw < 45 ? 1 : 0.7);
-        } else if (p.inside && p.space === `earth`) {
+        } else if (p.inside && p.space === `earth` && !iss) {
           const w = nearWater(p.x, p.y, p.z);
           wr = Math.pow(clamp(1 - w.d / 120), 2) * 0.12;
         }

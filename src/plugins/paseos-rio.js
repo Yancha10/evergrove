@@ -32,6 +32,8 @@
       for (const bx of [-7, -5.4, -3.8]) for (const bz of [-1.45, -0.5, 0.5, 1.45]) SEATS.push([bx, bz]);
       let aboard = null; // { from, seat, sat, lastLocal, told }
       const boat = () => E.rioVida?.boat?.() ?? null;
+      // ¿va el paseante en esta cubierta? (otra cubierta, como la de la estación espacial, no cuenta)
+      const onBoat = (p, b = boat()) => !!(aboard && p?.deck && b && Math.hypot(p.x - b.x, p.z - b.z) < 20);
       const deckOf = (b, extra) => ({ x: b.x, y: b.deckY, z: b.z, yaw: b.yaw, ...DECK, ...extra });
       // rumbo del paseante (atan2(x, z) de su vista) para mirar a la proa
       const bowFace = (yaw) => Math.atan2(Math.cos(yaw), -Math.sin(yaw));
@@ -114,6 +116,8 @@
           lv.deck(null);
           return;
         }
+        // en otra cubierta lejos del barco (la estación espacial): se olvida el barco sin soltarla
+        if (!onBoat(p, b)) return void (aboard = null);
         lv.deck(deckOf(b));
         const lc = local(b, E.player());
         if (aboard.sat && Math.hypot(lc[0] - aboard.lastLocal[0], lc[1] - aboard.lastLocal[1]) > 0.05) aboard.sat = !1;
@@ -128,6 +132,8 @@
         }
       });
 
+      // ir a la estación espacial desde el barco: ya no se va a bordo
+      E.bus.on(`iss`, () => (aboard = null));
       E.actions?.add({
         id: `paseos-rio-subir`,
         radius: 12,
@@ -148,7 +154,7 @@
         id: `paseos-rio-bajar`,
         radius: 3,
         label: `Bajar del catamarán`,
-        distance: (p) => (aboard && p?.deck && boat()?.state === `docked` ? 0.6 : 1 / 0),
+        distance: (p) => (onBoat(p) && boat()?.state === `docked` ? 0.6 : 1 / 0),
         run: () => leave(),
       });
       E.actions?.add({
@@ -157,7 +163,7 @@
         label: () => (aboard?.sat ? `Levantarse` : `Sentarse en el banco`),
         distance: (p) => {
           const b = boat();
-          if (!aboard || !p?.deck || !b) return 1 / 0;
+          if (!onBoat(p, b)) return 1 / 0;
           const [lx, lz] = local(b, p);
           let d = 1 / 0;
           for (const [sx, sz] of SEATS) d = Math.min(d, Math.hypot(lx - sx, lz - sz));

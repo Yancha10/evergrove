@@ -211,7 +211,8 @@
 .tool.lv-chat-on{background:var(--ink,#153c33);color:#faf7ea}
 .lv-chat[hidden],.lv-chat [hidden]{display:none!important}
 body.cine .lv-chat{display:none!important}
-@media (pointer:coarse){.lv-chat{bottom:calc(max(84px,80px + var(--inset-bottom,0px)) + 118px);width:min(300px,calc(100vw - 32px))}.lv-chat-log{max-height:22vh}}
+@media (pointer:coarse){.lv-chat{bottom:calc(max(84px,80px + var(--inset-bottom,0px)) + 118px);width:min(300px,calc(100vw - 32px))}.lv-chat-log{max-height:22vh}.lv-chat-form input{font-size:16px}}
+@media (pointer:coarse) and (max-height:520px){.lv-chat{bottom:max(10px,var(--inset-bottom,0px));left:calc(var(--edge-left,16px) + 118px);width:min(300px,calc(100vw - var(--edge-left,16px) - var(--edge-right,16px) - 190px))}.lv-chat-log{max-height:16vh}}
 `;
       document.head.append(css);
       const box = ui.el(`div`, ``, `lv-chat`),

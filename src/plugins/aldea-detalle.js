@@ -534,8 +534,9 @@
             const pg = new T.BufferGeometry();
             pg.setAttribute(`position`, new T.BufferAttribute(new Float32Array(c.pts), 3));
             pg.computeBoundingSphere?.();
+            // Auditoría: se recorta fuera de cámara (esfera con margen para el halo)
+            pg.boundingSphere && (pg.boundingSphere.radius += 3);
             pts = new T.Points(pg, halo);
-            pts.frustumCulled = !1;
             pts.renderOrder = 3;
             g.add(pts);
           }

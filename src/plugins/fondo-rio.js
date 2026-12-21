@@ -320,7 +320,14 @@
           a.needsUpdate = !0;
         }
         // peces: siguen al paseante si está en el río, a media agua
+        // (Auditoría: lejos del agua no se dibujan ni se animan; al volver se recolocan)
+        const nearWater = n.d < n.r.hw + 90;
         for (const sc of schools) {
+          sc.m.visible = nearWater;
+          if (!nearWater) {
+            sc.ok = !1;
+            continue;
+          }
           const bed = g(p.x, p.z);
           const tx = inRiver ? p.x : n.r.x,
             tz = inRiver ? p.z : n.r.z;
