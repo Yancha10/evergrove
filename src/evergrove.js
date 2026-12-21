@@ -50925,25 +50925,36 @@ void main(){
     let t = a(`div`, ``, `map-layout`),
       n = a(`div`, ``, `map-left`),
       r = a(`div`, ``, `map-right`);
+    // Lavado: mapa más sencillo. A la derecha solo los pueblos y el cielo; el resto, plegado.
+    let i = a(`details`, ``, `map-more`),
+      c = a(`div`, ``, `maplist`),
+      s = (e, t, n, r) => {
+        let a2 = o(e, () => (fL(), n()), t);
+        return (r && a2.caption?.append(a(`small`, r)), a2);
+      };
     for (let t of [...e.children])
       t.classList.contains(`map`) ||
       t.classList.contains(`map-switch`) ||
       t.classList.contains(`credit-map`) ||
-      (t.tagName === `P` && !r.childElementCount)
+      (t.tagName === `P` && !n.querySelector(`p`))
         ? n.append(t)
-        : r.append(t);
-    let i = a(`div`, ``, `maplist`),
-      s = (e, t, n) => i.append(o(e, () => (fL(), n()), t));
-    (s(`Iglesia de San Pedro`, `pin`, () => $?.places.church()),
-      s(`Tren de estrellas`, `moon`, () => $?.go(`portal`)),
+        : i.append(t);
+    let l = a(`div`, ``, `maplist`);
+    (l.append(
+      s(`Iglesia de San Pedro`, `pin`, () => $?.places.church()),
       s(`Cuevas del hormiguero`, `leaf`, () => $?.places.realm(`anthill`)),
       s(`Cueva de cristal`, `leaf`, () => $?.places.realm(`cave`)),
       s(`Bajo el agua`, `leaf`, () => $?.places.realm(`reef`)),
-      s(`Burgueira`, `pin`, () => $?.go(`burgueira`)),
-      s(`Belesar · Ribeira Sacra`, `pin`, () => $?.go(`belesar`)),
-      s(`As Eiras · Baixo Miño`, `pin`, () => $?.go(`eiras`)),
-      s(`Planetas: Mercurio a Neptuno`, `moon`, () => $?.go(`mars`)),
-      r.prepend(a(`h3`, `Lugares especiales`), i),
+    ),
+      i.prepend(a(`summary`, `Más lugares`), l),
+      c.append(
+        s(`Burgueira`, `pin`, () => $?.go(`burgueira`), `San Pedro, O Viso y el cementerio`),
+        s(`Belesar`, `pin`, () => $?.go(`belesar`), `Ribeira Sacra, presa y socalcos`),
+        s(`As Eiras`, `pin`, () => $?.go(`eiras`), `Baixo Miño, al sur`),
+        s(`Planetas`, `moon`, () => $?.go(`mars`), `De Mercurio a Neptuno`),
+        s(`Tren de estrellas`, `moon`, () => $?.go(`portal`), `Vega, la Luna, Nácar y Ámbar`),
+      ),
+      r.append(a(`h3`, `A dónde ir`), c, i),
       t.append(n, r),
       Q.append(t));
   }
