@@ -31119,9 +31119,9 @@ void main() {
           }
           lvM.instanceMatrix.needsUpdate = !0;
           let lvOn = lvE ? lvE.light < 0.3 && d[1] + d[0] * 0.5 > 0.4 && ![2, 4].includes(lvE.weather) : !1;
-          lvFM.count = lvOn ? lvFN : 0;
+          lvFM.count = lvOn ? (lvQ > 0 ? lvFN : 28) : 0;
           if (lvOn) {
-            for (let e = 0; e < lvFN; e++) {
+            for (let e = 0; e < lvFM.count; e++) {
               let [r, a, o, s, u] = lvFP[e],
                 d = n + ((((r + Math.sin(t * 0.13 * u + s) * 2.5 - n) % 30) + 45) % 30) - 15,
                 f = i + ((((a + Math.cos(t * 0.11 * u + s) * 2.5 - i) % 30) + 45) % 30) - 15,
@@ -36695,13 +36695,13 @@ vec2 alongWind() {
             t = Math.min(1, e[2] * 0.7 + e[3] + (1 - a.light) * 0.5 + a.golden * 0.4);
           ((s.value = 0.3 + 0.7 * t), c.value.set(`#d9d5ce`).lerp(Ex(`#5d6577`), 1 - a.light));
         }
-        if (Math.hypot(e - d, i - p) < 6 && m === lvChimneys.size) return;
-        ((d = e), (p = i), (m = lvChimneys.size));
+        if (Math.hypot(e - d, i - p) < 6 && m === lvChimneys.size + lvQ * 1e6) return;
+        ((d = e), (p = i), (m = lvChimneys.size + lvQ * 1e6));
         let f = [...lvChimneys.values()]
           .map((t) => [Math.hypot(t[0] - e, t[2] - i), t])
           .filter((e) => e[0] < 150)
           .sort((e, t) => e[0] - t[0])
-          .slice(0, t);
+          .slice(0, lvQ > 0 ? t : 6);
         r.fill(-1e3);
         for (let [e, [, t]] of f.entries()) for (let i = 0; i < n; i++) r.set(t, (e * n + i) * 3);
         o.attributes.position.needsUpdate = !0;
@@ -38009,7 +38009,7 @@ void main(){
           lvSkyU().skyEdge.value.copy(v),
           (lvSkyU().day.value = h),
           (lvSkyU().gold.value = g),
-          (lvSkyU().rain.value = u.weather === 2 ? 1 : 0)),
+          (lvSkyU().rain.value = u.weather === 2 && lvQ > 0 ? 1 : 0)),
           s.color.copy(v).lerp(b, r ? 0.46 : 0.49),
           (s.density = n ? 0.004 : r ? 0.016 : u.fog),
           a.position.copy(p).addScaledVector(f, 60),
@@ -39569,8 +39569,10 @@ void main(){
       },
     };
   }
+  // Lavado: calidad gráfica actual (0 baja, 1 media, 2 alta) para escalar los efectos nuevos.
   var lvPonds = [],
-    lvSmk = null;
+    lvSmk = null,
+    lvQ = 2;
   // Lavado: uniformes del cielo compartidos con el agua (sol, colores, lluvia).
   var lvSkyUniforms = null;
   function lvSkyU() {
@@ -39655,6 +39657,7 @@ void main(){
     });
     s.userData.owned = !0;
     let c = new K(new d1(1, 96), s);
+    c.userData.lvIce = o;
     return ((c.rotation.x = -Math.PI / 2), c.scale.set(r * 1.18, i * 1.18, 1), c.position.set(e, n, t), c);
   }
   // Lavado: nenúfares (con flor en primavera y verano), espadañas y piedras
@@ -39741,7 +39744,7 @@ void main(){
     let y = new W(),
       b = u.pos.length ? u.build(a.lit, !1, !0) : null,
       x = d.pos.length ? d.build(a.lit, !1, !0) : null,
-      S = p.pos.length ? p.build(a.lit, !0, !0) : null;
+      S = p.pos.length ? p.build(a.lit, lvQ > 0, !0) : null;
     for (let e of [b, x, S]) e && y.add(e);
     // Libélulas de día en verano: revolotean, se paran en el aire y salen disparadas.
     let lvDf = [],
@@ -45955,6 +45958,7 @@ void main(){
         c.setPixelRatio(Math.min(devicePixelRatio, [0.78, 1.14, 1.64][oa])),
         c.setSize(t, r, !1),
         (c.shadowMap.enabled = oa !== 0),
+        (lvQ = oa),
         be?.quality(oa));
     }
     function Ca(e) {
@@ -46623,7 +46627,9 @@ void main(){
         TE(ta, d.position),
         _e && !_e.tick() && io(),
         eo && eo.position.set(0.086 * Math.sin(ta * 0.42), 0.015 * Math.cos(ta * 1.5), 0.172 * Math.sin(ta * 0.35)));
-      for (let e of we) e.material.uniforms.light.value = 0.24 + l.light * 0.76;
+      for (let e of we)
+        ((e.material.uniforms.light.value = 0.24 + l.light * 0.76),
+          (e.material.uniforms.koi.value = lvQ > 0 && !e.userData.lvIce ? 1 : 0));
       for (let e of lvPonds) e.tick(l.weights, l);
       if (R) {
         R.flame.intensity = 17 + 1.26 * Math.sin(ta * 3);
