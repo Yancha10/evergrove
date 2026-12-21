@@ -5753,7 +5753,618 @@
       bars: 16,
     };
   }
+  // ---------------------------------------------------------------------------
+  // Lavado: banda sonora nueva. Compone cada canción entera al empezar (intro, A, B,
+  // A' y final), con acordes enlazados, melodía con motivo y respuesta, contracanto,
+  // arpegios y bajo, y la toca con instrumentos sintetizados más ricos, panorama
+  // estéreo y dos reverberaciones (sala y nave). Mantiene la misma interfaz que antes.
+  // ---------------------------------------------------------------------------
+  var LV_STYLE = {
+    oak: { lead: [`flute`, `harp`, `piano`], pad: [`strings`, `pad`], arp: [`harp`, `guitar`], bass: `cello`, counter: `clarinet`, perc: 1, hall: 0.32, room: 0.3, sev: 0.35 },
+    ice: { lead: [`celesta`, `glass`, `piano`], pad: [`choir`, `pad`], arp: [`musicbox`, `celesta`], bass: `pad`, counter: `strings`, perc: 0, hall: 0.6, room: 0.1, sev: 0.5 },
+    pool: { lead: [`ney`, `oud`, `kalimba`], pad: [`pad`, `strings`], arp: [`oud`, `kalimba`], bass: `oud`, counter: `ney`, perc: 2, hall: 0.25, room: 0.3, sev: 0.3 },
+    burg: { lead: [`gaita`, `flute`, `harp`], pad: [`strings`, `strings`], arp: [`guitar`, `harp`], bass: `cello`, counter: `flute`, perc: 3, hall: 0.22, room: 0.35, sev: 0.15 },
+    star: { lead: [`celesta`, `glass`, `epiano`], pad: [`pad`, `choir`], arp: [`musicbox`, `harp`], bass: `pad`, counter: `glass`, perc: 0, hall: 0.7, room: 0.05, sev: 0.6 },
+    moon: { lead: [`piano`, `glass`, `piano`], pad: [`strings`, `choir`], arp: [`harp`, `celesta`], bass: `cello`, counter: `strings`, perc: 0, hall: 0.65, room: 0.1, sev: 0.55 },
+    nacre: { lead: [`marimba`, `kalimba`, `flute`], pad: [`pad`, `glass`], arp: [`celesta`, `kalimba`], bass: `marimba`, counter: `flute`, perc: 0, hall: 0.55, room: 0.15, sev: 0.45 },
+    amber: { lead: [`guitar`, `flute`, `kalimba`], pad: [`pad`, `strings`], arp: [`guitar`, `oud`], bass: `guitar`, counter: `ney`, perc: 1, hall: 0.3, room: 0.3, sev: 0.35 },
+    church: { lead: [`organ`, `choir`, `organ`], pad: [`organ`, `choir`], arp: [], bass: `organ`, counter: `choir`, perc: 0, hall: 0.95, room: 0.05, sev: 0.2 },
+    home: { lead: [`musicbox`, `epiano`, `piano`], pad: [`epiano`, `strings`], arp: [`epiano`, `guitar`], bass: `epiano`, counter: `clarinet`, perc: 0, hall: 0.08, room: 0.42, sev: 0.55 },
+    pantheon: { lead: [`piano`, `strings`, `choir`], pad: [`strings`, `choir`], arp: [`harp`, `piano`], bass: `cello`, counter: `strings`, perc: 0, hall: 0.7, room: 0.1, sev: 0.4 },
+    sanctuary: { lead: [`kalimba`, `flute`, `harp`], pad: [`pad`, `strings`], arp: [`harp`, `kalimba`], bass: `pad`, counter: `flute`, perc: 0, hall: 0.45, room: 0.2, sev: 0.4 },
+  };
+  var LV_PROGS = [
+    [0, 5, 3, 4],
+    [0, 3, 5, 4],
+    [0, 4, 5, 3],
+    [5, 3, 0, 4],
+    [0, 2, 5, 4],
+    [3, 4, 2, 5],
+    [0, 5, 1, 4],
+    [0, 6, 5, 4],
+    [0, 3, 0, 4],
+    [5, 4, 3, 4],
+    [3, 0, 4, 5],
+    [0, 1, 3, 4],
+  ];
+  var LV_RHYTHMS = {
+    3: [
+      [2, 1],
+      [1, 1, 1],
+      [1.5, 0.5, 1],
+      [3],
+      [1, 0.5, 0.5, 1],
+      [2, 0.5, 0.5],
+    ],
+    4: [
+      [1, 1, 2],
+      [1.5, 0.5, 1, 1],
+      [2, 1, 1],
+      [1, 0.5, 0.5, 2],
+      [0.5, 0.5, 1, 1, 1],
+      [3, 1],
+      [1, 1, 1, 1],
+    ],
+    6: [
+      [3, 3],
+      [2, 1, 2, 1],
+      [1, 1, 1, 3],
+      [2, 1, 3],
+      [1, 1, 1, 2, 1],
+    ],
+  };
+  function lvSong(e, t, n = {}) {
+    let r = yi[e] ?? yi.oak,
+      i = LV_STYLE[e] ?? LV_STYLE.oak,
+      a = f(t * 7907 + e.length * 104729 + e.charCodeAt(0) * 31 + 17),
+      o = (e) => e[Math.floor(a() * e.length)],
+      s = n.light ?? 1,
+      c = s < 0.25,
+      l = o(r.metres),
+      u = l === 6 ? 6 : l,
+      d = r.modes[t % r.modes.length],
+      p = r.root[0] + Math.floor(a() * (r.root[1] - r.root[0] + 1)),
+      m = (r.tempo[0] + a() * (r.tempo[1] - r.tempo[0])) * (c ? 0.88 : 1) * (l === 6 ? 1.7 : 1),
+      h = 60 / m,
+      g = d.length,
+      _ = (e, t = 0) => {
+        let n = Math.floor(e / g);
+        return p + d[((e % g) + g) % g] + 12 * (n + t);
+      },
+      v = o(LV_PROGS),
+      y = o(LV_PROGS.filter((e) => e !== v)),
+      b = i.lead[t % i.lead.length],
+      x = i.pad[t % i.pad.length],
+      S = i.arp.length ? i.arp[(t + 1) % i.arp.length] : null,
+      C = [],
+      w = 0,
+      T = (e, t, n, r, i, a) => C.push({ t: e, i: t, m: n, d: r, v: i, p: Math.round((a ?? 0) * 10) / 10 });
+    // Ritmos del motivo y del contracanto
+    let E = LV_RHYTHMS[u],
+      D = [o(E), o(E), o(E), o(E)];
+    D[3] = u === 3 ? [3] : u === 6 ? [3, 3] : [2, 2];
+    let O = [];
+    {
+      let e = Math.floor(a() * 3) + 2;
+      for (let t of D)
+        O.push(
+          t.map(() => {
+            e += Math.round((a() - 0.5) * 3.4);
+            e = Math.max(0, Math.min(9, e));
+            return e;
+          }),
+        );
+    }
+    let k = r.density,
+      A = (e, t) => {
+        // Nota de la escala más cercana que pertenezca al acorde
+        let n = [e, e + 2, e + 4].map((e) => ((e % g) + g) % g),
+          r = t,
+          i = 99;
+        for (let e = t - 3; e <= t + 3; e++) {
+          let a = ((e % g) + g) % g;
+          n.includes(a) && Math.abs(e - t) < i && ((i = Math.abs(e - t)), (r = e));
+        }
+        return r;
+      },
+      j = [52, 57, 60, 64],
+      M = (e, t) => {
+        // Enlace de voces: la inversión más cercana al acorde anterior
+        let n = [0, 2, 4];
+        t && n.push(6);
+        let r = n.map((t) => _(e + t, -1)),
+          i = null,
+          a = 1e9;
+        for (let e = 0; e < r.length; e++) {
+          let t = r.map((t, n) => (n < e ? t + 12 : t)).sort((e, t) => e - t),
+            n = t[0] < 50 ? 12 : t[t.length - 1] > 74 ? -12 : 0;
+          t = t.map((e) => e + n);
+          let o = t.reduce((e, t, n) => e + Math.abs(t - (j[n] ?? j[j.length - 1])), 0);
+          o < a && ((a = o), (i = t));
+        }
+        return ((j = i), i);
+      };
+    let N = (e, t, n, r) => {
+      // Sección: e = progresión, t = compases, n = papel ('intro','a','b','a2','outro'), r = intensidad
+      for (let o = 0; o < t; o++) {
+        let s = w + o * u * h,
+          c = e[o % e.length],
+          l = n === `outro` && o === t - 1 ? 0 : c,
+          d = a() < i.sev,
+          f = M(l, d),
+          p = n === `outro` ? 1 + (o / t) * 0.35 : 1,
+          m = u * h * p;
+        // Colchón de acordes
+        n !== `intro` || o > 0 || x === `organ`
+          ? f.forEach((e, t) => T(s + t * 0.012, x, e, m * 0.98, (x === `organ` ? 0.5 : 0.62) * r, (t - 1.5) * 0.25))
+          : f.forEach((e, t) => T(s + t * 0.35, x, e, m * 0.98 - t * 0.35, 0.5 * r, (t - 1.5) * 0.25));
+        // Bajo
+        if (n !== `intro` || o > 0) {
+          let e = _(l, -2);
+          (e < 36 && (e += 12),
+            T(s, i.bass, e, u === 4 ? 2 * h : m * 0.95, 0.7 * r, 0),
+            u === 4 && n !== `outro` && a() < 0.7 && T(s + 2 * h, i.bass, _(l + 4, -2) < 36 ? _(l + 4, -1) : _(l + 4, -2), 2 * h, 0.55 * r, 0));
+        }
+        // Arpegio
+        if (S && (n === `b` || n === `a2` || (n === `a` && k > 0.55)) && n !== `outro`) {
+          let e = [0, 2, 4, 7].map((e) => _(l + e, 0)),
+            t = u === 3 ? [0, 1, 2, 3, 2, 1] : u === 6 ? [0, 1, 2, 3, 2, 1] : [0, 1, 2, 3, 2, 3, 1, 2],
+            n = (u * h) / t.length;
+          t.forEach((t, i) => (a() < 0.86 || i === 0) && T(s + i * n, S, e[t] - (S === `musicbox` || S === `celesta` ? 0 : 12), n * 2.2, 0.32 * r, t % 2 ? 0.35 : -0.35));
+        }
+        // Percusión suave
+        if (i.perc && n !== `intro` && n !== `outro`) {
+          for (let e = 0; e < u; e++) {
+            let t = s + e * h;
+            i.perc === 3
+              ? (T(t, `pandeiro`, e === 0 || (u === 6 && e === 3) ? 1 : 0, h, (e === 0 ? 0.7 : 0.35) * r, 0.2),
+                u === 6 && T(t + h * 0.5, `pandeiro`, 0, h, 0.18 * r, 0.2))
+              : i.perc === 2
+                ? (T(t, `tabla`, e === 0 ? 1 : 0, h, (e === 0 ? 0.6 : 0.3) * r, -0.2), a() < 0.4 && T(t + h * 0.5, `tabla`, 0, h, 0.2 * r, -0.2))
+                : e === 0 && T(t, `shaker`, 0, h, 0.25 * r, 0.3);
+          }
+        }
+      }
+    };
+    let P = (e, t, n, r, s = 0, c = 0) => {
+      // Frase de melodía de cuatro compases: motivo, motivo, variación y cadencia
+      for (let o = 0; o < 4; o++) {
+        let bar = w + (t + o) * u * h,
+          chord = e[(t + o) % e.length],
+          rhythm = D[o],
+          pitches = O[o],
+          beat = 0;
+        for (let q = 0; q < rhythm.length; q++) {
+          let deg = pitches[q] + s,
+            strong = beat === 0 || rhythm[q] >= 2,
+            last = o === 3 && q === rhythm.length - 1;
+          (o === 2 && q > 0 && (deg += a() < 0.5 ? 1 : -1),
+            last && (deg = c ? A(0, deg) : A(chord, deg)),
+            strong && !last && (deg = A(chord, deg)));
+          let skip = !strong && a() < 0.08 * (1 - k);
+          (skip ||
+            T(
+              bar + beat * h + (a() - 0.5) * 0.016,
+              n,
+              _(deg, 0) + (b === `glass` || b === `celesta` || b === `musicbox` ? 12 : 0),
+              rhythm[q] * h * (last ? 1.6 : 0.96),
+              (last ? 0.8 : strong ? 0.95 : 0.75) * r,
+              (a() - 0.5) * 0.3,
+            ),
+            n === `gaita` &&
+              !skip &&
+              rhythm[q] >= 1.5 &&
+              a() < 0.6 &&
+              T(bar + beat * h - 0.06, n, _(deg + 1, 0), 0.06, 0.5 * r, 0),
+            (beat += rhythm[q]));
+        }
+      }
+    };
+    let F = (e, t, n) => {
+      // Contracanto en notas largas, una tercera o sexta por debajo
+      for (let o = 0; o < 4; o++) {
+        let s = w + (t + o) * u * h,
+          c = e[(t + o) % e.length],
+          l = u === 3 ? [3] : u === 6 ? [3, 3] : [2, 2],
+          d = 0;
+        for (let e of l) (T(s + d * h, i.counter, _(A(c, 2 + Math.floor(a() * 3)), -1), e * h * 0.97, 0.5 * n, 0.4), (d += e));
+      }
+    };
+    // Estructura de la canción
+    let I = 2,
+      L = (e) => (w += e * u * h);
+    (N(v, I, `intro`, 0.7), L(I));
+    (N(v, 8, `a`, 0.85), P(v, 0, b, 0.85), P(v, 4, b, 0.85, 0, 1), L(8));
+    (N(y, 8, `b`, 1), P(y, 0, b, 0.95, 2), F(y, 0, 0.9), P(y, 4, b, 0.95, 2), F(y, 4, 0.9), L(8));
+    (N(v, 8, `a2`, 0.95), P(v, 0, b, 0.9), F(v, 0, 0.8), P(v, 4, b, 0.9, 0, 1), F(v, 4, 0.8), L(8));
+    (N([v[0], v[3], v[0], 0], 3, `outro`, 0.65), L(3.6));
+    C.sort((e, t) => e.t - t.t);
+    return {
+      zone: e,
+      n: t,
+      title: r.titles[0][t % 15] + ` ` + r.titles[1][t % 15],
+      bpm: m,
+      root: p,
+      events: C,
+      length: w,
+      drone: r.drone ? [p - 24, p - 17] : null,
+      droneInst: e === `burg` ? `gaitadrone` : `drone`,
+      hall: i.hall * (c ? 1.2 : 1),
+      room: i.room,
+    };
+  }
+  function lvMusic(e, t) {
+    let n = f(77),
+      r = (e) => 440 * 2 ** ((e - 69) / 12),
+      i = (t, r, i) => {
+        // Respuesta de sala: reflexiones tempranas y cola que se oscurece
+        let a = Math.floor(e.sampleRate * t),
+          o = e.createBuffer(2, a, e.sampleRate);
+        for (let s = 0; s < 2; s++) {
+          let c = o.getChannelData(s),
+            l = 0;
+          for (let o = 0; o < a; o++) {
+            let s = o / e.sampleRate,
+              u = Math.exp((-6.9 * s) / t),
+              d = Math.min(0.96, r + s * i);
+            ((l = l * d + (n() * 2 - 1) * (1 - d)), (c[o] = l * u * (s < 0.012 ? s / 0.012 : 1)));
+          }
+          for (let t = 0; t < 7; t++) {
+            let r = Math.floor((0.008 + n() * 0.07) * e.sampleRate);
+            r < a && (c[r] += (n() < 0.5 ? -1 : 1) * (0.5 - t * 0.05));
+          }
+        }
+        return o;
+      },
+      a = e.createGain();
+    ((a.gain.value = 0.9), a.connect(t));
+    let o = e.createConvolver(),
+      s = e.createConvolver();
+    ((o.buffer = i(1.6, 0.1, 0.6)), (s.buffer = i(4.6, 0.2, 0.18)));
+    let c = e.createGain(),
+      l = e.createGain();
+    ((c.gain.value = 0.55), (l.gain.value = 0.5), o.connect(c).connect(a), s.connect(l).connect(a));
+    // Ruido para respiración, púas y percusión
+    let u = e.createBuffer(1, e.sampleRate * 1.5, e.sampleRate);
+    {
+      let e = u.getChannelData(0);
+      for (let t = 0; t < e.length; t++) e[t] = n() * 2 - 1;
+    }
+    let d = {},
+      p = (t, n) => {
+        let r = t + `:` + n.join(`,`);
+        if (d[r]) return d[r];
+        let i = new Float32Array(n.length + 1),
+          a = new Float32Array(n.length + 1);
+        return (n.forEach((e, n) => (t === `cos` ? (i[n + 1] = e) : (a[n + 1] = e))), (d[r] = e.createPeriodicWave(i, a)));
+      },
+      m = {
+        piano: () => p(`sin`, [1, 0.42, 0.2, 0.11, 0.06, 0.035, 0.02]),
+        harp: () => p(`sin`, [1, 0.38, 0.14, 0.06, 0.02]),
+        guitar: () => p(`sin`, [1, 0.6, 0.32, 0.18, 0.12, 0.07, 0.04]),
+        oud: () => p(`sin`, [1, 0.8, 0.5, 0.42, 0.25, 0.2, 0.12, 0.08]),
+        clarinet: () => p(`sin`, [1, 0.04, 0.5, 0.03, 0.26, 0.02, 0.12]),
+        flute: () => p(`sin`, [1, 0.22, 0.06, 0.02]),
+        organ: () => p(`sin`, [1, 0.62, 0.3, 0.42, 0.08, 0.2, 0, 0.12]),
+        gaita: () => p(`sin`, [1, 0.9, 0.75, 0.62, 0.5, 0.42, 0.33, 0.26, 0.2, 0.15]),
+      },
+      h = (t, n, r, a, i) => {
+        let o = e.createOscillator();
+        return (typeof t == `string` ? (m[t] ? o.setPeriodicWave(m[t]()) : (o.type = t)) : o.setPeriodicWave(t), (o.frequency.value = n), i && (o.detune.value = i), o.start(r), o.stop(a), o);
+      },
+      g = (t, n, r, i, a = 0) => {
+        let o = e.createGain();
+        return (o.gain.setValueAtTime(0, n), o.gain.linearRampToValueAtTime(r, n + Math.max(0.002, i)), o.connect(t), o);
+      },
+      _ = (t, n, r) => {
+        let i = e.createBiquadFilter();
+        return ((i.type = t), (i.frequency.value = n), r != null && (i.Q.value = r), i);
+      },
+      v = (t, n, r) => {
+        let i = e.createBufferSource();
+        return ((i.buffer = u), (i.loop = !0), i.start(n, (t * 0.37) % 1.2), i.stop(r), i);
+      },
+      y = (e, t) => (e.onended = () => t.forEach((e) => e.disconnect()));
+    // Instrumentos: c = salida, t = inicio, f = frecuencia, d = duración, v = fuerza
+    let b = {
+      piano(e, t, n, r, i) {
+        let a = Math.min(3.2, Math.max(0.5, 1.6 * Math.sqrt(262 / n))),
+          o = _(`lowpass`, n * (3 + 7 * i)),
+          s = g(e, t, 0.2 * i, 0.004),
+          c = h(`piano`, n, t, t + r + a);
+        (o.frequency.setTargetAtTime(n * 2.2, t, 0.3),
+          s.gain.setTargetAtTime(0, t + 0.004, a),
+          s.gain.setTargetAtTime(0, t + r, 0.15),
+          c.connect(o).connect(s),
+          y(c, [c, o, s]));
+      },
+      epiano(e, t, n, r, i) {
+        let a = h(`sine`, n, t, t + r + 1.6),
+          o = h(`sine`, n, t, t + r + 1.6),
+          s = e.context.createGain(),
+          c = g(e, t, 0.16 * i, 0.005);
+        (s.gain.setValueAtTime(n * 1.6 * i, t),
+          s.gain.setTargetAtTime(n * 0.15, t, 0.25),
+          o.connect(s).connect(a.frequency),
+          c.gain.setTargetAtTime(0, t + 0.005, 1.4),
+          c.gain.setTargetAtTime(0, t + r, 0.2),
+          a.connect(c),
+          y(a, [a, o, s, c]));
+      },
+      harp(e, t, n, r, i) {
+        let a = _(`lowpass`, n * 6),
+          o = g(e, t, 0.17 * i, 0.003),
+          s = h(`harp`, n, t, t + 3.5);
+        (a.frequency.setTargetAtTime(n * 2, t, 0.5), o.gain.setTargetAtTime(0, t + 0.003, 1.1), s.connect(a).connect(o), y(s, [s, a, o]));
+      },
+      guitar(e, t, n, r, i) {
+        let a = _(`lowpass`, n * 8),
+          o = g(e, t, 0.15 * i, 0.002),
+          s = h(`guitar`, n, t, t + Math.min(r, 2) + 1.2);
+        (a.frequency.setTargetAtTime(n * 1.8, t, 0.18),
+          o.gain.setTargetAtTime(0, t + 0.002, 0.7),
+          o.gain.setTargetAtTime(0, t + Math.min(r, 2), 0.12),
+          s.connect(a).connect(o),
+          y(s, [s, a, o]));
+      },
+      oud(e, t, n, r, i) {
+        let a = _(`bandpass`, n * 3, 0.8),
+          o = g(e, t, 0.2 * i, 0.002),
+          s = h(`oud`, n, t, t + Math.min(r, 1.5) + 0.8);
+        (a.frequency.setTargetAtTime(n * 1.6, t, 0.2), o.gain.setTargetAtTime(0, t + 0.002, 0.45), s.connect(a).connect(o), y(s, [s, a, o]));
+      },
+      kalimba(e, t, n, r, i) {
+        let a = g(e, t, 0.15 * i, 0.002),
+          o = g(e, t, 0.04 * i, 0.001),
+          s = h(`sine`, n, t, t + 2.2),
+          c = h(`sine`, n * 5.4, t, t + 0.3);
+        (a.gain.setTargetAtTime(0, t + 0.002, 0.6), o.gain.setTargetAtTime(0, t + 0.001, 0.05), s.connect(a), c.connect(o), y(s, [s, a]), y(c, [c, o]));
+      },
+      marimba(e, t, n, r, i) {
+        let a = g(e, t, 0.17 * i, 0.002),
+          o = g(e, t, 0.05 * i, 0.001),
+          s = h(`sine`, n, t, t + 1.2),
+          c = h(`sine`, n * 4, t, t + 0.25);
+        (a.gain.setTargetAtTime(0, t + 0.002, 0.28), o.gain.setTargetAtTime(0, t + 0.001, 0.04), s.connect(a), c.connect(o), y(s, [s, a]), y(c, [c, o]));
+      },
+      celesta(e, t, n, r, i) {
+        let a = h(`sine`, n, t, t + 2.6),
+          o = h(`sine`, n * 3.5, t, t + 2.6),
+          s = e.context.createGain(),
+          c = g(e, t, 0.1 * i, 0.002);
+        (s.gain.setValueAtTime(n * 0.9, t),
+          s.gain.setTargetAtTime(0, t, 0.3),
+          o.connect(s).connect(a.frequency),
+          c.gain.setTargetAtTime(0, t + 0.002, 0.8),
+          a.connect(c),
+          y(a, [a, o, s, c]));
+      },
+      musicbox(e, t, n, r, i) {
+        let a = g(e, t, 0.09 * i, 0.001),
+          o = g(e, t, 0.025 * i, 0.001),
+          s = h(`sine`, n, t, t + 2),
+          c = h(`sine`, n * 3.01, t, t + 0.6);
+        (a.gain.setTargetAtTime(0, t + 0.001, 0.55), o.gain.setTargetAtTime(0, t + 0.001, 0.12), s.connect(a), c.connect(o), y(s, [s, a]), y(c, [c, o]));
+      },
+      glass(e, t, n, r, i) {
+        let a = g(e, t, 0.07 * i, 0.25),
+          o = h(`sine`, n, t, t + r + 2),
+          s = h(`sine`, n * 2.01, t, t + r + 2),
+          c = g(e, t, 0.015 * i, 0.4);
+        (a.gain.setTargetAtTime(0, t + r, 0.6), c.gain.setTargetAtTime(0, t + r, 0.5), o.connect(a), s.connect(c), y(o, [o, a]), y(s, [s, c]));
+      },
+      flute(e, t, n, r, i) {
+        let a = g(e, t, 0.11 * i, 0.06),
+          o = h(`flute`, n, t, t + r + 0.4),
+          s = h(`sine`, 5.1, t, t + r + 0.4),
+          c = e.context.createGain(),
+          l = _(`bandpass`, n * 2, 1.2),
+          u = g(e, t, 0.012 * i, 0.03),
+          d = v(n, t, t + r + 0.4);
+        (c.gain.setValueAtTime(0, t),
+          c.gain.linearRampToValueAtTime(n * 0.006, t + Math.min(0.6, r * 0.6)),
+          s.connect(c).connect(o.frequency),
+          a.gain.setTargetAtTime(0, t + r, 0.08),
+          u.gain.setTargetAtTime(0.004 * i, t + 0.05, 0.1),
+          u.gain.setTargetAtTime(0, t + r, 0.06),
+          o.connect(a),
+          d.connect(l).connect(u),
+          y(o, [o, s, c, a]),
+          y(d, [d, l, u]));
+      },
+      ney(e, t, n, r, i) {
+        b.flute(e, t, n * 0.5 < 200 ? n : n * 0.5, r, i * 1.05);
+        let a = _(`bandpass`, n, 2.5),
+          o = g(e, t, 0.014 * i, 0.08),
+          s = v(n + 1, t, t + r + 0.3);
+        (o.gain.setTargetAtTime(0, t + r, 0.1), s.connect(a).connect(o), y(s, [s, a, o]));
+      },
+      clarinet(e, t, n, r, i) {
+        let a = g(e, t, 0.08 * i, 0.05),
+          o = _(`lowpass`, n * 4),
+          s = h(`clarinet`, n, t, t + r + 0.3);
+        (a.gain.setTargetAtTime(0, t + r, 0.07), s.connect(o).connect(a), y(s, [s, o, a]));
+      },
+      gaita(e, t, n, r, i) {
+        let a = g(e, t, 0.055 * i, 0.012),
+          o = _(`peaking`, 1800, 1.2),
+          s = h(`gaita`, n, t, t + r + 0.2);
+        ((o.gain.value = 5), a.gain.setTargetAtTime(0, t + r, 0.04), s.connect(o).connect(a), y(s, [s, o, a]));
+      },
+      strings(e, t, n, r, i) {
+        let a = _(`lowpass`, Math.min(4200, n * 5)),
+          o = g(e, t, 0.028 * i, Math.min(0.5, r * 0.4)),
+          s = h(`sine`, 5.4, t, t + r + 1),
+          c = e.context.createGain();
+        (c.gain.setValueAtTime(0, t), c.gain.linearRampToValueAtTime(5, t + 0.6), s.connect(c));
+        for (let e of [-7, 0, 8]) {
+          let i = h(`sawtooth`, n, t, t + r + 1, e);
+          (c.connect(i.detune), i.connect(a), y(i, [i]));
+        }
+        (a.connect(o), o.gain.setTargetAtTime(0, t + r, 0.35), y(s, [s, c, a, o]));
+      },
+      cello(e, t, n, r, i) {
+        let a = _(`lowpass`, Math.min(1400, n * 6)),
+          o = g(e, t, 0.09 * i, 0.12);
+        for (let e of [-5, 5]) {
+          let i = h(`sawtooth`, n, t, t + r + 0.8, e);
+          (i.connect(a), y(i, [i]));
+        }
+        (a.connect(o), o.gain.setTargetAtTime(0, t + r, 0.25));
+      },
+      pad(e, t, n, r, i) {
+        let a = _(`lowpass`, 700, 0.6),
+          o = g(e, t, 0.03 * i, Math.min(1.4, r * 0.4)),
+          s = h(`sine`, 0.13, t, t + r + 2.5),
+          c = e.context.createGain();
+        ((c.gain.value = 380), s.connect(c).connect(a.frequency));
+        for (let e of [-9, 9]) {
+          let i = h(`sawtooth`, n, t, t + r + 2.5, e);
+          (i.connect(a), y(i, [i]));
+        }
+        let l = h(`triangle`, n / 2, t, t + r + 2.5);
+        (l.connect(a), y(l, [l]), a.connect(o), o.gain.setTargetAtTime(0, t + r, 0.7), y(s, [s, c, a, o]));
+      },
+      choir(e, t, n, r, i) {
+        let a = g(e, t, 0.05 * i, Math.min(0.8, r * 0.4)),
+          o = e.context.createGain(),
+          s = h(`sine`, 4.8, t, t + r + 1.5),
+          c = e.context.createGain();
+        ((c.gain.value = 9), s.connect(c));
+        for (let e of [-6, 6]) {
+          let i = h(`sawtooth`, n, t, t + r + 1.5, e);
+          (c.connect(i.detune), i.connect(o), y(i, [i]));
+        }
+        for (let [e, t, n] of [
+          [760, 6, 1],
+          [1150, 8, 0.5],
+          [2800, 10, 0.22],
+        ]) {
+          let r = _(`bandpass`, e, t),
+            s = o.context.createGain();
+          ((s.gain.value = n), o.connect(r).connect(s).connect(a));
+        }
+        (a.gain.setTargetAtTime(0, t + r, 0.5), y(s, [s, c, o, a]));
+      },
+      organ(e, t, n, r, i) {
+        let a = g(e, t, 0.07 * i, 0.06),
+          o = h(`organ`, n, t, t + r + 0.6),
+          s = h(`organ`, n * 1.002, t, t + r + 0.6);
+        (a.gain.setTargetAtTime(0, t + r, 0.18), o.connect(a), s.connect(a), y(o, [o, s, a]));
+      },
+      drone(e, t, n, r, i) {
+        let a = _(`lowpass`, 500),
+          o = g(e, t, 0.02 * i, 3),
+          s = h(`triangle`, n, t, t + r + 3);
+        (o.gain.setTargetAtTime(0, t + r, 1.2), s.connect(a).connect(o), y(s, [s, a, o]));
+      },
+      gaitadrone(e, t, n, r, i) {
+        let a = _(`lowpass`, 900),
+          o = g(e, t, 0.016 * i, 2.5),
+          s = h(`gaita`, n, t, t + r + 3);
+        (o.gain.setTargetAtTime(0, t + r, 1), s.connect(a).connect(o), y(s, [s, a, o]));
+      },
+      shaker(e, t, n, r, i) {
+        let a = _(`highpass`, 6e3),
+          o = g(e, t, 0.05 * i, 0.01),
+          s = v(t, t, t + 0.2);
+        (o.gain.setTargetAtTime(0, t + 0.01, 0.04), s.connect(a).connect(o), y(s, [s, a, o]));
+      },
+      tabla(e, t, n, r, i) {
+        let a = g(e, t, (n ? 0.2 : 0.09) * i, 0.002),
+          o = h(`sine`, n ? 110 : 330, t, t + 0.5);
+        (o.frequency.setTargetAtTime(n ? 80 : 300, t, 0.08), a.gain.setTargetAtTime(0, t + 0.002, n ? 0.16 : 0.05), o.connect(a), y(o, [o, a]));
+      },
+      pandeiro(e, t, n, r, i) {
+        b.shaker(e, t, 0, r, i * 1.6);
+        if (n) {
+          let n = g(e, t, 0.12 * i, 0.002),
+            r = h(`sine`, 120, t, t + 0.4);
+          (r.frequency.setTargetAtTime(70, t, 0.06), n.gain.setTargetAtTime(0, t + 0.002, 0.1), r.connect(n), y(r, [r, n]));
+        }
+      },
+    };
+    let x = (t, n, r) => {
+        let i = e.createGain();
+        if (((i.gain.value = 1), e.createStereoPanner)) {
+          let t = e.createStereoPanner();
+          ((t.pan.value = n), i.connect(t).connect(r));
+        } else i.connect(r);
+        return i;
+      },
+      S = null,
+      C = null,
+      w = [],
+      T = 0,
+      E = [],
+      D = new Set(),
+      O,
+      k = 0,
+      A = (t, n, i) => {
+        if (
+          ((E.length && O === t) || (E = Array.from({ length: 15 }, (e, t) => t).sort(() => Math.random() - 0.5)),
+          (O = t),
+          C)
+        ) {
+          let t = C;
+          (t.bus.gain.setTargetAtTime(1e-4, n, 0.8), setTimeout(() => t.bus.disconnect(), 6e3));
+        }
+        let r = lvSong(t, E.shift(), i),
+          a = e.createGain();
+        (a.gain.setValueAtTime(1e-4, n), a.gain.linearRampToValueAtTime(1, n + 1.5), a.connect(lvOut));
+        let s = e.createGain(),
+          c = e.createGain();
+        ((s.gain.value = r.room), (c.gain.value = r.hall), a.connect(s).connect(o), a.connect(c).connect(lvHall));
+        ((C = { song: r, bus: a, start: n + 0.3, idx: 0, pans: {} }), (S = r));
+        if (r.drone) for (let e of r.drone) b[r.droneInst](a, C.start, 440 * 2 ** ((e - 69) / 12), r.length, 1);
+        for (let e of D) e(r.title, yi[t]?.name ?? ``);
+      },
+      j = (e) => {
+        let t = C,
+          n = t.pans[e.i + `:` + e.p];
+        return (n || (n = t.pans[e.i + `:` + e.p] = x(e.i, e.p, t.bus)), n);
+      },
+      lvOut = a,
+      lvHall = s;
+    return {
+      onSong(e) {
+        D.add(e);
+      },
+      get title() {
+        return S?.title ?? ``;
+      },
+      skip() {
+        O && A(O, e.currentTime, { light: k });
+      },
+      stop() {
+        (C && (C.bus.gain.setTargetAtTime(1e-4, e.currentTime, 0.4), setTimeout(((e) => () => e.bus.disconnect())(C), 4e3)),
+          (C = null),
+          (S = null),
+          (O = void 0));
+      },
+      tick(t, n) {
+        let i = e.currentTime;
+        if ((n && (k = n.light ?? k), !C || t !== O)) {
+          A(t, i, { light: k });
+          return;
+        }
+        let a = C,
+          o = a.song.events;
+        for (; a.idx < o.length && a.start + o[a.idx].t < i + 0.35;) {
+          let e = o[a.idx++],
+            t = Math.max(i + 0.01, a.start + e.t);
+          try {
+            b[e.i]?.(j(e), t, r(e.m), e.d, e.v);
+          } catch {}
+        }
+        a.idx >= o.length && i > a.start + a.song.length + 1.5 && A(O, i + 1.5, { light: k });
+      },
+    };
+  }
   function Si(e, t) {
+    return lvMusic(e, t);
+  }
+  function lvOldMusic(e, t) {
     let n = e.createConvolver(),
       r = e.sampleRate * 2.6,
       i = e.createBuffer(2, r, e.sampleRate),
@@ -31281,7 +31892,7 @@ vec2 alongWind() {
         n || e.line([x, [y * 1.26, g - 0.95, b * 1.18], [y * 1.36, g - 0.44, b * 1.29]], 0.095, s, 0.23, 5));
       let C = u.clone().multiplyScalar(0.73 + (p / d) * 0.36 + a() * 0.16),
         R = (o ? 1.25 : i ? 2.48 : F ? 1.62 : 2.02) * (0.85 + a() * 0.24) * (n === 2 ? 1.24 : 1);
-      (t7(e, f(t * 19 + p), S, C, R, n, o ? 1.15 : F ? 0.8 : 0.73, r === `bloom` || F?.blossom ? 2 : F ? 0.2 : 1),
+      (t7(e, f(t * 19 + p), S, C, R, n, o ? 1.15 : F ? 0.8 : 0.73, r === `bloom` || F?.blossom ? 2 : F ? 0.55 : 1),
         (n === 0 || (n === 1 && F)) &&
           (r === `bloom` || F) &&
           lvFruit(e, f(t * 31 + p), S, R, LV_FRUIT[r], n, Math.ceil(LV_FRUIT[r].count * (n ? 0.35 : 1))));
@@ -41296,7 +41907,7 @@ void main(){
           O(a, (N ? 0.03 : M ? 0.045 : 0.22) * (0.71 + Math.sin(j * 0.39) * 0.14 + 0.29 * c.wind)),
           O(i, M ? 0.02 : _ * 0.176),
           O(o, (c.weather === 2 ? 0.087 : 0.019) * (0.82 + 0.18 * Math.sin(j * 1.58)) * (M || N ? 0.12 : 1)),
-          e.music > 0 && !E && k ? s?.tick(k) : e.music <= 0 && s?.stop(),
+          e.music > 0 && !E && k ? s?.tick(k, c) : e.music <= 0 && s?.stop(),
           f === `amber` && !E && j >= u && P > 0)
         ) {
           let e = [523.25, 659.25, 783.99, 880][Math.floor(C() * 4)];
