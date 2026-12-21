@@ -140,6 +140,50 @@
         box(5416, 1331, 62, 24, 17, 0.42, `#d9d4c8`, y0);
         box(5416, 1331, 63, 25, 1.2, 0.42, `#8a857c`, y0 + 17);
         box(5390, 1372, 46, 30, 9, 0.42, `#b9b4aa`, Math.min(lv.ground?.(5390, 1372) ?? y0, y0 + 30) - 0.5);
+        // Puente de Belesar: tablero, pretiles y pilas hasta el fondo del río
+        for (const { a, b, w } of lv.bridges?.() ?? []) {
+          const dx = b[0] - a[0],
+            dz = b[2] - a[2],
+            L = Math.hypot(dx, dz),
+            nx = -dz / L,
+            nz = dx / L,
+            pp = [],
+            ii = [];
+          const quad = (p0, p1, p2, p3) => {
+            const k = pp.length / 3;
+            pp.push(...p0, ...p1, ...p2, ...p3);
+            ii.push(k, k + 1, k + 2, k, k + 2, k + 3, k, k + 2, k + 1, k, k + 3, k + 2);
+          };
+          const at = (t, o, dy) => [a[0] + dx * t + nx * o, a[1] + (b[1] - a[1]) * t + dy, a[2] + dz * t + nz * o];
+          quad(at(0, -w, 0), at(1, -w, 0), at(1, w, 0), at(0, w, 0));
+          quad(at(0, -w, -0.9), at(1, -w, -0.9), at(1, w, -0.9), at(0, w, -0.9));
+          for (const o of [-w, w]) {
+            quad(at(0, o, -0.9), at(1, o, -0.9), at(1, o, 1.05), at(0, o, 1.05));
+            quad(at(0, o * 0.96, 0), at(1, o * 0.96, 0), at(1, o * 0.96, 1.05), at(0, o * 0.96, 1.05));
+          }
+          const deck = new T.Mesh(geo(pp, ii), mat(`#d8d2c4`));
+          deck.name = `Puente de Belesar`;
+          group.add(deck);
+          for (let k = 1; k < Math.floor(L / 24); k++) {
+            const t = (k * 24) / L,
+              [x, y, z] = at(t, 0, -0.9);
+            box(x, z, 2.6, w * 1.6, y - (D.riv - 14), Math.atan2(dz, dx), `#c9c2b2`, D.riv - 14);
+          }
+        }
+        // Embarcaderos y el catamarán de la Ribeira Sacra
+        for (const [x, z, yaw, len] of [
+          [4506, 5180, 0.12, 26],
+          [4513, 5290, 0.1, 22],
+          [4404, 5215, 0.1 + Math.PI, 18],
+        ]) {
+          const c = Math.cos(yaw),
+            s = Math.sin(yaw);
+          box(x - (c * len) / 2, z - (s * len) / 2, len, 2.6, 0.5, yaw, `#8a6a4a`, D.riv + 0.15);
+        }
+        const boat = box(4480, 5176, 22, 6.5, 2.2, 0.1, `#f4f2ec`, D.riv - 0.6);
+        boat.name = `Catamarán`;
+        box(4480, 5176, 13, 5.2, 2.4, 0.1, `#dfe6ea`, D.riv + 1.6);
+        box(4480, 5176, 14, 5.8, 0.3, 0.1, `#2f5d8a`, D.riv + 4);
       }
       E.bus.on(`frame`, ({ player }) => {
         const p = player ?? E.player();
