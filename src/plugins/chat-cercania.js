@@ -12,10 +12,8 @@
 // ni teléfonos, palabras malsonantes tapadas, límite de mensajes por minuto, y botón
 // para silenciar a una persona. Para moderación en servidor, ver LAVADO.md.
 //
-// Conexión: la elige evergrove.config.json → chat.provider:
-//   "none"      sin chat (no aparece el botón)
-//   "local"     entre pestañas del mismo navegador (para probar sin servicio)
-//   "supabase"  Supabase Realtime (Broadcast), con chat.url y chat.anonKey
+// La conexión la da src/ext/net.js (evergrove.config.json → chat.provider). Sin red
+// configurada, el botón no aparece.
 // ------------------------------------------------------------------------------
 (function () {
   const E = globalThis.Evergrove;
@@ -62,124 +60,10 @@
     return null;
   }
 
-  // ---------- Transportes ----------
-  const transports = {
-    local() {
-      let ch = null,
-        handler = () => {};
-      return {
-        name: `local`,
-        open(onEvent) {
-          handler = onEvent;
-          try {
-            ch = new BroadcastChannel(`evergrove-chat`);
-            ch.onmessage = (e) => handler(e.data);
-          } catch {}
-          return Promise.resolve();
-        },
-        join() {},
-        send(ev, payload, cells) {
-          try {
-            ch?.postMessage({ ev, payload, cells });
-          } catch {}
-        },
-        close() {
-          ch?.close();
-          ch = null;
-        },
-      };
-    },
-    // Supabase Realtime (Broadcast) sobre WebSocket, sin librerías: protocolo Phoenix v1.
-    supabase(cfg) {
-      let ws = null,
-        ref = 0,
-        beat = 0,
-        handler = () => {},
-        joined = new Set(),
-        want = new Set(),
-        retry = 0,
-        closed = !1;
-      const host = new URL(cfg.url).host,
-        scheme = cfg.url.startsWith(`http://`) ? `ws` : `wss`;
-      const topic = (c) => `realtime:evergrove:${c}`;
-      const push = (t, event, payload) => ws?.readyState === 1 && ws.send(JSON.stringify({ topic: t, event, payload, ref: String(++ref) }));
-      function sync() {
-        for (const c of joined) if (!want.has(c)) (push(topic(c), `phx_leave`, {}), joined.delete(c));
-        for (const c of want)
-          if (!joined.has(c))
-            (push(topic(c), `phx_join`, { config: { broadcast: { ack: !1, self: !1 }, presence: { key: `` }, private: !1 } }),
-              joined.add(c));
-      }
-      function connect() {
-        if (closed) return;
-        ws = new WebSocket(`${scheme}://${host}/realtime/v1/websocket?apikey=${encodeURIComponent(cfg.anonKey)}&vsn=1.0.0`);
-        ws.onopen = () => {
-          retry = 0;
-          joined.clear();
-          sync();
-          clearInterval(beat);
-          beat = setInterval(() => push(`phoenix`, `heartbeat`, {}), 25e3);
-          handler({ ev: `status`, payload: { online: !0 } });
-        };
-        ws.onmessage = (m) => {
-          let d;
-          try {
-            d = JSON.parse(m.data);
-          } catch {
-            return;
-          }
-          if (d.event === `broadcast` && d.payload?.type === `broadcast`) handler({ ev: d.payload.event, payload: d.payload.payload });
-        };
-        ws.onclose = () => {
-          clearInterval(beat);
-          handler({ ev: `status`, payload: { online: !1 } });
-          closed || setTimeout(connect, Math.min(30e3, 1500 * 2 ** retry++));
-        };
-      }
-      return {
-        name: `supabase`,
-        open(onEvent) {
-          handler = onEvent;
-          closed = !1;
-          connect();
-          return Promise.resolve();
-        },
-        join(cells) {
-          want = new Set(cells);
-          ws?.readyState === 1 && sync();
-        },
-        send(ev, payload, cells) {
-          for (const c of cells) push(topic(c), `broadcast`, { type: `broadcast`, event: ev, payload });
-        },
-        close() {
-          closed = !0;
-          clearInterval(beat);
-          ws?.close();
-          ws = null;
-          joined.clear();
-        },
-      };
-    },
-  };
-
-  const cfg = { provider: `none`, radius: 40, maxLength: 140, ...(E.config.chat ?? {}) };
-  const make = transports[cfg.provider];
-  if (!make || (cfg.provider === `supabase` && !(cfg.url && cfg.anonKey))) return;
-
-  // ---------- Celdas de cercanía ----------
-  // El mundo se divide en celdas de 2 × radio. Cada paseante escucha las celdas que
-  // tocan el cuadrado de su radio (de 1 a 4) y escribe en la suya, así dos personas a
-  // menos de un radio siempre comparten al menos una celda.
-  const R = Math.max(10, Math.min(120, +cfg.radius || 40)),
-    C = R * 2;
-  const placeKey = (p) => (p.inside ? `${p.space}~${p.interior ?? ``}` : p.space);
-  function cellsFor(p) {
-    const k = placeKey(p).replace(/[^\w~-]/g, `_`),
-      s = new Set();
-    for (const dx of [-R, R]) for (const dz of [-R, R]) s.add(`${k}:${Math.floor((p.x + dx) / C)}:${Math.floor((p.z + dz) / C)}`);
-    return [...s];
-  }
-  const ownCell = (p) => `${placeKey(p).replace(/[^\w~-]/g, `_`)}:${Math.floor(p.x / C)}:${Math.floor(p.z / C)}`;
+  const cfg = { radius: 40, maxLength: 140, ...(E.config.chat ?? {}) };
+  if (!E.net?.available) return;
+  const R = E.net.radius,
+    placeKey = E.net.place;
 
   E.use({
     id: `chat-cercania`,
@@ -187,11 +71,7 @@
       const T3 = E.three();
       const ui = E.ui;
       if (!T3 || !ui) return;
-      const t = make(cfg);
       let on = E.storage.get(`chat:on`, !1),
-        online = !1,
-        cells = [],
-        lastPos = null,
         lastSend = -1e9,
         last = { x: 1e9, z: 1e9 },
         player = null;
@@ -395,16 +275,16 @@
         E.storage.set(`chat:on`, v);
         btn.classList.toggle(`lv-chat-on`, v);
         if (v) {
-          t.open(receive);
-          ((cells = []), (lastSend = -1e9));
+          E.net.acquire();
+          lastSend = -1e9;
           box.hidden = !1;
           line(`Chat activado. Escribe a quien tengas cerca.`, `note`);
           input.focus();
         } else {
-          t.send(`bye`, { id: me.id }, cells);
-          t.close();
+          E.net.send(`bye`, { id: me.id }, `near`);
+          E.net.release();
           for (const id of [...peers.keys()]) drop(id);
-          ((box.hidden = !0), (online = !1));
+          box.hidden = !0;
         }
       }
       form.onsubmit = (e) => {
@@ -414,14 +294,14 @@
         const wait = allowed();
         if (wait) return line(wait, `note`);
         input.value = ``;
-        t.send(`msg`, { id: me.id, name: me.name, text, x: Math.round(player.x), z: Math.round(player.z), place: placeKey(player) }, [ownCell(player)]);
+        E.net.send(`msg`, { id: me.id, name: me.name, text, x: Math.round(player.x), z: Math.round(player.z), place: placeKey(player) });
         line([nameTag({ id: me.id, name: me.name, hue: hue(me.id) }), document.createTextNode(text)]);
         E.bus.emit(`chat:sent`, { text });
       };
 
       // ---------- Recibir ----------
-      function receive({ ev, payload: d }) {
-        if (ev === `status`) return void (online = !!d.online);
+      for (const ev of [`msg`, `pos`, `bye`]) E.net.on(ev, (d) => on && receive(ev, d));
+      function receive(ev, d) {
         if (!d || typeof d !== `object` || d.id === me.id || muted.has(d.id) || typeof d.id !== `string` || d.id.length > 32) return;
         if (ev === `bye`) return drop(d.id);
         if (!player || d.place !== placeKey(player)) return;
@@ -473,27 +353,28 @@
         }
         if ((acc += dt) < 0.5) return;
         acc = 0;
-        const nc = cellsFor(pl);
-        if (nc.join() !== cells.join()) ((cells = nc), t.join(cells));
         const moved = Math.hypot(pl.x - last.x, pl.z - last.z);
         if ((moved > 0.8 && now - lastSend > 1200) || now - lastSend > 6000) {
           ((last = { x: pl.x, z: pl.z }), (lastSend = now));
-          t.send(`pos`, { id: me.id, name: me.name, x: Math.round(pl.x * 10) / 10, y: Math.round(pl.y * 10) / 10, z: Math.round(pl.z * 10) / 10, place: placeKey(pl) }, [ownCell(pl)]);
+          E.net.send(`pos`, { id: me.id, name: me.name, x: Math.round(pl.x * 10) / 10, y: Math.round(pl.y * 10) / 10, z: Math.round(pl.z * 10) / 10, place: placeKey(pl) });
         }
-        count.textContent = peers.size ? (peers.size === 1 ? `1 paseante cerca` : `${peers.size} paseantes cerca`) : online || t.name === `local` ? `Nadie cerca ahora mismo` : `Conectando…`;
+        count.textContent = peers.size ? (peers.size === 1 ? `1 paseante cerca` : `${peers.size} paseantes cerca`) : E.net.online ? `Nadie cerca ahora mismo` : `Conectando…`;
       });
       E.bus.on(`space`, () => {
         for (const id of [...peers.keys()]) drop(id);
-        cells = [];
       });
-      addEventListener(`pagehide`, () => on && t.send(`bye`, { id: me.id }, cells));
+      E.bus.on(`voice:talking`, ({ id, on: v }) => {
+        const p = peers.get(id);
+        p && p.node.children[1]?.scale.setScalar(v ? 1.9 : 1.1);
+      });
+      addEventListener(`pagehide`, () => on && E.net.send(`bye`, { id: me.id }, `near`));
       on && setOn(!0);
       (box.hidden = !0);
       E.settings.add(() => [
         ui.toggle(`Chat de cercanía`, on, (v) => (v ? (ui.close?.(), consent()) : setOn(!1))),
       ]);
       // Para pruebas y para otros plugins.
-      E.chat = { clean, cellsFor, receive, peers, setOn, get on() { return on; } };
+      E.chat = { clean, me, receive, peers, setOn, get on() { return on; } };
     },
   });
 })();

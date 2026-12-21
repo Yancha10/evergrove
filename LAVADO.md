@@ -74,6 +74,24 @@ usa **Supabase Realtime (Broadcast)**, que tiene plan gratuito y no necesita ser
 Para probar sin servicio: `EVERGROVE_CHAT=local node tools/build.mjs` (habla entre pestañas
 del mismo navegador).
 
+## Voz de cercanía (experimental)
+
+Archivo: `src/plugins/voz-cercania.js`. Se activa en «A tu ritmo → Voz de cercanía». Con la
+voz activada aparece el botón «Mantén para hablar» (o la tecla T): mientras se mantiene,
+quien esté a menos de 20 m te oye, más bajo cuanto más lejos. La voz va directa entre
+navegadores (WebRTC); el servicio de chat solo sirve para que se encuentren. No se graba.
+
+Sin un servidor TURN, algunas redes no logran conectarse; se puede añadir uno en la
+configuración: `"voice": { "iceServers": [{ "urls": "turn:…", "username": "…", "credential": "…" }] }`.
+Para apagar la voz: `"voice": { "enabled": false }`.
+
+## Red en directo
+
+`src/ext/net.js` abre una sola conexión para todos los plugins (`E.net.acquire()` /
+`release()`), reparte el mundo en celdas de cercanía y ofrece `E.net.send(evento, datos)` y
+`E.net.on(evento, fn)`. Cualquier función nueva en directo (saludos, regalar una flor a quien
+está al lado, paseos en grupo...) puede usarla igual que el chat.
+
 ### Siguiente paso de moderación (cuando haya gente)
 
 - Guardar denuncias en una tabla de Supabase con una función que limite por persona.
