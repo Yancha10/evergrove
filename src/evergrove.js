@@ -31018,26 +31018,60 @@ void main() {
     return (c.position.set(e + 0.9, i + 0.86, t - 0.6), r.add(s, c), r);
   }
   function fx() {
-    let e = new fh().setAttribute(`position`, new eh(new Float32Array(210), 3)),
-      t = new T_({ size: 0.11, color: 0xf6c3d2, transparent: !0, opacity: 0.9 }),
-      n = new r1(e, t),
-      r = f(77),
-      i = Array.from({ length: 70 }, () => [r() * 24 - 12, r() * 24 - 12, r() * 6, r() * 6]);
+    // Lavado: hojas, pétalos y vilanos que caen dando vueltas según la estación,
+    // con muchos colores. Una sola malla instanciada, así que cuesta muy poco.
+    let e = 150,
+      t = new d1(1, 9),
+      n = new S0({ side: 2 }),
+      r = new l_(t, n, e),
+      i = f(77),
+      a = Array.from({ length: e }, () => [i() * 26 - 13, i() * 26 - 13, i() * 7, i() * 7, i() * _, 0.6 + i() * 1.4, i()]),
+      o = {
+        leaf: [`#d9731f`, `#c44a24`, `#e8a93a`, `#a8562a`, `#f0c04a`, `#b8662e`, `#9a4a1e`],
+        petal: [`#f6c3d2`, `#ffffff`, `#f2a7b8`, `#ffd9e2`, `#fbe7ef`],
+        seed: [`#fffdf0`, `#f7f3e2`, `#fff8d6`],
+      },
+      s = ``,
+      c = new df(),
+      l = new _d(),
+      u = new xf(),
+      p = new U(),
+      m = new U();
+    ((r.frustumCulled = !1), (r.castShadow = !1), (r.receiveShadow = !1), (r.count = 0));
     return {
-      root: n,
-      tick(r, a, o, s, c) {
-        let l = s[0],
-          u = s[2];
-        if (((n.visible = l > 0.35 || u > 0.35), !n.visible)) return;
-        (t.color.setHex(u > l ? 0xd9731f : 0xf6c3d2), (t.size = u > l ? 0.16 : 0.1));
-        let d = e.getAttribute(`position`);
-        (i.forEach(([e, t, n, i], s) => {
-          let l = (r * 0.5 + i) % 6,
-            u = a + e + Math.sin(r * 0.9 + i) * 0.8 + l * c * 0.6,
-            f = o + t + Math.cos(r * 0.7 + i) * 0.6;
-          d.setXYZ(s, u, z(u, f) + n + 1 - l * 0.7, f);
-        }),
-          (d.needsUpdate = !0));
+      root: r,
+      tick(t, n, i, d, h) {
+        let g = d[0],
+          v = d[1],
+          y = d[2],
+          b = y > 0.35 ? `leaf` : g > 0.35 ? `petal` : v > 0.55 ? `seed` : ``;
+        if (((r.visible = !!b), !b)) return;
+        if (b !== s) {
+          s = b;
+          let t = o[b];
+          for (let n = 0; n < e; n++) r.setColorAt(n, Ex(t[n % t.length]).multiplyScalar(0.85 + a[n][6] * 0.3));
+          r.instanceColor && (r.instanceColor.needsUpdate = !0);
+        }
+        let x = b === `leaf` ? y : b === `petal` ? g : v * 0.6,
+          S = Math.floor(e * Math.min(1, x)),
+          C = b === `leaf` ? [0.11, 0.065] : b === `petal` ? [0.07, 0.05] : [0.035, 0.035],
+          w = b === `seed` ? 0.35 : b === `leaf` ? 0.8 : 0.6;
+        r.count = S;
+        for (let e = 0; e < S; e++) {
+          let [q0, q1, q2, q3, q4, q5, q6] = a[e],
+            k = (t * w * 0.18 * q5 + q3) % 7,
+            X0 = n + q0 + Math.sin(t * 0.9 * q5 + q3) * 0.9 + k * h * 0.7,
+            Z0 = i + q1 + Math.cos(t * 0.7 * q5 + q3) * 0.7 + k * h * 0.3;
+          (p.set(X0, z(X0, Z0) + q2 * 0.55 + 4.2 - k * 0.62, Z0),
+            b === `seed`
+              ? u.set(0, 0, 0)
+              : u.set(t * q5 * 1.3 + q4, t * 0.8 * q5 + q3, Math.sin(t * q5 + q4) * 1.2),
+            l.setFromEuler(u),
+            m.set(C[0] * (0.8 + q6 * 0.5), C[1] * (0.8 + q6 * 0.5), 1),
+            c.compose(p, l, m),
+            r.setMatrixAt(e, c));
+        }
+        r.instanceMatrix.needsUpdate = !0;
       },
     };
   }
