@@ -45815,18 +45815,18 @@ void main(){
       }
       if (lvSol(t)) {
         let e = m(r.x * 17 + r.y * 5, r.z * 17 - r.y * 13),
-          n = Math.sin(r.y * 9 + 0.7 * Math.sin(r.x * 3 + r.z * 2)),
+          n = Math.sin(r.z * 11 + 0.8 * Math.sin(r.x * 4 + r.y * 2)),
           a = {
             mercury: J(`#6f6a66`, `#bdb7ae`, 0.6 + l * 0.5 + e * 0.3),
             venus: J(`#b5823f`, `#f3d49a`, 0.55 + l * 0.45 + n * 0.12),
             mars: J(`#7a3322`, `#d2743f`, 0.55 + l * 0.5 + e * 0.22),
-            jupiter: J(`#9c6a46`, `#f2dfc4`, 0.5 + n * 0.42 + l * 0.18),
-            saturn: J(`#c3a263`, `#f4e6bf`, 0.5 + n * 0.3 + l * 0.2),
+            jupiter: J(`#8e4f2e`, `#f0d6ae`, 0.5 + n * 0.48 + l * 0.15),
+            saturn: J(`#b08a4e`, `#f2e0b0`, 0.5 + n * 0.4 + l * 0.15),
             uranus: J(`#73bfc4`, `#d2f4f2`, 0.55 + l * 0.4 + n * 0.08),
             neptune: J(`#28549e`, `#7fa6ea`, 0.55 + l * 0.45 + n * 0.15),
           }[t];
         if (t === `jupiter`) {
-          let e = Math.hypot(r.x - 0.55, r.y + 0.32, r.z - 0.6);
+          let e = Math.hypot(r.x - 0.35, r.y - 0.82, r.z - 0.42);
           e < 0.24 && a.lerp(Ex(`#b8442e`), 0.75 * (1 - e / 0.24));
         }
         (d.copy(a), u < 0.03 && d.lerp(Ex(t === `mars` ? `#e8b48a` : `#f2ece0`), 0.4));
