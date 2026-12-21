@@ -217,8 +217,7 @@
       const btn = ui.button(`Charlar`, () => toggle(), `chat`, `tool`);
       btn.title = `Charlar con quien esté cerca`;
       ui.railLeft.append(btn);
-      // No mover al personaje mientras se escribe.
-      for (const ev of [`keydown`, `keyup`, `keypress`]) input.addEventListener(ev, (e) => e.stopPropagation());
+      // El juego ya ignora las teclas que se pulsan dentro de un campo de texto.
 
       function line(html, cls = ``) {
         const d = ui.el(`div`, ``, `lv-chat-line ` + cls);
@@ -264,7 +263,6 @@
       function settings() {
         const name = ui.el(`input`);
         ((name.value = me.name), (name.maxLength = 20));
-        for (const ev of [`keydown`, `keyup`, `keypress`]) name.addEventListener(ev, (e) => e.stopPropagation());
         card(
           [ui.el(`p`, `Tu nombre de paseante (no pongas tu nombre real si no quieres):`), name],
           [
