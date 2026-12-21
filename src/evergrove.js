@@ -31351,6 +31351,7 @@ float lvFruitShow(float z){
       f = { value: 1 },
       lvYear = { value: 0.5 },
       lvPush = { value: new U(0, -1e4, 0) },
+      lvCloud = { value: 0 },
       p = new S0({ vertexColors: !0, side: 2 });
     p.onBeforeCompile = (p) => {
       (Object.assign(p.uniforms, {
@@ -31359,6 +31360,7 @@ float lvFruitShow(float z){
         uLeaf: i,
         uGrass: a,
         uLvPush: lvPush,
+        uLvCloud: lvCloud,
         uFrost: o,
         uLamplight: c,
         uBloom: s,
@@ -31444,7 +31446,9 @@ float lvFruitShow(float z){
      }`,
             )),
         (p.fragmentShader =
-          `varying vec3 worldBrush,worldNrm;varying float meadow,canopy;uniform sampler2D uPaint,uLeaves;uniform float uLamplight,uGrade;uniform vec3 uRim;uniform vec4 uSeason;
+          `varying vec3 worldBrush,worldNrm;varying float meadow,canopy;uniform sampler2D uPaint,uLeaves;uniform float uLamplight,uGrade,uLvCloud,uClock;uniform vec3 uRim;uniform vec4 uSeason;
+float lvCH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float lvCN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lvCH(i),lvCH(i+vec2(1.,0.)),f.x),mix(lvCH(i+vec2(0.,1.)),lvCH(i+vec2(1.)),f.x),f.y);}
 ` +
           p.fragmentShader
             .replace(
@@ -31456,6 +31460,13 @@ float lvFruitShow(float z){
           float edge=pow(1.-clamp(dot(viewN,normalize(vViewPosition)),0.,1.),2.6);
           float crownRim=canopy>.5?1.:.42;
           outgoingLight+=uRim*edge*crownRim*diffuseColor.rgb*1.7;
+          // Lavado: sombras de nubes que pasan despacio sobre el suelo y las copas.
+          if(uLvCloud>.001){
+            vec2 cq=worldBrush.xz*.011+vec2(.908,.42)*uClock*.018;
+            float cn=lvCN(cq)*.65+lvCN(cq*2.7+3.1)*.35;
+            float up=smoothstep(-.2,.6,normalize(worldNrm).y);
+            outgoingLight*=1.-uLvCloud*up*smoothstep(.48,.68,cn);
+          }
           // Painted grade: cool shadows, warm light, a touch more colour.
           float lum=dot(outgoingLight,vec3(.2126,.7152,.0722));
           vec3 graded=mix(vec3(lum),outgoingLight,1.1);
@@ -31544,6 +31555,7 @@ float lvFruitShow(float z){
       fruit: d,
       year: lvYear,
       push: lvPush,
+      cloudShade: lvCloud,
       grade: f,
       paint: e,
       shadow: g,
@@ -46622,7 +46634,7 @@ void main(){
         fo(),
         po());
       let l = _D(ca, la(), o);
-      if (((ca = l), u.push && (f.space === `earth` && !f.inside && !p.active() ? u.push.value.copy(f.pos) : u.push.value.set(0, -1e4, 0)), globalThis.Evergrove?._frame({ dt: o, t: ta, env: l }), be.update(l, ta, f.pos), et?.update(l, o, f.pos, n.motion), Se)) {
+      if (((ca = l), u.push && (f.space === `earth` && !f.inside && !p.active() ? u.push.value.copy(f.pos) : u.push.value.set(0, -1e4, 0)), u.cloudShade && (u.cloudShade.value = f.space === `earth` && !f.inside && lvQ > 0 ? (l.weather === 1 ? 0.3 : 0) * (l.light ?? 0) : 0), globalThis.Evergrove?._frame({ dt: o, t: ta, env: l }), be.update(l, ta, f.pos), et?.update(l, o, f.pos, n.motion), Se)) {
         let e = p.active() ? 0 : w(f.pos.x, f.pos.z);
         (et && (et.points.visible = e < 0.07),
           e > 0 && ((be.fill.intensity *= 1 - 0.37 * e), (be.sun.intensity *= 1 - 0.54 * e)),
