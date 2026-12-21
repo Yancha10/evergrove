@@ -40157,9 +40157,13 @@ void main(){
         i = yr(n, r);
       if (
         (r > 144 ? bn(n, r, 0.36) || vn(n, r, !0) < 1.04 : i < -0.57 || vr(n, r) || _r(n, r) < 1.035) ||
-        (r > 160 && r < 290 && C(n, r, 0.4))
+        (r > 160 && r < 290 && C(n, r, 0.4)) ||
+        (n > LVRS_X && lvRSWet(n, r))
       )
         continue;
+      // Lavado: en los socalcos la hierba se vuelve cepas, en hileras siguiendo las curvas de nivel
+      let lvv = n > LVRS_X ? lvRSVine(n, r) : 0;
+      if (lvv > 0.25 && ((((i / 2.3) % 1) + 1) % 1 < 0.15 || (((i / 0.72) % 1) + 1) % 1 >= 0.5)) continue;
       let a = Cr(n, r),
         s = d(0.86, 1.65, a + m(n * 1.3, r * 1.3) * 0.23);
       if (s <= 0.08 || b(n, r, 2.65, 5.55) < 1.18 || b(n, r, 5.7, -3.42) < 1.42) continue;
@@ -40168,8 +40172,10 @@ void main(){
       if ((l > 0.62 && _r(n, r) > 1.47 && c() < 0.94) || (f > 0.5 && c() < 0.76)) continue;
       let T = m(n * 0.38, r * 0.38),
         E = (0.48 + c() * 0.58 + 0.26 * T) * s * (1 - 0.44 * f);
+      lvv > 0.25 && (E *= 1.7);
       (v.set(n, i, r), g.setFromAxisAngle(t5, c() * _));
       let D = ok(n, r).multiplyScalar((0.97 + c() * 0.26) * o(n, r));
+      lvv > 0.25 && D.lerp(Ex(`#4a6a26`), 0.75);
       if (
         (l > 0.4 && D.lerp(Ex(`#d7a348`), l * 0.55),
         f > 0.42 && D.lerp(Ex(`#82949b`), f),
