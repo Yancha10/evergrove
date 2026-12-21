@@ -48453,8 +48453,28 @@ void main(){
         typeof a == `number` && a >= t && a <= r && (e === `sensitivity` || Number.isInteger(a)) && (n[e] = a);
       }
       return ((i.quality === `low` || i.quality === `medium` || i.quality === `high`) && (n.quality = i.quality), n);
-    })(null, matchMedia(`(prefers-reduced-motion:reduce)`).matches);
+    })(lvLoadPrefs(), matchMedia(`(prefers-reduced-motion:reduce)`).matches);
   Object.assign(TF, { hour: 15, season: 0, weather: 5 });
+  // Lavado: se recuerdan entre visitas la calidad, el volumen de música y ambiente, la
+  // sensibilidad, invertir la cámara y reducir movimiento (no la hora, la estación ni el tiempo).
+  function lvLoadPrefs() {
+    try {
+      let e = JSON.parse(localStorage.getItem(`evergrove:ajustes`) ?? `null`);
+      return e && typeof e == `object` ? (delete e.hour, delete e.season, delete e.weather, delete e.south, JSON.stringify(e)) : null;
+    } catch {
+      return null;
+    }
+  }
+  {
+    let e = ``;
+    let t = () => {
+      try {
+        let t = JSON.stringify({ quality: TF.quality, music: TF.music, ambient: TF.ambient, sensitivity: TF.sensitivity, invert: TF.invert, motion: TF.motion });
+        t !== e && (e && localStorage.setItem(`evergrove:ajustes`, t), (e = t));
+      } catch {}
+    };
+    (t(), setInterval(t, 4e3), addEventListener(`pagehide`, t));
+  }
   var EF = a(`canvas`, ``, `world`),
     eI = a(`div`, ``, `hud`),
     tI = a(`header`),
