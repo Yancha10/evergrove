@@ -43322,6 +43322,19 @@ void main(){
       bell: function () {
         t && !e.mute && (D(n, 2093, 1.4, 0.07), D(n, 2093, 1.2, 0.06, 0.16), D(n, 3136, 0.8, 0.02, 0.16));
       },
+      // Lavado: campanada grave de la iglesia (parciales de campana: zumbido, fundamental, tercera, quinta, octava).
+      toll: function (i = 1, a = 0) {
+        if (!t || e.mute || !(i > 0.01)) return;
+        for (let [e, r, o] of [
+          [0.5, 5.2, 0.05],
+          [1, 4.2, 0.06],
+          [1.19, 3.1, 0.03],
+          [1.5, 2.5, 0.018],
+          [2, 2.2, 0.024],
+          [2.51, 1.4, 0.008],
+        ])
+          D(n, 311 * e, r, o * Math.min(1, i), a);
+      },
       quiet: function () {
         t?.state === `running` && (O(n, 0), O(r, 0));
       },
@@ -46859,6 +46872,8 @@ void main(){
           // Lavado: calidad gráfica (0 baja, 1 media, 2 alta), campanita suave y soltar pájaros/luciérnagas desde plugins.
           quality: () => lvQ,
           chime: () => k.chime(),
+          toll: (e, t) => k.toll?.(e, t),
+          church: () => ({ x: L[0], z: L[1] }),
           release: (e) => (f.space === `earth` && !f.inside ? (Se?.release(!!e, ta), !0) : !1),
         },
         go: oo,

@@ -44,7 +44,8 @@ Crea un archivo en `src/plugins/`, por ejemplo `src/plugins/mi-funcion.js`:
 Eventos del bus: `ready`, `frame`, `scene`, `space`, `release` (alguien suelta los pájaros de papel
 o las luciérnagas), `chat:message`, `chat:sent`, `voice:talking`.
 Del juego (`E.api.lv`): `scene()`, `camera`, `player()`, `three`, `ground(x, z)`, `floor()`,
-`quality()` (0 baja, 1 media, 2 alta), `chime()` (campanita), `release(pájaro)`.
+`quality()` (0 baja, 1 media, 2 alta), `chime()` (campanita), `toll(volumen, retraso)` (campanada),
+`church()` (dónde está la iglesia), `release(pájaro)`.
 Si un oyente falla 20 veces seguidas, el bus lo desconecta solo para no frenar el juego.
 Utilidades: `E.storage.get/set` (guarda en el navegador), `E.player()`, `E.config`.
 Un plugin se puede apagar sin borrarlo con `"plugins": { "mi-funcion": false }` en la configuración.
@@ -58,6 +59,7 @@ Un plugin se puede apagar sin borrarlo con `"plugins": { "mi-funcion": false }` 
 | `neblina` | Bancos de niebla baja al amanecer y en días de niebla. |
 | `bandadas` | Bandadas lejanas al amanecer y al atardecer; en uve en primavera y otoño. |
 | `huellas` | Huellas en la nieve que se borran solas. |
+| `campanas` | La iglesia da las horas (8 a 21) con campanadas graves que se oyen según la distancia. |
 | `pistas` | Avisos breves la primera vez que entras en una casa con escalera o en la iglesia. |
 | `panel-dev` | Panel técnico con `?dev` al final de la dirección (F3 lo oculta). |
 
