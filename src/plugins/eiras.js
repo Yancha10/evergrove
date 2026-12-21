@@ -19,7 +19,38 @@
       E.world.add(group);
       const mats = new Map();
       const mat = (c) => mats.get(c) ?? (mats.set(c, new T.MeshLambertMaterial({ color: new T.Color(c) })), mats.get(c));
-      const unit = new T.BoxGeometry(1, 1, 1);
+      // cubo unidad con normales por cara (el juego no expone BoxGeometry)
+      const unit = (() => {
+        const P = [],
+          N = [],
+          I = [];
+        const F = [
+          [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+          [[-1, 0, 0], [0, 1, 0], [0, 0, -1]],
+          [[0, 1, 0], [0, 0, 1], [1, 0, 0]],
+          [[0, -1, 0], [0, 0, -1], [1, 0, 0]],
+          [[0, 0, 1], [1, 0, 0], [0, 1, 0]],
+          [[0, 0, -1], [-1, 0, 0], [0, 1, 0]],
+        ];
+        for (const [n, u, v] of F) {
+          const k = P.length / 3;
+          for (const [a, b] of [
+            [-1, -1],
+            [1, -1],
+            [1, 1],
+            [-1, 1],
+          ]) {
+            P.push(...[0, 1, 2].map((i) => n[i] * 0.5 + u[i] * a * 0.5 + v[i] * b * 0.5));
+            N.push(...n);
+          }
+          I.push(k, k + 1, k + 2, k, k + 2, k + 3, k, k + 2, k + 1, k, k + 3, k + 2);
+        }
+        const g = new T.BufferGeometry();
+        g.setAttribute(`position`, new T.BufferAttribute(new Float32Array(P), 3));
+        g.setAttribute(`normal`, new T.BufferAttribute(new Float32Array(N), 3));
+        g.setIndex(I);
+        return g;
+      })();
       // caja en el marco de la iglesia: a lo largo (l), a lo ancho (w), altura desde y0
       function box(cx, cz, yaw, l, w, h, y0, color, rx = 0) {
         const m = new T.Mesh(unit, mat(color));
