@@ -35459,10 +35459,11 @@ vec2 alongWind() {
     (s.box([0, 1.15, 4.7], [1.9, 2.3, 0.14], _S),
       s.box([0, 1.15, 4.66], [1.6, 2.1, 0.1], o ? `#6b4a33` : u),
       c.oval([0.6, 1.1, 4.6], [0.05, 0.05, 0.05], gS, void 0, 6));
-    let y = [];
+    let y = [],
+      lvW = [];
     for (let e of [-1, 1])
       for (let t of ((n) => (lv2 && e < 0 ? [0.2] : n))(i() > 0.5 ? [-1.6, 1.8] : [0.2])) {
-        uw(d, e, t);
+        (uw(d, e, t), lvW.push({ p: [e * 5.45, 2.6, t], d: [-e, 0], w: 1.4, h: 1.8 }));
         let n = new K(new u0(1.4, 1.8), new hg({ color: 0xbfe0f0 }));
         ((n.name = `Ventana`),
           n.position.set(e * 5.66, 2.6, t),
@@ -35531,6 +35532,7 @@ vec2 alongWind() {
       root: r,
       flame: C,
       views: y,
+      beams: lvBeams(r, lvW),
       floor: lv2 ? lvFloorSpec(lvHouseFloor(m ? -1 : 1)) : void 0,
       alto: lv2 ? { stone: !0, wall: l, accent: u, seed: t.id, sx: m ? -1 : 1 } : void 0,
     };
@@ -35912,7 +35914,18 @@ vec2 alongWind() {
       d.position.set(-3.2, 1.6, -9),
       n.add(d),
       n.add(i.build(e.lit), a.build(e.glow, !1)),
-      { root: n, flame: d, views: o, floor: lvFloorSpec({ stair: LV_CHURCH_STAIR, deck: { x0: -4.35, x1: 4.35, z0: 5.45, z1: 8.9, H: 3.75 } }) }
+      {
+        root: n,
+        flame: d,
+        views: o,
+        beams: lvBeams(
+          n,
+          [-6.45, -2.15, 2.15].flatMap((e) => [
+            { p: [4.7, 3.3, e], d: [-1, 0], w: 0.9, h: 2 },
+            { p: [-4.7, 3.3, e], d: [1, 0], w: 0.9, h: 2 },
+          ]),
+        ),
+        floor: lvFloorSpec({ stair: LV_CHURCH_STAIR, deck: { x0: -4.35, x1: 4.35, z0: 5.45, z1: 8.9, H: 3.75 } }) }
     );
   }
   (cx(), x(), eS(), m5(), vS());
@@ -40205,6 +40218,58 @@ void main(){
   // rellano o coro) que el viajero recorre andando, y un piso de arriba (desván)
   // en las casas de dos plantas y en las casas principales.
   // ---------------------------------------------------------------------------
+  // Lavado: haces de luz que entran por las ventanas y manchas de sol en el suelo.
+  // Su brillo sigue a la luz del día (se ajusta en el bucle de dibujo).
+  var lvBeamGeo = null;
+  function lvBeams(e, t) {
+    lvBeamGeo ??= new u0(1, 1);
+    let n = [],
+      r = (e, t) =>
+        new v0({
+          transparent: !0,
+          depthWrite: !1,
+          blending: 2,
+          side: 2,
+          fog: !1,
+          uniforms: { uOpacity: { value: 0 }, uColor: { value: new G(t) } },
+          vertexShader: `varying vec2 st;void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+          fragmentShader: e
+            ? `varying vec2 st;uniform float uOpacity;uniform vec3 uColor;void main(){vec2 d=abs(st-.5)*2.;float a=(1.-smoothstep(.55,1.,d.x))*(1.-smoothstep(.5,1.,d.y));gl_FragColor=vec4(uColor*a*uOpacity,1.);}`
+            : `varying vec2 st;uniform float uOpacity;uniform vec3 uColor;void main(){float a=sin(st.x*3.1416)*smoothstep(0.,.35,st.y)*smoothstep(1.,.7,st.y);gl_FragColor=vec4(uColor*a*uOpacity,1.);}`,
+        }),
+      i = r(!0, `#ffe2a8`),
+      a = r(!1, `#fff0c8`);
+    ((i.userData.owned = a.userData.owned = !0), (i.userData.lvBase = 0.32), (a.userData.lvBase = 0.1));
+    for (let { p: n, d: r, w: o, h: s } of t) {
+      let [t, c, l] = n,
+        [u, d] = r,
+        f = c * 0.95,
+        p = t + u * f,
+        m = l + d * f,
+        h = new K(lvBeamGeo, i);
+      (h.scale.set(o * 1.05, s * 0.85, 1),
+        h.position.set(p, 0.035, m),
+        (h.rotation.x = -Math.PI / 2),
+        (h.rotation.z = Math.atan2(u, d)),
+        (h.renderOrder = 2),
+        e.add(h));
+      let g = Math.hypot(f, c),
+        _ = new U(t, c, l),
+        v = new U(p, 0.05, m),
+        y = _.clone().add(v).multiplyScalar(0.5),
+        b = v.clone().sub(_).normalize();
+      for (let t of [0, Math.PI / 2]) {
+        let n = new K(lvBeamGeo, a);
+        (n.scale.set(o * 0.95, g, 1),
+          n.position.copy(y),
+          n.quaternion.setFromUnitVectors(new U(0, 1, 0), b.clone().negate()),
+          n.rotateY(t + Math.atan2(u, d)),
+          (n.renderOrder = 2),
+          e.add(n));
+      }
+    }
+    return [i, a];
+  }
   var LV_ALTO_HALL = { x: 5.3, z0: -4.3, z1: 4.3, top: 5.5 },
     lvAltoInfo = null;
   function lvFloorSpec(e) {
@@ -40529,7 +40594,14 @@ void main(){
       },
       u,
     );
-    return { root: r, flame: x, views: v, floor: lvFloorSpec(C) };
+    let lvB = lvBeams(r, [
+      { p: [5.6, 3.75, 0], d: [-1, 0], w: 1.1, h: 1.1 },
+      { p: [-2.4, 4.0, 2.0], d: [0, -0.5], w: 1.0, h: 1.1 },
+      { p: [2.4, 4.0, 2.0], d: [0, -0.5], w: 1.0, h: 1.1 },
+      { p: [-2.4, 4.0, -2.0], d: [0, 0.5], w: 1.0, h: 1.1 },
+      { p: [2.4, 4.0, -2.0], d: [0, 0.5], w: 1.0, h: 1.1 },
+    ]);
+    return { root: r, flame: x, views: v, beams: lvB, floor: lvFloorSpec(C) };
   }
   var LV_CHURCH_STAIR = { x0: 3.45, x1: 4.35, zb: 2.15, zt: 5.45, H: 3.75 };
   function lvChurchStair(e, t, n) {
@@ -40686,6 +40758,12 @@ void main(){
         root: r,
         flame: l,
         views: r.children.filter((e) => e.name === `Ventana`),
+        beams: lvBeams(r, [
+          { p: [5.3, 2.56, 0], d: [-1, 0], w: 1.7, h: 2.2 },
+          { p: [-5.3, 2.56, 0], d: [1, 0], w: 1.7, h: 2.2 },
+          { p: [3.48, 2.43, -4.4], d: [0, 1], w: 1.4, h: 2 },
+          { p: [-3.48, 2.43, -4.4], d: [0, 1], w: 1.4, h: 2 },
+        ]),
         floor: lvFloorSpec(lvHouseFloor(1)),
         alto: { stone: !1, wall: c, accent: s ? `#2f5d58` : t === `ice` ? `#3e5f86` : `#8a3f37`, seed: t.length * 13 + t.charCodeAt(0), sx: 1 },
       }
@@ -45764,6 +45842,7 @@ void main(){
         R.flame.intensity = 17 + 1.26 * Math.sin(ta * 3);
         for (let e of R.views)
           e.material.color.setRGB(0.12 + l.light * 0.93, 0.2 + l.light * 0.84, 0.41 + l.light * 0.59);
+        for (let e of R.beams ?? []) e.uniforms.uOpacity.value = e.userData.lvBase * l.light * (1 - 0.6 * (l.cloud || 0));
       }
       (Se?.refresh(f.pos.x, f.pos.z, oa), oD(C, f.facing, f.up));
       let h = b.align(E(), f.pos, C, ut === `sit`, o, n.motion);
