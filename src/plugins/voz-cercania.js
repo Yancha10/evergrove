@@ -162,12 +162,14 @@
         if (!on || (acc += dt) < 0.25) return;
         acc = 0;
         const now = performance.now();
-        if (now - lastHello > 2000) {
+        if (now - lastHello > (E.net.provider === `supabase` ? 3500 : 2000)) {
           lastHello = now;
           E.net.send(`vhello`, { id: me.id, x: Math.round(pl.x * 10) / 10, z: Math.round(pl.z * 10) / 10, place: E.net.place(pl) });
         }
         for (const [id, p] of peers) {
-          const dist = Math.hypot(p.x - pl.x, p.z - pl.z);
+          // Si el chat tiene su posición más reciente (suavizada), se usa esa.
+          const cp = E.chat?.peers?.get(id)?.node?.position,
+            dist = cp ? Math.hypot(cp.x - pl.x, cp.z - pl.z) : Math.hypot(p.x - pl.x, p.z - pl.z);
           if (now - p.seen > 10e3 || dist > VR * 1.5) {
             close(id);
             continue;
