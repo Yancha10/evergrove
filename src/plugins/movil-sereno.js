@@ -28,6 +28,7 @@ body.lv-movil .lv-solo-teclado{display:none!important}
 body.lv-movil .lv-extra.lv-oculto,body.lv-movil .lv-gente.lv-oculto:not(.lv-chat-on){display:none!important}
 body:not(.lv-movil) .lv-solo-movil{display:none!important}
 .lv-solo-movil{position:relative}
+.lv-mas svg{transition:transform .25s ease}.lv-mas[aria-expanded=true] svg{transform:rotate(45deg)}
 .lv-solo-movil .lv-punto{position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:#b8423a;box-shadow:0 0 0 2px #faf7ea}
 body.lv-movil header nav,body.lv-movil .rail,body.lv-movil footer,body.lv-movil .stick,body.lv-movil header .brand{transition:opacity .6s ease}
 body.lv-movil.lv-calma header nav,body.lv-movil.lv-calma .rail,body.lv-movil.lv-calma footer,body.lv-movil.lv-calma header .brand{opacity:.22}
@@ -50,7 +51,7 @@ body.lv-movil.lv-calma .stick{opacity:.45}
         genteTimer = 0;
       if (gente.length > 1) {
         for (const b of gente) b.classList.add(`lv-gente`, `lv-oculto`);
-        genteBtn = ui.button(`Gente`, () => fold(gente, genteBtn, `genteTimer`), `group`, `tool lv-solo-movil`);
+        genteBtn = ui.button(`Gente`, () => fold(gente, genteBtn, `genteTimer`), `walk`, `tool lv-solo-movil`);
         genteBtn.title = `Charlar y amigos`;
         genteBtn.setAttribute(`aria-expanded`, `false`);
         genteDot = ui.el(`span`, ``, `lv-punto`);
@@ -70,7 +71,7 @@ body.lv-movil.lv-calma .stick{opacity:.45}
       teclas?.classList.add(`lv-solo-teclado`);
       let masBtn = null;
       if (panel && extra.length) {
-        masBtn = ui.button(`Más`, () => fold(items(), masBtn, `masTimer`), `plus`, `tool lv-solo-movil`);
+        masBtn = ui.button(`Más`, () => fold(items(), masBtn, `masTimer`), `plus`, `tool lv-solo-movil lv-mas`);
         masBtn.title = `Más acciones`;
         masBtn.setAttribute(`aria-expanded`, `false`);
         let fotoMovil = null;
