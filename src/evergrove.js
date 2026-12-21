@@ -46879,6 +46879,7 @@ void main(){
           chime: () => k.chime(),
           toll: (e, t) => k.toll?.(e, t),
           duck: (e) => k.duck?.(e),
+          gesture: (e) => (e === `wave` || e === `sit` || e === `flower` ? (Ca(e), !0) : !1),
           church: () => ({ x: L[0], z: L[1] }),
           release: (e) => (f.space === `earth` && !f.inside ? (Se?.release(!!e, ta), !0) : !1),
         },

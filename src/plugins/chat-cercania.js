@@ -475,6 +475,7 @@ body.cine .lv-chat{display:none!important}
           const wait = allowed();
           if (wait) return void line(wait, `note`);
           E.net.send(`wave`, { id: me.id, name: me.name, to: p.id, x: Math.round(player.x), z: Math.round(player.z), place: placeKey(player) });
+          E.api?.lv?.gesture?.(`wave`);
           line(`Has saludado a ${p.name}.`, `note`);
         },
       });
