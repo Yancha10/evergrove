@@ -31086,6 +31086,12 @@ void main() {
       lvS = new U();
     for (let e = 0; e < lvN; e++) for (let t of [0, 1]) lvM.setColorAt(e * 2 + t, Ex(lvC[e % lvC.length]));
     ((lvM.frustumCulled = !1), (lvM.castShadow = !1), (lvM.count = 0), lvG.add(r, lvM));
+    // Luciérnagas en las noches templadas: brillan a ratos entre la hierba.
+    let lvFN = 70,
+      lvFM = new l_(new f0(1, 6, 4), new hg({ color: 0xd9ff7a, transparent: !0, opacity: 0.95, depthWrite: !1, blending: 2 }), lvFN),
+      lvFP = Array.from({ length: lvFN }, () => [i() * 30 - 15, i() * 30 - 15, 0.25 + i() * 1.6, i() * _, 0.4 + i() * 0.8]),
+      lvFS = new U();
+    ((lvFM.frustumCulled = !1), (lvFM.castShadow = !1), (lvFM.count = 0), lvG.add(lvFM));
     return {
       root: lvG,
       tick(t, n, i, d, h, lvE) {
@@ -31111,6 +31117,21 @@ void main() {
                 lvM.setMatrixAt(e * 2 + (t > 0 ? 0 : 1), c));
           }
           lvM.instanceMatrix.needsUpdate = !0;
+          let lvOn = lvE ? lvE.light < 0.3 && d[1] + d[0] * 0.5 > 0.4 && ![2, 4].includes(lvE.weather) : !1;
+          lvFM.count = lvOn ? lvFN : 0;
+          if (lvOn) {
+            for (let e = 0; e < lvFN; e++) {
+              let [r, a, o, s, u] = lvFP[e],
+                d = n + ((((r + Math.sin(t * 0.13 * u + s) * 2.5 - n) % 30) + 45) % 30) - 15,
+                f = i + ((((a + Math.cos(t * 0.11 * u + s) * 2.5 - i) % 30) + 45) % 30) - 15,
+                h = Math.max(0, Math.sin(t * (0.9 + u) + s * 3)) ** 3;
+              (p.set(d, z(d, f) + o + Math.sin(t * 0.7 + s) * 0.2, f),
+                lvFS.setScalar(0.012 + 0.05 * h),
+                c.compose(p, l.identity(), lvFS),
+                lvFM.setMatrixAt(e, c));
+            }
+            lvFM.instanceMatrix.needsUpdate = !0;
+          }
         }
         let g = d[0],
           v = d[1],
@@ -39634,6 +39655,7 @@ void main(){
   function lvPondLife(e, t, n, r, i, a, o) {
     let s = r * 1.18,
       c = i * 1.18,
+      c_ = c,
       l = f(Math.round(e * 7 + t * 13) + 905),
       u = new Y(),
       d = new Y(),
@@ -39714,12 +39736,50 @@ void main(){
       x = d.pos.length ? d.build(a.lit, !1, !0) : null,
       S = p.pos.length ? p.build(a.lit, !0, !0) : null;
     for (let e of [b, x, S]) e && y.add(e);
+    // Libélulas de día en verano: revolotean, se paran en el aire y salen disparadas.
+    let lvDf = [],
+      lvDfC = [`#3fa7c9`, `#c94a3f`, `#4fbf7a`, `#3f6fd9`];
+    for (let r = 0; r < 4; r++) {
+      let i = new W(),
+        a = new S0({ color: lvDfC[r % 4] }),
+        o = new hg({ color: 0xe8f4ff, transparent: !0, opacity: 0.45, side: 2, depthWrite: !1 }),
+        u = new K(new f1(0.012, 0.008, 0.32, 5).rotateX(Math.PI / 2), a),
+        d = new K(new f0(0.028, 6, 5), a);
+      ((d.position.z = 0.17), i.add(u, d));
+      let f = [];
+      for (let e of [-1, 1])
+        for (let t of [0.06, 0.12]) {
+          let n = new K(new u0(0.2, 0.045).translate(0.1, 0, 0), o);
+          ((n.position.set(0, 0.012, t), (n.scale.x = e), (n.rotation.order = `ZXY`), (n.rotation.x = -Math.PI / 2)), i.add(n), f.push(n));
+        }
+      ((i.visible = !1), y.add(i));
+      lvDf.push({ g: i, wings: f, k: l() * 100, home: [e + (l() - 0.5) * s * 0.9, n + 0.6 + l() * 0.5, t + (l() - 0.5) * c * 0.9] });
+    }
+    let lvP = new U();
     return (
       (y.name = `Orilla del estanque`),
       {
         root: y,
-        tick(e) {
+        tick(e, t) {
           (b && (b.visible = e[3] < 0.7), x && (x.visible = e[0] + e[1] > 0.45 && e[3] < 0.4));
+          let n = t ? e[1] + e[0] * 0.4 > 0.45 && t.light > 0.45 && ![2, 3, 4].includes(t.weather) : !1,
+            r = a.time.value;
+          for (let e of lvDf) {
+            if (((e.g.visible = n), !n)) continue;
+            let t = r * 0.35 + e.k,
+              i = Math.floor(t),
+              a = t - i,
+              o = f(i * 31 + Math.round(e.k * 10)),
+              c = [e.home[0] + (o() - 0.5) * s * 0.7, e.home[1] + o() * 0.5, e.home[2] + (o() - 0.5) * c_ * 0.7],
+              l = f((i - 1) * 31 + Math.round(e.k * 10)),
+              u = [e.home[0] + (l() - 0.5) * s * 0.7, e.home[1] + l() * 0.5, e.home[2] + (l() - 0.5) * c_ * 0.7],
+              d = Math.min(1, a / 0.18),
+              p = d * d * (3 - 2 * d);
+            (lvP.set(u[0] + (c[0] - u[0]) * p, u[1] + (c[1] - u[1]) * p + Math.sin(r * 3 + e.k) * 0.03, u[2] + (c[2] - u[2]) * p),
+              e.g.position.copy(lvP),
+              (e.g.rotation.y = Math.atan2(c[0] - u[0], c[2] - u[2]) + Math.sin(r * 1.3 + e.k) * 0.15));
+            for (let [t, n] of e.wings.entries()) n.rotation.z = Math.sin(r * 60 + t) * 0.5 * (n.scale.x || 1);
+          }
         },
       }
     );
@@ -46517,7 +46577,7 @@ void main(){
         _e && !_e.tick() && io(),
         eo && eo.position.set(0.086 * Math.sin(ta * 0.42), 0.015 * Math.cos(ta * 1.5), 0.172 * Math.sin(ta * 0.35)));
       for (let e of we) e.material.uniforms.light.value = 0.24 + l.light * 0.76;
-      for (let e of lvPonds) e.tick(l.weights);
+      for (let e of lvPonds) e.tick(l.weights, l);
       if (R) {
         R.flame.intensity = 17 + 1.26 * Math.sin(ta * 3);
         for (let e of R.views)
