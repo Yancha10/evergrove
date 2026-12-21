@@ -18,7 +18,7 @@ const read = (p) => readFileSync(root + p, "utf8");
 const list = (dir) =>
   existsSync(root + dir)
     ? readdirSync(root + dir)
-        .filter((f) => f.endsWith(".js"))
+        .filter((f) => f.endsWith(".js") && !f.startsWith("_"))
         .sort()
         .map((f) => dir + "/" + f)
     : [];
