@@ -36,15 +36,15 @@
         g.setAttribute(`position`, new T.BufferAttribute(new Float32Array(p), 3));
         g.setAttribute(`color`, new T.BufferAttribute(new Float32Array(c), 3));
         g.setIndex(ix);
-        const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: !0, transparent: !0, opacity: 0.82 }));
+        const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: !0, transparent: !0, opacity: 0.92, fog: !1, depthWrite: !1 }));
         m.rotation.set(tilt, 0, 0.2);
         m.visible = !1;
         E.world.add(m);
         return m;
       }
       const rings = {
-        saturn: () => ring(40 * 1.55, 40 * 2.7, [`#cdb48a`, `#e8d6ae`, `#bfa27a`, `#f0e2c0`, `#a99273`, `#e2cfa4`], 0.42),
-        uranus: () => ring(34 * 1.7, 34 * 2.0, [`#9fc8cc`, `#7fa9ad`], 1.35),
+        saturn: () => ring(40 * 1.55, 40 * 2.7, [`#f3dfb0`, `#fff1cf`, `#e6c690`, `#fff6df`, `#d6b98a`, `#f8e8c0`], 0.5),
+        uranus: () => ring(34 * 1.7, 34 * 2.0, [`#c9f2f4`, `#a6dde2`], 1.35),
       };
       const made = {};
       E.bus.on(`frame`, ({ player }) => {
