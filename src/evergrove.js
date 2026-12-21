@@ -4893,6 +4893,12 @@
           (n = y(-120, n, d(7.3, 14, Math.hypot(e - we.x, t - we.z)))));
       }
       n = y(-109.8, n, d(5, 11, Math.hypot(e - 848.37, t - 2925.13)));
+      // Lavado: el cementerio en tres rellanos (panteones, nichos y la ampliación)
+      if (e > 515 && e < 580 && t > 2990 && t < 3092) {
+        let [r, i] = lvCemUV(e, t),
+          a = i < 28.6 ? -113.7 : i < 29.6 ? y(-113.7, -114.5, i - 28.6) : i < 54.8 ? -114.5 : i < 55.8 ? y(-114.5, -115.05, i - 54.8) : -115.05;
+        n = y(a, n, d(0, 3.5, Math.max(Math.abs(r) - 8.6, -4.3 - i, i - 73)));
+      }
     }
     return (t < 566 && (n = y((t - 110) * 0.047 + m(e * 0.022, t * 0.027) * 1.45, n, d(148, 565, t))), n);
   }
@@ -37672,7 +37678,7 @@ vec2 alongWind() {
       // Paseos de jabre: el central y los de los lados del césped
       for (let e = -3.5; e < 72.3; e += 2) {
         let t = Math.min(e + 2, e < 28.5 ? 28.6 : 72.3);
-        if (e < 28.5) for (let n of [-3.7, -1.25, 1.25, 3.7]) (e > -0.3 || n < 1.5) && B(n, (e + t) / 2, 2.5, t - e + 0.02, g(n, (e + t) / 2) - 0.07, 0.1, Math.abs(n) < 2 ? `#d9d3c5` : `#cdc6b6`);
+        if (e < 28.5) for (let n of [-3.7, -1.25, 1.25, 3.7]) (e > -0.3 || n < 1.5) && B(n, (e + t) / 2, 2.5, t - e + 0.02, g(n, (e + t) / 2) - 0.08, 0.12, Math.abs(n) < 2 ? `#d9d3c5` : `#cdc6b6`);
         else B(0, (e + t) / 2, 2.3, t - e + 0.02, g(0, (e + t) / 2) - 0.07, 0.1, `#d9d3c5`);
         if (e > 29.4)
           for (let n of [-4.62, 4.62]) e < 54.6 && B(n, (e + t) / 2, 0.7, t - e + 0.02, g(n, (e + t) / 2) - 0.07, 0.1, `#e9e5dc`);
