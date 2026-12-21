@@ -46838,7 +46838,30 @@ void main(){
           oa > 0 &&
           ((pa = oa - 1), (fa = t), Sa()));
     }
-    (window.addEventListener(`resize`, Sa, { signal: xa.signal }),
+    // Lavado: al girar el móvil el evento «resize» llega a veces antes de que cambie el tamaño
+    // real del contenedor y la imagen se quedaba estirada. Se vuelve a medir cuando el contenedor
+    // cambia de verdad (ResizeObserver), al girar y cuando cambia la zona visible del navegador.
+    let lvW = -1,
+      lvH = -1,
+      lvD = 0,
+      lvFit = () => {
+        let t = e.clientWidth || innerWidth,
+          n = e.clientHeight || innerHeight,
+          r = globalThis.devicePixelRatio || 1;
+        ra || (t === lvW && n === lvH && r === lvD) || ((lvW = t), (lvH = n), (lvD = r), Sa());
+      },
+      lvReflow = () => {
+        lvFit();
+        for (let e of [120, 360, 800]) setTimeout(lvFit, e);
+      };
+    if (globalThis.ResizeObserver) {
+      let t = new ResizeObserver(lvFit);
+      (t.observe(e), xa.signal.addEventListener(`abort`, () => t.disconnect()));
+    }
+    (window.addEventListener(`orientationchange`, lvReflow, { signal: xa.signal }),
+      globalThis.screen?.orientation?.addEventListener?.(`change`, lvReflow, { signal: xa.signal }),
+      globalThis.visualViewport?.addEventListener(`resize`, lvFit, { signal: xa.signal }));
+    (window.addEventListener(`resize`, lvReflow, { signal: xa.signal }),
       e.addEventListener(
         `pointerdown`,
         () => {
