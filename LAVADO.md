@@ -41,9 +41,25 @@ Crea un archivo en `src/plugins/`, por ejemplo `src/plugins/mi-funcion.js`:
 })();
 ```
 
-Eventos del bus: `ready`, `frame`, `scene`, `space`, `chat:message`, `chat:sent`.
+Eventos del bus: `ready`, `frame`, `scene`, `space`, `release` (alguien suelta los pájaros de papel
+o las luciérnagas), `chat:message`, `chat:sent`, `voice:talking`.
+Del juego (`E.api.lv`): `scene()`, `camera`, `player()`, `three`, `ground(x, z)`, `floor()`,
+`quality()` (0 baja, 1 media, 2 alta), `chime()` (campanita), `release(pájaro)`.
+Si un oyente falla 20 veces seguidas, el bus lo desconecta solo para no frenar el juego.
 Utilidades: `E.storage.get/set` (guarda en el navegador), `E.player()`, `E.config`.
 Un plugin se puede apagar sin borrarlo con `"plugins": { "mi-funcion": false }` en la configuración.
+
+## Plugins incluidos
+
+| Plugin | Qué hace |
+| --- | --- |
+| `chat-cercania` | Chat escrito con quien esté cerca (ver abajo). |
+| `voz-cercania` | Voz experimental, pulsar para hablar. |
+| `neblina` | Bancos de niebla baja al amanecer y en días de niebla. |
+| `bandadas` | Bandadas lejanas al amanecer y al atardecer; en uve en primavera y otoño. |
+| `huellas` | Huellas en la nieve que se borran solas. |
+| `pistas` | Avisos breves la primera vez que entras en una casa con escalera o en la iglesia. |
+| `panel-dev` | Panel técnico con `?dev` al final de la dirección (F3 lo oculta). |
 
 ## Chat de cercanía
 
@@ -54,6 +70,11 @@ un farolillo donde está y lo que escribe. No hay cuentas ni se guarda nada en s
 Moderación incluida (en el navegador): mensajes de 140 caracteres como máximo, se tapan
 enlaces, correos, teléfonos y menciones, se tapan palabras malsonantes, límite de mensajes
 por minuto, y botón para silenciar a una persona (pulsando su nombre).
+
+También: frases rápidas para no tener que teclear (se cambian con `chat.quick` en la
+configuración), campanita suave al llegar un mensaje (se quita en «···»), botón para saludar
+a quien está al lado, y quien suelta los pájaros de papel o las luciérnagas lo comparte con
+quien esté cerca.
 
 ### Conectarlo de verdad (Supabase Realtime)
 
