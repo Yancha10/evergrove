@@ -37274,6 +37274,135 @@ vec2 alongWind() {
       e.place([0, 0, 0]);
     }
   }
+  // Lavado: parras de O Rosal. Emparrados de vid sobre esteos de granito junto a
+  // muchas casas, como en Burgueira. Las hojas siguen la estación: brotan en
+  // primavera, uvas verdes en verano y moradas a finales de agosto, hojas doradas
+  // en otoño y cepas desnudas en invierno.
+  var lvParraList = null,
+    lvSeasonNow = (() => {
+      let e = new Date();
+      return (((e.getMonth() + e.getDate() / 31 + 12 - 2.6) / 3) % 4 + 4) % 4;
+    })();
+  function lvParras() {
+    if (lvParraList) return lvParraList;
+    lvParraList = [];
+    try {
+      lvHorreos();
+      for (let e of ur) {
+        if (e.kind === 2 || e.kind === 1 || e.area < 40) continue;
+        let t = f(e.id * 577 + 11);
+        if (t() > 0.3) continue;
+        let n = [...e.edge]
+          .filter((e) => Math.hypot(e.dx, e.dz) > 4.5)
+          .sort((e, t) => Math.hypot(t.dx, t.dz) - Math.hypot(e.dx, e.dz));
+        e: for (let r of n) {
+          let n = Math.hypot(r.dx, r.dz),
+            i = r.dx / n,
+            a = r.dz / n,
+            o = Math.min(n * 0.85, 5 + t() * 4),
+            s = 2.8 + t() * 0.9,
+            c = Math.atan2(-a, i);
+          for (let l of [1, -1]) {
+            let u = -a * l,
+              d = i * l,
+              p = r.x + r.dx / 2,
+              m = r.z + r.dz / 2;
+            if (bn(p + u * 1.2, m + d * 1.2, 0.1)) continue;
+            let h = 0.75 + s / 2,
+              _ = p + u * h,
+              v = m + d * h,
+              y = [],
+              x = !1;
+            for (let e = -o / 2 - 0.3; e <= o / 2 + 0.31 && !x; e += Math.max(0.9, (o + 0.6) / 6))
+              for (let t of [-s / 2 - 0.3, 0, s / 2 + 0.3]) {
+                let [n, r] = g(e, t, c),
+                  i = _ + n,
+                  a = v + r;
+                if (bn(i, a, 0.35) || vn(i, a) < 2 || vn(i, a, !0) < 1.2 || Sn(i, a) || rr(i, a, 0) || lvHorreoHit(i, a, 0.8)) {
+                  x = !0;
+                  break;
+                }
+                y.push(wn(i, a));
+              }
+            if (
+              x ||
+              Math.max(...y) - Math.min(...y) > 1.3 ||
+              lvParraList.some((e) => b(e.x, e.z, _, v) < 100) ||
+              pr.some((e) => b(e.x, e.z, _, v) < 49) ||
+              b(_, v, ...L) < 2025 ||
+              b(_, v, ...Se) < 400
+            )
+              continue;
+            lvParraList.push({ x: _, z: v, yaw: c, L: o, W: s, y: Math.max(...y), house: e.id, seed: e.id });
+            break e;
+          }
+        }
+      }
+    } catch {}
+    return lvParraList;
+  }
+  function lvParra(e, t, n) {
+    for (let r of lvParras()) {
+      if (r.house !== t.id) continue;
+      let i = f(r.seed * 53 + 9),
+        a = 2.3,
+        o = Math.max(2, Math.round(r.L / 2.4) + 1),
+        s = r.L / (o - 1),
+        c = (e) => J(`#8f887d`, `#b3aa9b`, e),
+        l = `#5b4634`,
+        u = `#3d3c38`,
+        d = [];
+      e.place([r.x, r.y, r.z], [0, r.yaw, 0]);
+      // Esteos de granito
+      for (let t = 0; t < o; t++)
+        for (let n of [-1, 1]) {
+          let o = -r.L / 2 + t * s,
+            l = (n * r.W) / 2,
+            [u, p] = g(o, l, r.yaw),
+            m = wn(r.x + u, r.z + p) - r.y - 0.05;
+          (e.box([o, (m + a) / 2, l], [0.2, a - m, 0.2], c(i())), d.push(m));
+        }
+      // Arames
+      for (let t of [-1, -0.33, 0.33, 1]) e.pole([-r.L / 2, a, (t * r.W) / 2], [r.L / 2, a, (t * r.W) / 2], 0.014, 0.014, u, 3);
+      if (n) for (let t = 0; t < o; t++) e.pole([-r.L / 2 + t * s, a + 0.01, -r.W / 2], [-r.L / 2 + t * s, a + 0.01, r.W / 2], 0.014, 0.014, u, 3);
+      // Cepas retorcidas que suben por los esteos y se abren por los arames
+      for (let t = 0; t < o; t++) {
+        let o = -r.L / 2 + t * s,
+          c = t % 2 ? 1 : -1,
+          u = c * (r.W / 2 - 0.18),
+          f = d[t * 2 + (c > 0 ? 1 : 0)],
+          p = [o + 0.25, f + 1.1, u - c * 0.05],
+          m = [o + 0.35, a + 0.05, u - c * 0.25];
+        (e.pole([o + 0.15, f, u], p, 0.075, 0.06, l, 5),
+          e.pole(p, m, 0.06, 0.045, l, 5),
+          e.pole(m, [m[0] + s * 0.55, a + 0.08, u - c * 0.9], 0.04, 0.025, l, 4),
+          n && e.pole(m, [m[0] - s * 0.45, a + 0.08, u - c * 1.4], 0.035, 0.02, l, 4));
+      }
+      // Hojas y uvas según la estación
+      let p = lvSeasonNow,
+        m = null,
+        h = 0,
+        _ = null,
+        v = `#3d5a26`;
+      p < 1
+        ? ((h = 0.25 + 0.75 * p), (m = J(`#a3c860`, `#7aa846`, p)))
+        : p < 2
+          ? ((h = 1), (m = J(`#6e9a3e`, `#5c8a36`, p - 1)), (_ = p > 1.55 ? `#4a2c4c` : `#a7b95c`))
+          : p < 2.75
+            ? ((h = 1 - 0.55 * ((p - 2) / 0.75)), (m = J(`#a8a23e`, `#c4863a`, (p - 2) / 0.75)), (v = `#7a4a22`), (_ = p < 2.15 ? `#4a2c4c` : null))
+            : p < 3 && ((h = 0.2), (m = `#a8742e`), (v = `#7a4a22`));
+      if (m) {
+        let t = n ? 0.75 : 1.3;
+        for (let o = -r.L / 2 - 0.3; o <= r.L / 2 + 0.3; o += t)
+          for (let s = -r.W / 2 - 0.2; s <= r.W / 2 + 0.2; s += t) {
+            if (i() > h) continue;
+            (e.oval([o + (i() - 0.5) * 0.3, a + 0.1 + i() * 0.12, s + (i() - 0.5) * 0.3], [t * 0.7, 0.11, t * 0.7], J(m, v, i() * 0.28), void 0, n ? 7 : 5),
+              _ && n && i() < 0.28 && e.oval([o, a - 0.12, s], [0.07, 0.15, 0.07], _, void 0, 5));
+          }
+      }
+      e.place([0, 0, 0]);
+    }
+  }
   function cE(e, t, n) {
     let { id: r, area: i, kind: a, edge: o } = e,
       s = f(r * 9929 + 17),
@@ -37425,7 +37554,7 @@ vec2 alongWind() {
           vn(t + o, i + u) > 1.26 && iE(c, n, wn(t + o, i + u) - l, 0.718, r + 10 * e, 0.94 + s() * 0.41);
         }
     }
-    (_ || rE(c, e, b, x, n), c.place([0, 0, 0]), lvHorreo(c, e, n));
+    (_ || rE(c, e, b, x, n), c.place([0, 0, 0]), lvHorreo(c, e, n), lvParra(c, e, n));
     let D = c.build(t.lit, n);
     if (LK.shop && n) {
       let { x: e, y: t, z: n, yaw: r } = T[E],
@@ -38395,6 +38524,7 @@ void main(){
           t.season.value.set(u.weights[0], u.weights[1], u.weights[2], u.weights[3]),
           (t.fruit.value = Math.max(0, Math.min(1, (u.weights[1] - 0.25) * 1.6))),
           t.year && (t.year.value = u.year ?? u.season + 0.55),
+          (lvSeasonNow = u.year ?? u.season + 0.55),
           t.leaf.value
             .setRGB(1, 1, 1)
             .lerp(new G(1.02, 1.21, 1.05), u.weights[0])
