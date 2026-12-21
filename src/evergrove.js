@@ -4781,7 +4781,23 @@
     if (e.kind === `palm`) return (r === 2 && n < 1600 && t < 0.45 && (e.kind = t < 0.28 ? `orange` : `lemon`), e);
     if (t >= i) return e;
     let a = t / i;
-    return ((e.kind = r === 2 ? (a < 0.6 ? `orange` : `lemon`) : a < 0.5 ? `apple` : a < 0.78 ? `pear` : `bloom`), e);
+    return (
+      (e.kind =
+        r === 2
+          ? a < 0.6
+            ? `orange`
+            : `lemon`
+          : a < 0.38
+            ? `apple`
+            : a < 0.58
+              ? `pear`
+              : a < 0.74
+                ? `lemon`
+                : a < 0.84
+                  ? `orange`
+                  : `bloom`),
+      e
+    );
   }
   function er(e, t) {
     if (t < 2) return [];
