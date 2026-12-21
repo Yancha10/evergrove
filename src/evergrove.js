@@ -35939,8 +35939,8 @@ vec2 alongWind() {
       for (let t of [-6.45, -2.15, 2.15]) {
         (i.box([e * 4.86, 3.4, t], [0.3, 2.4, 1.4], bw),
           a.box([e * 4.8, 3.3, t], [0.04, 2, 0.95], `#f3e6c4`),
-          a.oval([e * 4.8, 4.3, t], [0.04, 0.45, 0.48], `#f3e6c4`, void 0, 12));
-        let r = new K(new u0(0.9, 2), new hg({ color: 0xf3e6c4 }));
+          a.oval([e * 4.8, 4.3, t], [0.04, 0.45, 0.48], `#f2c46a`, void 0, 12));
+        let r = new K(new u0(0.9, 2), new hg({ map: lvStainedTex(t * 3 + e) }));
         ((r.name = `Ventana`),
           r.position.set(e * 4.77, 3.3, t),
           (r.rotation.y = (-e * Math.PI) / 2),
@@ -36117,6 +36117,7 @@ vec2 alongWind() {
             { p: [4.7, 3.3, e], d: [-1, 0], w: 0.9, h: 2 },
             { p: [-4.7, 3.3, e], d: [1, 0], w: 0.9, h: 2 },
           ]),
+          !0,
         ),
         floor: lvFloorSpec({ stair: LV_CHURCH_STAIR, deck: { x0: -4.35, x1: 4.35, z0: 5.45, z1: 8.9, H: 3.75 } }) }
     );
@@ -40813,7 +40814,40 @@ void main(){
   // Lavado: haces de luz que entran por las ventanas y manchas de sol en el suelo.
   // Su brillo sigue a la luz del día (se ajusta en el bucle de dibujo).
   var lvBeamGeo = null;
-  function lvBeams(e, t) {
+  // Lavado: vidrieras de colores en la iglesia (textura pintada una vez por diseño).
+  var lvStained = new Map();
+  function lvStainedTex(e) {
+    let t = ((e % 4) + 4) % 4;
+    if (lvStained.has(t)) return lvStained.get(t);
+    let n = document.createElement(`canvas`);
+    ((n.width = 96), (n.height = 208));
+    let r = n.getContext(`2d`),
+      i = f(331 + t * 17),
+      a = [`#b8283a`, `#2a5bb8`, `#e3b23c`, `#3c9a5a`, `#7a3fa0`, `#e07a2c`, `#5fb6d8`],
+      o = a[t % a.length],
+      s = a[(t + 3) % a.length];
+    for (let e = 0; e < 7; e++)
+      for (let t = 0; t < 3; t++) {
+        let n = t === 1 && e > 1 && e < 5 ? o : e === 0 || e === 6 ? s : a[(i() * a.length) | 0];
+        ((r.fillStyle = n), r.fillRect(t * 32, e * 30, 32, 30));
+        let c = r.createRadialGradient(t * 32 + 16, e * 30 + 15, 2, t * 32 + 16, e * 30 + 15, 22);
+        (c.addColorStop(0, `rgba(255,255,240,.35)`), c.addColorStop(1, `rgba(0,0,0,.18)`), (r.fillStyle = c), r.fillRect(t * 32, e * 30, 32, 30));
+      }
+    ((r.fillStyle = `#f6e7b8`), r.beginPath(), r.arc(48, 104, 22, 0, Math.PI * 2), r.fill());
+    ((r.fillStyle = o), r.beginPath());
+    for (let e = 0; e < 8; e++) {
+      let t = (e / 8) * Math.PI * 2;
+      (r.moveTo(48, 104), r.arc(48, 104, 18, t, t + 0.4), r.lineTo(48, 104));
+    }
+    (r.fill(), (r.strokeStyle = `#2b231d`), (r.lineWidth = 3));
+    for (let e = 0; e <= 3; e++) (r.beginPath(), r.moveTo(e * 32, 0), r.lineTo(e * 32, 208), r.stroke());
+    for (let e = 0; e <= 7; e++) (r.beginPath(), r.moveTo(0, e * 30), r.lineTo(96, e * 30), r.stroke());
+    (r.beginPath(), r.arc(48, 104, 22, 0, Math.PI * 2), r.stroke(), r.beginPath(), r.arc(48, 104, 8, 0, Math.PI * 2), r.stroke());
+    ((r.lineWidth = 6), r.strokeRect(0, 0, 96, 208));
+    let c = new a1(n);
+    return ((c.colorSpace = nd), lvStained.set(t, c), c);
+  }
+  function lvBeams(e, t, lvGlass = !1) {
     lvBeamGeo ??= new u0(1, 1);
     let n = [],
       r = (e, t) =>
@@ -40825,7 +40859,15 @@ void main(){
           fog: !1,
           uniforms: { uOpacity: { value: 0 }, uColor: { value: new G(t) } },
           vertexShader: `varying vec2 st;void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-          fragmentShader: e
+          fragmentShader: e && lvGlass
+            ? `varying vec2 st;uniform float uOpacity;uniform vec3 uColor;
+  float h(vec2 v){return fract(sin(dot(v,vec2(12.9898,78.233)))*43758.5453);}
+  void main(){vec2 d=abs(st-.5)*2.;float a=(1.-smoothstep(.55,1.,d.x))*(1.-smoothstep(.5,1.,d.y));
+   vec2 g=st*vec2(3.,7.);vec2 c=floor(g);float k=h(c);vec2 f=fract(g);
+   vec3 col=k<.25?vec3(1.,.3,.35):k<.5?vec3(.35,.55,1.):k<.75?vec3(1.,.82,.35):vec3(.4,.9,.5);
+   float lead=smoothstep(.0,.1,min(min(f.x,1.-f.x),min(f.y,1.-f.y)));
+   gl_FragColor=vec4(mix(uColor,col,.7)*a*uOpacity*(.45+.55*lead)*1.3,1.);}`
+            : e
             ? `varying vec2 st;uniform float uOpacity;uniform vec3 uColor;void main(){vec2 d=abs(st-.5)*2.;float a=(1.-smoothstep(.55,1.,d.x))*(1.-smoothstep(.5,1.,d.y));gl_FragColor=vec4(uColor*a*uOpacity,1.);}`
             : `varying vec2 st;uniform float uOpacity;uniform vec3 uColor;void main(){float a=sin(st.x*3.1416)*smoothstep(0.,.35,st.y)*smoothstep(1.,.7,st.y);gl_FragColor=vec4(uColor*a*uOpacity,1.);}`,
         }),
