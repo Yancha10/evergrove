@@ -38819,6 +38819,7 @@ vec2 alongWind() {
           hall;
           perch;
           lvFloor = null;
+          lvDeck; // Paseos: cubierta que se mueve (catamarán) bajo los pies del paseante
           objects = [];
           orbs = [];
           pitch = 0.16;
@@ -38856,6 +38857,8 @@ vec2 alongWind() {
           ground(e) {
             return this.planet
               ? aD(e, this.body)
+              : this.lvDeck && !this.inside
+                ? new U(e.x, this.lvDeck.y, e.z)
               : this.perch && !this.inside
                 ? new U(e.x, this.perch.y, e.z)
                 : this.boat && !this.inside
@@ -38885,6 +38888,11 @@ vec2 alongWind() {
               return (
                 li(e.x, e.z) && li(e.x + 0.7, e.z) && li(e.x - 0.7, e.z) && li(e.x, e.z + 0.7) && li(e.x, e.z - 0.7)
               );
+            if (this.lvDeck && !this.inside) {
+              let n = this.lvDeck,
+                [r, i] = h(e.x - n.x, e.z - n.z, n.yaw);
+              return Math.abs(r - (n.ox ?? 0)) < n.hx && Math.abs(i) < n.hz;
+            }
             if (this.perch && !this.inside) {
               let n = this.perch,
                 [r, i] = h(e.x - n.x, e.z - n.z, n.yaw);
@@ -38956,6 +38964,8 @@ vec2 alongWind() {
               let e = this.hall;
               if (Math.abs(t) > e.x + 0.4 || r < e.z0 - 1.2 || r > e.z1 + 0.35 || n > (e.top ?? 8.8) - 0.15 || n < 0.22)
                 return !0;
+            } else if (this.lvDeck) {
+              if (n < this.lvDeck.y + 0.16 || n < z(t, r) + 0.16) return !0;
             } else if (this.perch) return n < this.perch.y + 0.16;
             else if (this.boat) return n < ti + 0.1;
             else if (this.inside) {
@@ -46972,7 +46982,7 @@ void main(){
       f.space === `earth` && !f.inside && I.add(er, tr);
     }
     function or(e = !Tn) {
-      e && (f.space !== `earth` || f.inside || f.perch || p.active())
+      e && (f.space !== `earth` || f.inside || f.perch || f.lvDeck || p.active())
         ? i.warn(`Las lápidas se ponen al aire libre, caminando por el mundo.`)
         : ((Tn = e),
           (tr.visible = e),
@@ -47363,7 +47373,7 @@ void main(){
       xi = 0,
       Si = 0;
     bi.root.visible = !1;
-    let Ci = () => f.space === `earth` && !f.perch && !f.boat && !f.inside && !f.sanctuary && !f.body && !p.active();
+    let Ci = () => f.space === `earth` && !f.perch && !f.lvDeck && !f.boat && !f.inside && !f.sanctuary && !f.body && !p.active();
     function wi(e = !f.bike) {
       e && (ho() || V || !Ci())
         ? e && i.warn(`La bici solo se usa al aire libre, caminando por el jardín.`)
@@ -47468,6 +47478,7 @@ void main(){
     function wa() {
       if (ho() || V || f.space !== `earth`) return;
       if (f.perch) return i.warn(`Desde el campanario no se puede volar. Baja primero a la iglesia.`);
+      if (f.lvDeck) return i.warn(`Baja del catamarán para volar.`);
       if (f.boat) return i.warn(`Baja de la barca para volar.`);
       let e = !p.active(),
         t = p.toggle();
@@ -47649,7 +47660,8 @@ void main(){
       (_e?.clear(), (_e = void 0), delete e.dataset.lanterns);
     }
     function ao(e, t, n = new U(0, 0, -1), r, a) {
-      ((r !== yt || a !== Ct || a === `columbario` || a === `realm`) &&
+      ((f.lvDeck = void 0), // Paseos: cualquier viaje o cambio de lugar baja de la cubierta
+        (r !== yt || a !== Ct || a === `columbario` || a === `realm`) &&
         f.space === e &&
         e !== `earth` &&
         (f.space = `earth`),
@@ -47697,7 +47709,7 @@ void main(){
         po());
     }
     function oo(e) {
-      if ((V?.close(), typeof e == `object`)) {
+      if ((V?.close(), (f.lvDeck = void 0), typeof e == `object`)) {
         let t = se(e.plot);
         if (t) {
           so(t, e);
@@ -47951,7 +47963,7 @@ void main(){
         for (let e of [-1, 1])
           f.pos.y < 1 && a(Math.hypot(n - e * 3.42, r + 0.9), 2.3, ut === `sit` ? `Levantarse` : `Sentarse`, () => Ca(`sit`));
       } else {
-        let e = f.space === `earth` && !f.perch;
+        let e = f.space === `earth` && !f.perch && !f.lvDeck;
         if (f.boat && e) {
           let e = gr(n, r);
           e ? a(0.5, 1, `Bajar a tierra`, () => _r(!1, e)) : a(0.8, 1, `Bucear aquí`, () => pn(`reef`));
@@ -48290,6 +48302,7 @@ void main(){
             z: f.pos.z,
             yaw: Math.atan2(f.facing.x, f.facing.z),
             flying: p.active(),
+            deck: !!f.lvDeck,
           }),
           three: {
             Group: W,
@@ -48333,15 +48346,49 @@ void main(){
           teleport: (e, t, r) => {
             if (!Number.isFinite(e) || !Number.isFinite(t) || Math.abs(e) > 2e4 || Math.abs(t) > 2e4 || p.active()) return !1;
             V?.close();
+            let lvD = f.lvDeck; // Paseos: desde la cubierta del catamarán se mira el suelo de destino
+            f.lvDeck = void 0;
             let n = [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6], [3, 3], [-3, -3], [3, -3], [-3, 3], [6, 0], [-6, 0], [0, 6], [0, -6]]
               .map(([n, r]) => TP([e + n, t + r]))
               .find((e) => f.can(e));
+            if (!n) return ((f.lvDeck = lvD), !1);
             // Lavado: con un rumbo en grados (0 norte, 90 este) el paseante mira hacia allí.
             if (n && Number.isFinite(r)) {
               let e = (r * Math.PI) / 180;
               return (ao(`earth`, n, new U(Math.sin(e), 0, -Math.cos(e))), f.camera(1, !0), !0);
             }
             return n ? (ao(`earth`, n), !0) : !1;
+          },
+          // Paseos: llevar al paseante sobre una cubierta que se mueve (el catamarán del Miño).
+          // deck({ x, y, z, yaw, hx, hz, ox, at }) cada fotograma: x, y, z es el centro de la
+          // cubierta (y = altura del piso), yaw su giro (como rotation.y de Three), hx, hz la
+          // media longitud y anchura pisables alrededor de ox en el eje propio x. Mantiene la
+          // posición del paseante respecto a la cubierta; «at» = [x, z] propios lo coloca allí.
+          // deck(null) lo suelta (luego hay que dejarlo en tierra con teleport).
+          deck: (o) => {
+            if (o == null) {
+              let e = !!f.lvDeck;
+              return ((f.lvDeck = void 0), e);
+            }
+            if (f.space !== `earth` || f.inside || p.active() || ![o.x, o.y, o.z, o.yaw, o.hx, o.hz].every(Number.isFinite)) return !1;
+            f.bike && wi(!1);
+            V?.close();
+            let e = f.lvDeck,
+              [t, r] = o.at ?? (e ? h(f.pos.x - e.x, f.pos.z - e.z, e.yaw) : [o.ox ?? 0, 0]),
+              n = o.ox ?? 0;
+            ((t = Math.max(n - o.hx + 0.05, Math.min(n + o.hx - 0.05, t))), (r = Math.max(0.05 - o.hz, Math.min(o.hz - 0.05, r))));
+            let c = Math.cos(o.yaw),
+              l = Math.sin(o.yaw),
+              i = t * c + r * l,
+              a = r * c - t * l;
+            if ((o.at || !e) && Number.isFinite(o.face)) {
+              let u = new U(Math.sin(o.face), 0, Math.cos(o.face));
+              (f.facing.copy(u), f.forward.copy(u));
+            } else if (e && o.yaw !== e.yaw)
+              (f.facing.applyAxisAngle(f.up, o.yaw - e.yaw).normalize(), f.forward.applyAxisAngle(f.up, o.yaw - e.yaw).normalize());
+            f.lvDeck = { x: o.x, y: o.y, z: o.z, yaw: o.yaw, hx: o.hx, hz: o.hz, ox: n };
+            (f.pos.set(o.x + i, o.y, o.z + a), f.last.copy(f.pos));
+            return !0;
           },
           church: () => ({ x: L[0], z: L[1] }),
           river: () => lvValSamples(),
