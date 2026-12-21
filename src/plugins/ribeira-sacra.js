@@ -185,11 +185,40 @@
         box(4480, 5176, 13, 5.2, 2.4, 0.1, `#dfe6ea`, D.riv + 1.6);
         box(4480, 5176, 14, 5.8, 0.3, 0.1, `#2f5d8a`, D.riv + 4);
       }
+      // El Miño que baja de Belesar hasta As Eiras: una cinta de agua a su nivel en cada tramo
+      const mino = new T.Group();
+      mino.name = `Baixo Miño`;
+      mino.visible = !1;
+      E.world.add(mino);
+      let minoBuilt = !1;
+      function buildMino() {
+        if (minoBuilt) return;
+        const R = lv.river?.();
+        if (!R?.length) return;
+        minoBuilt = !0;
+        const p = [],
+          ix = [];
+        R.forEach((r, k) => {
+          const w = r.hw + 4;
+          p.push(r.x + r.nx * w, r.wl + 0.05, r.z + r.nz * w, r.x - r.nx * w, r.wl + 0.05, r.z - r.nz * w);
+          if (k) {
+            const a = (k - 1) * 2,
+              b = k * 2;
+            ix.push(a, b, a + 1, b, b + 1, a + 1, a, a + 1, b, b, a + 1, b + 1);
+          }
+        });
+        const m = new T.Mesh(geo(p, ix), mat(`#3b6d6c`, { transparent: !0, opacity: 0.9 }));
+        m.name = `Agua del Miño`;
+        mino.add(m);
+      }
       E.bus.on(`frame`, ({ player }) => {
         const p = player ?? E.player();
         const on = !!p && p.space === `earth` && !p.inside && p.x > 2400;
         group.visible = on;
         on && late();
+        const onM = !!p && p.space === `earth` && !p.inside && p.z > 3200;
+        mino.visible = onM;
+        onM && buildMino();
       });
     },
   });

@@ -371,6 +371,7 @@
         (ye = 18.4));
     });
   function xe(e, t) {
+    if (t > 3545 && lvValIn(e, t)) return lvValPlace(e, t);
     if (e > LVRS_X0) return lvRSPlace(e, t);
     let n = 164,
       r = ``;
@@ -4707,6 +4708,7 @@
     return !1;
   }
   function Sn(e, t) {
+    if (t > 3545 && lvValIn(e, t)) return lvValWet(e, t);
     if (e > LVRS_X - 5) return lvRSWet(e, t) > 0;
     return b(e, t, 848.37, 2925.13) < 144 || b(e, t, 790, 2984) < 324 || b(e, t, 812, 2976) < 169;
   }
@@ -4784,6 +4786,116 @@
       if (Math.hypot(x - ax - t * dx, z - az - t * dz) < 7) return !0;
     }
     return !1;
+  }
+  // Lavado: el Baixo Miño. Al sur de Burgueira, el Miño sale del cañón de Belesar y baja
+  // hacia el oeste, ancho y tranquilo, hasta As Eiras y la desembocadura. Se llega a pie
+  // bajando por el monte desde Burgueira o siguiendo la orilla desde Belesar.
+  var LVVAL = null;
+  function lvValInit() {
+    if (LVVAL) return LVVAL;
+    let P = [
+        [4555, 5812],
+        [4540, 5950],
+        [4300, 6085],
+        [3700, 6110],
+        [3000, 5910],
+        [2400, 5610],
+        [1900, 5310],
+        [1300, 5170],
+        [600, 5220],
+        [-300, 5310],
+        [-1300, 5400],
+        [-1950, 5450],
+      ],
+      S = [0];
+    for (let e = 1; e < P.length; e++) S.push(S[e - 1] + Math.hypot(P[e][0] - P[e - 1][0], P[e][1] - P[e - 1][1]));
+    return (LVVAL = { P, S, L: S[S.length - 1], sE: S[6] });
+  }
+  // distancia al eje del río, su nivel y su medio ancho en ese punto
+  function lvValRiver(x, z) {
+    let { P, S, sE } = lvValInit(),
+      best = 1 / 0,
+      bs = 0;
+    for (let e = 1; e < P.length; e++) {
+      let [a, o] = P[e - 1],
+        [c, l] = P[e],
+        u = c - a,
+        f = l - o,
+        p = u * u + f * f,
+        h = v(((x - a) * u + (z - o) * f) / p, 0, 1),
+        m2 = Math.hypot(x - a - u * h, z - o - f * h);
+      m2 < best && ((best = m2), (bs = S[e - 1] + h * Math.sqrt(p)));
+    }
+    let k = v(bs / sE, 0, 1),
+      wl = y(-326, -398.5, d(0, 1, k)),
+      hw = bs < sE ? y(24, 150, d(0, 1, k)) : y(150, 230, d(0, 2600, bs - sE));
+    return { d: best, s: bs, wl, hw };
+  }
+  function lvValIn(x, z) {
+    return z > 3545 && !(x >= LVRS_X && z <= LVRS_Z + 5510);
+  }
+  function lvValWet(x, z) {
+    if (!lvValIn(x, z) || x > 4800 || x < -2100) return !1;
+    let r = lvValRiver(x, z);
+    return r.d < r.hw;
+  }
+  function lvValH(x, z) {
+    let r = lvValRiver(x, z),
+      sb = r.d - r.hw,
+      h;
+    if (sb < 0) h = r.wl - 1.2 - Math.min(5, -sb * 0.08);
+    else {
+      let n = m(x * 0.0031 + 7, z * 0.0034 - 2),
+        q = m(x * 0.011, z * 0.012);
+      h = r.wl + 1.1 + sb * 0.035 + 75 * d(0, 900, sb) + 0.09 * Math.max(0, sb - 700) + (34 * n + 6 * q) * d(40, 520, sb);
+    }
+    // enlace con Burgueira al norte, con el cañón de Belesar al este y al norte del río
+    let wN = 1 - d(3545, 4300, z);
+    if (wN > 0) h = y(h, wn(x, 3545), wN);
+    if (x > 3050 && z <= 5810) {
+      let t = d(3050, 3600, x) * (1 - d(5600, 5810, z));
+      t > 0 && (h = y(h, lvRSPatch(3600, z), t));
+    }
+    if (x >= LVRS_X && z > LVRS_Z + 5510) {
+      let t = 1 - d(LVRS_Z + 5510, LVRS_Z + 5760, z);
+      t > 0 && (h = y(h, lvRSPatch(x, LVRS_Z + 5510), t));
+    }
+    // el agua siempre por debajo de las orillas
+    return sb < 0 ? Math.min(h, r.wl - 1) : Math.max(h, r.wl + 0.8 + Math.min(2, sb * 0.05));
+  }
+  function lvValSamples(e = 15) {
+    let { P, S, sE } = lvValInit(),
+      t = [];
+    for (let n = 1; n < P.length; n++) {
+      let [r, i] = P[n - 1],
+        [a, o] = P[n],
+        c = S[n] - S[n - 1],
+        l = (a - r) / c,
+        u = (o - i) / c;
+      for (let f = 0; f < c; f += e) {
+        let p = S[n - 1] + f,
+          h = v(p / sE, 0, 1);
+        t.push({
+          x: r + l * f,
+          z: i + u * f,
+          nx: -u,
+          nz: l,
+          wl: y(-326, -398.5, d(0, 1, h)),
+          hw: p < sE ? y(24, 150, d(0, 1, h)) : y(150, 230, d(0, 2600, p - sE)),
+        });
+      }
+    }
+    return t;
+  }
+  var lvValPlaces = [
+    [`As Eiras`, 1560, 4960, 330],
+    [`Praia das Eiras`, 1420, 5060, 140],
+    [`Río Miño`, 0, 0, 0],
+  ];
+  function lvValPlace(x, z) {
+    for (let [e, t, n, r] of lvValPlaces) if (r && Math.hypot(x - t, z - n) < r) return e;
+    let r = lvValRiver(x, z);
+    return r.d < r.hw + 120 ? `Río Miño` : z < 4400 ? `Camiño do Miño` : `Baixo Miño`;
   }
   function lvRSH(x, z, n) {
     if (x >= LVRS_X) {
@@ -4880,6 +4992,7 @@
     return r;
   }
   function wn(e, t) {
+    if (t > 3545 && lvValIn(e, t)) return lvValH(e, t);
     let n = Cn(un.land, e, t);
     if (e > LVRS_X0) return lvRSH(e, t, n);
     if (t > 2640 && t < 3310 && e > 440 && e < 1110) {
@@ -4909,7 +5022,9 @@
         ? Math.abs(e + (t - 134) * 0.39) < 134 + (t - 134) * 0.67
         : (t <= 3545 && e >= -1805 && (e <= 2460 || (e < LVRS_X + 20 && t > 600))) ||
           // Lavado: el camino a la Ribeira Sacra y el cañón de Belesar
-          (e >= LVRS_X && e <= LVRS_X + 2930 && t <= LVRS_Z + 5510);
+          (e >= LVRS_X && e <= LVRS_X + 2930 && t <= LVRS_Z + 5510) ||
+          // y el Baixo Miño hasta As Eiras
+          (t > 3540 && t <= 6380 && e >= -1805 && e <= 4720);
   }
   function En(e, t) {
     let n = e * 4096 + t;
@@ -5253,6 +5368,7 @@
       if (
         !Tn(e, t) ||
         (e > LVRS_X - 5 && ((lvRSWet(e, t) > 0 && lvBridgeY(e, t) == null) || lvRSDam(e, t))) ||
+        (t > 3545 && lvValWet(e, t)) ||
         li(e, t) ||
         k(e, t) ||
         (t > 144 && (bn(e, t) || tr(e, t) || rr(e, t) || b(e, t, ...Se) < 1.03 || lvHorreoHit(e, t) || lvCemWall(e, t))) ||
@@ -40456,6 +40572,7 @@ void main(){
         (r > 144 ? bn(n, r, 0.36) || vn(n, r, !0) < 1.04 : i < -0.57 || vr(n, r) || _r(n, r) < 1.035) ||
         (r > 160 && r < 290 && C(n, r, 0.4)) ||
         (n > LVRS_X && lvRSWet(n, r)) ||
+        (r > 3545 && lvValWet(n, r)) ||
         (r > 2990 && r < 3090 && n > 520 && n < 575 && lvCemPath(n, r))
       )
         continue;
@@ -47550,7 +47667,7 @@ void main(){
                       : yt
                       ? mw(yt).title
                       : ft[f.room].name
-              : (ot === `burg` && f.space === `earth` && f.pos.x > LVRS_X0 ? `Ribeira Sacra` : ct[ot]) + (t ? ` · ` + t : ``));
+              : (ot === `burg` && f.space === `earth` ? (f.pos.z > 3545 && lvValIn(f.pos.x, f.pos.z) ? `Baixo Miño` : f.pos.x > LVRS_X0 ? `Ribeira Sacra` : ct[ot]) : ct[ot]) + (t ? ` · ` + t : ``));
       r !== st && ((st = r), i.region(ot, st), (e.dataset.space = f.space));
     }
     // Lavado: subir y bajar por las escaleras de las casas
@@ -48093,6 +48210,7 @@ void main(){
             return n ? (ao(`earth`, n), !0) : !1;
           },
           church: () => ({ x: L[0], z: L[1] }),
+          river: () => lvValSamples(),
           bridges: () => lvBridge(),
           edges: (e) => ur.find((t) => t.id === e)?.edge.map((e) => [+e.x.toFixed(1), +e.z.toFixed(1), +e.dx.toFixed(1), +e.dz.toFixed(1)]) ?? null,
           door: (e) => { let t = xt().find((t) => t.h.id === e); return t ? [+t.x.toFixed(1), +t.z.toFixed(1), Math.round((t.yaw * 180) / Math.PI)] : null; },
