@@ -31038,9 +31038,43 @@ void main() {
       p = new U(),
       m = new U();
     ((r.frustumCulled = !1), (r.castShadow = !1), (r.receiveShadow = !1), (r.count = 0));
+    // Mariposas de día en primavera y verano: dos alas por mariposa, batiendo.
+    let lvG = new W(),
+      lvN = 22,
+      lvWing = new d1(1, 7).rotateX(-Math.PI / 2).translate(1, 0, 0),
+      lvM = new l_(lvWing, new S0({ side: 2 }), lvN * 2),
+      lvP = Array.from({ length: lvN }, () => [i() * _, 3 + i() * 11, 0.5 + i(), i() * _, 0.6 + i() * 0.8, i() * 9]),
+      lvC = [`#fff8e0`, `#f6d24a`, `#f0a23a`, `#9fc4f0`, `#ffffff`, `#e88aa8`, `#b9e07a`],
+      lvF = new xf(0, 0, 0, `YXZ`),
+      lvS = new U();
+    for (let e = 0; e < lvN; e++) for (let t of [0, 1]) lvM.setColorAt(e * 2 + t, Ex(lvC[e % lvC.length]));
+    ((lvM.frustumCulled = !1), (lvM.castShadow = !1), (lvM.count = 0), lvG.add(r, lvM));
     return {
-      root: r,
-      tick(t, n, i, d, h) {
+      root: lvG,
+      tick(t, n, i, d, h, lvE) {
+        {
+          let e = lvE ? lvE.light > 0.35 && [0, 1, 5].includes(lvE.weather) : !0,
+            r = (d[0] + d[1]) * (e ? 1 : 0),
+            a = Math.floor(lvN * Math.min(1, r));
+          lvM.count = a * 2;
+          for (let e = 0; e < a; e++) {
+            let [r, a, o, s, u, d] = lvP[e],
+              f = t * 0.12 * u + r,
+              h = n + Math.cos(f) * a + Math.sin(t * 0.37 * u + d) * 1.4,
+              g = i + Math.sin(f * 1.3) * a * 0.8 + Math.cos(t * 0.29 * u + d) * 1.4,
+              _ = z(h, g) + 0.55 + o * 0.9 + Math.sin(t * 1.7 * u + d) * 0.25,
+              v = Math.atan2(-Math.sin(f) * a, Math.cos(f * 1.3) * a * 1.04) + Math.sin(t * 2 + d) * 0.4,
+              y = Math.sin(t * (11 + u * 4) + d) * 1.05 + 0.25;
+            p.set(h, _, g);
+            for (let t of [1, -1])
+              (lvF.set(0, v, t * y, `YXZ`),
+                l.setFromEuler(lvF),
+                lvS.set(0.075 * t, 1, 0.06),
+                c.compose(p, l, lvS),
+                lvM.setMatrixAt(e * 2 + (t > 0 ? 0 : 1), c));
+          }
+          lvM.instanceMatrix.needsUpdate = !0;
+        }
         let g = d[0],
           v = d[1],
           y = d[2],
@@ -45084,7 +45118,7 @@ void main(){
       if (f.space !== `earth` || f.inside) return;
       let t = ca;
       (t &&
-        (ui.tick(ta, f.pos.x, f.pos.z, t.weights, t.wind), di.tick(ta, f.pos.x, f.pos.z, t.cloud, t.weather, t.light)),
+        (ui.tick(ta, f.pos.x, f.pos.z, t.weights, t.wind, t), di.tick(ta, f.pos.x, f.pos.z, t.cloud, t.weather, t.light)),
         pi && f.pos.distanceTo(new U(pi.x, f.pos.y, pi.z)) < 3.5 && (pi = void 0),
         fi.tick(ta, f.pos, pi));
       for (let e of oe) {
