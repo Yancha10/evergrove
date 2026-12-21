@@ -37499,6 +37499,12 @@ vec2 alongWind() {
     let [r, i] = lvCemUV(e, t);
     return LVCEM_WALLS.some(([e, t, a, o]) => r > e - n && r < t + n && i > a - n && i < o + n);
   }
+  function lvCemPath(e, t) {
+    if (!lvCemIn(e, t, 0.3)) return !1;
+    let [n, r] = lvCemUV(e, t),
+      i = Math.abs(n);
+    return i < 1.35 || r < 28.8 || (r < 55 && i > 4.2) || r > 72.2 || i > 7.9;
+  }
   function lvCemSlots() {
     lvCemInit();
     let e = [],
@@ -37562,7 +37568,7 @@ vec2 alongWind() {
       if (r() < 0.34) {
         let i = flowers[Math.floor(r() * flowers.length)];
         (B(e - side * 0.06, t + (r() - 0.5) * 0.3, 0.1, 0.1, n + 0.02, 0.18, `#c9a24b`),
-          c.oval([e - side * 0.1, n + 0.28, t], [0.13, 0.12, 0.13], i, Z, 6));
+          c.oval([e - side * 0.1, n + 0.27, t], [0.1, 0.09, 0.1], i, Z, 6));
       }
     };
     if (v1 - v0 < 8) {
@@ -37581,7 +37587,7 @@ vec2 alongWind() {
       (gable(u0 - 0.01, o, l, a, d, `#efede7`), gable(u1 + 0.01, o, l, a, d, `#efede7`));
       // puerta de madera hacia el oeste (la entrada) y cruz en lo alto
       (B(u0 - 0.04, o, 0.1, 1.05, yt, 2.05, `#5b3b28`), B(u0 - 0.06, o, 0.08, 1.35, yt + 2.05, 0.22, GL));
-      n && cross(u0 - 0.05, o, l + d + 0.75, !0, 1);
+      n && cross(u0 - 0.05, o, l + d + 0.3, !0, 0.7);
       return lvCemDone(c, t, n, `Cemiterio da Burgueira · Capilla`);
     }
     // Panteones al norte del muro de nichos
@@ -37608,7 +37614,7 @@ vec2 alongWind() {
         B(inner - side * 0.06, i - 0.6, 0.12, 0.2, o + 0.32, 2.05, GL),
         B(inner - side * 0.06, i + 0.6, 0.12, 0.2, o + 0.32, 2.05, GL),
         B(inner - side * 0.06, i, 0.12, 1.4, o + 2.32, 0.2, GL));
-      n && (B(inner - side * 0.05, i, 0.05, 0.8, o + 2.62, 0.3, `#3b3b3a`), cross(inner - side * 0.05, i, p + m + 0.62, !0, 0.85));
+      n && (B(inner - side * 0.05, i, 0.05, 0.8, o + 2.62, 0.3, `#3b3b3a`), cross(inner - side * 0.05, i, p + m + 0.2, !0, 0.55));
       n && r() < 0.6 && c.oval([inner - side * 0.35, o + 0.45, i + 0.75], [0.2, 0.22, 0.2], flowers[Math.floor(r() * flowers.length)], Z, 6);
       vs = e;
     }
@@ -37659,14 +37665,15 @@ vec2 alongWind() {
             h = s2 ? r : n + ((r - n) * (i + 1)) / s,
             m = gmin(l, d, p, h) - 0.4,
             _ = gmax(l, d, p, h),
-            v = o > 55.5 ? 1.25 : 1.85;
+            v = o > 55.5 ? 0.85 : 1.85;
           (B((l + d) / 2, (p + h) / 2, d - l, h - p, m, _ - m + v, `#a39c90`), B((l + d) / 2, (p + h) / 2, d - l + 0.12, h - p + 0.12, _ + v, 0.12, GL));
         }
       }
       // Paseos de jabre: el central y los de los lados del césped
-      for (let e = -3.9; e < 72.3; e += 2) {
-        let t = Math.min(e + 2, 72.3);
-        B(0, (e + t) / 2, 2.3, t - e + 0.02, g(0, (e + t) / 2) - 0.07, 0.1, `#d9d3c5`);
+      for (let e = -3.5; e < 72.3; e += 2) {
+        let t = Math.min(e + 2, e < 28.5 ? 28.6 : 72.3);
+        if (e < 28.5) for (let n of [-3.7, -1.25, 1.25, 3.7]) (e > -0.3 || n < 1.5) && B(n, (e + t) / 2, 2.5, t - e + 0.02, g(n, (e + t) / 2) - 0.07, 0.1, Math.abs(n) < 2 ? `#d9d3c5` : `#cdc6b6`);
+        else B(0, (e + t) / 2, 2.3, t - e + 0.02, g(0, (e + t) / 2) - 0.07, 0.1, `#d9d3c5`);
         if (e > 29.4)
           for (let n of [-4.62, 4.62]) e < 54.6 && B(n, (e + t) / 2, 0.7, t - e + 0.02, g(n, (e + t) / 2) - 0.07, 0.1, `#e9e5dc`);
       }
@@ -40442,7 +40449,8 @@ void main(){
       if (
         (r > 144 ? bn(n, r, 0.36) || vn(n, r, !0) < 1.04 : i < -0.57 || vr(n, r) || _r(n, r) < 1.035) ||
         (r > 160 && r < 290 && C(n, r, 0.4)) ||
-        (n > LVRS_X && lvRSWet(n, r))
+        (n > LVRS_X && lvRSWet(n, r)) ||
+        (r > 2990 && r < 3090 && n > 520 && n < 575 && lvCemPath(n, r))
       )
         continue;
       // Lavado: en los socalcos la hierba se vuelve cepas, en hileras siguiendo las curvas de nivel
