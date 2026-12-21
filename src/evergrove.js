@@ -37403,6 +37403,115 @@ vec2 alongWind() {
       e.place([0, 0, 0]);
     }
   }
+  // Lavado: cierres delante de las casas, a la orilla del camino, como en Burgueira:
+  // muro de cachotería de granito en las casas viejas, sillería con balaustres en
+  // las de los años 80 y bloque gris con verja en las nuevas. Dejan un hueco de
+  // portal frente a la casa y no se ponen en sendas, agua ni encima de nada.
+  var lvCierreList = null;
+  function lvCierres() {
+    if (lvCierreList) return lvCierreList;
+    lvCierreList = [];
+    try {
+      lvParras();
+      for (let e of ur) {
+        if (e.kind === 2 || e.kind === 1 || e.area < 40) continue;
+        let t = f(e.id * 389 + 5);
+        if (t() > 0.6) continue;
+        let n = Math.max(e.w ?? 6, e.d ?? 6) / 2,
+          r = null;
+        for (let i = 0; i < 24; i++) {
+          let a = (i * Math.PI) / 12,
+            o = Math.sin(a),
+            s = Math.cos(a);
+          for (let i = n + 1.5; i < n + 13; i += 0.5)
+            if (vn(e.x + o * i, e.z + s * i) < 2.3) {
+              (!r || i < r.d) && (r = { d: i, o, s });
+              break;
+            }
+        }
+        if (!r) continue;
+        let i = r.d - 0.4,
+          a = e.x + r.o * i,
+          o = e.z + r.s * i,
+          s = -r.s,
+          c = r.o,
+          l = n + 1.6 + t() * 1.5,
+          u = lvLook[e.id] ?? {},
+          d = u.st || (u.w && u.dt === `w` && u.fr === `#3e3a36`) ? 0 : u.blk || u.cl ? 2 : u.w ? 1 : t() < 0.6 ? 0 : 1,
+          p = d === 0 ? 0.95 + t() * 0.3 : d === 1 ? 0.8 : 0.65,
+          m = [];
+        for (let e = -l; e < l - 0.3; e += 1.6) {
+          let t = Math.min(l, e + 1.6);
+          if (e < 1.75 && t > -1.75) continue;
+          let n = [a + s * e, o + c * e],
+            r = [a + s * t, o + c * t],
+            i = [(n[0] + r[0]) / 2, (n[1] + r[1]) / 2];
+          if (
+            [n, r, i].some(
+              ([e, t]) =>
+                vn(e, t) < 1.6 || vn(e, t) > 4.2 || vn(e, t, !0) < 1.6 || bn(e, t, 0.6) || Sn(e, t) || rr(e, t, 0) || lvHorreoHit(e, t, 0.6),
+            ) ||
+            lvParras().some((e) => b(e.x, e.z, ...i) < 30) ||
+            b(...i, ...L) < 2500 ||
+            b(...i, ...Se) < 400
+          )
+            continue;
+          m.push([n, r]);
+        }
+        if (m.length < 2) continue;
+        for (let [e, t] of m) nr(e, t, p, 2);
+        lvCierreList.push({ house: e.id, segs: m, style: d, h: p, seed: e.id });
+      }
+    } catch {}
+    return lvCierreList;
+  }
+  function lvCierre(e, t, n) {
+    for (let r of lvCierres()) {
+      if (r.house !== t.id) continue;
+      let i = f(r.seed * 97 + 1),
+        a = r.h;
+      for (let [t, o] of r.segs) {
+        let s = o[0] - t[0],
+          c = o[1] - t[1],
+          l = Math.hypot(s, c),
+          u = (t[0] + o[0]) / 2,
+          d = (t[1] + o[1]) / 2,
+          p = wn(u, d);
+        e.place([u, p, d], [0, -Math.atan2(c, s), 0]);
+        if (r.style === 0) {
+          // Cachotería: piedras de granito irregulares, con musgo
+          e.box([0, a / 2 - 0.25, 0], [l + 0.03, a + 0.5, 0.42], `#7a766e`);
+          if (n)
+            for (let t = 0; t < 3; t++)
+              for (let n = -l / 2 + 0.05; n < l / 2 - 0.1;) {
+                let r = Math.min(l / 2 - n, 0.3 + i() * 0.45);
+                (e.box(
+                  [n + r / 2, ((t + 0.5) * a) / 3, 0],
+                  [r - 0.03, a / 3 - 0.03, 0.46 + i() * 0.05],
+                  i() < 0.15 ? J(`#5f6b4a`, `#7d8660`, i()) : J(`#7d7970`, `#aaa59a`, i()),
+                  [0, 0, (i() - 0.5) * 0.06],
+                ),
+                  (n += r));
+              }
+          e.box([0, a + 0.05, 0], [l, 0.1, 0.48], J(`#8a867d`, `#a39e94`, i()));
+        } else if (r.style === 1) {
+          // Sillería con balaustres de granito
+          (e.box([0, 0.25 - 0.25, 0], [l + 0.02, 0.5 + 0.5, 0.36], `#bdb8ad`), e.box([0, 0.52, 0], [l, 0.06, 0.42], `#cac5b9`));
+          if (n) for (let t = -l / 2 + 0.16; t < l / 2 - 0.1; t += 0.24) e.pole([t, 0.55, 0], [t, a + 0.25, 0], 0.07, 0.05, `#c3beb2`, 5);
+          (e.box([0, a + 0.3, 0], [l, 0.1, 0.3], `#cac5b9`), e.box([l / 2, (a + 0.35) / 2 - 0.2, 0], [0.32, a + 0.75, 0.32], `#b5b0a5`));
+        } else {
+          // Bloque gris con verja
+          (e.box([0, a / 2 - 0.25, 0], [l + 0.02, a + 0.5, 0.22], `#9b9a94`), e.box([0, a + 0.03, 0], [l, 0.06, 0.26], `#b3b2ac`));
+          if (n) {
+            e.box([0, a + 0.75, 0], [l, 0.04, 0.04], `#2f3333`);
+            for (let t = -l / 2 + 0.1; t < l / 2; t += 0.14) e.box([t, a + 0.42, 0], [0.025, 0.72, 0.025], `#2f3333`);
+          }
+          e.box([l / 2, (a + 0.85) / 2 - 0.2, 0], [0.24, a + 1.25, 0.24], `#9b9a94`);
+        }
+      }
+      e.place([0, 0, 0]);
+    }
+  }
   function cE(e, t, n) {
     let { id: r, area: i, kind: a, edge: o } = e,
       s = f(r * 9929 + 17),
@@ -37554,7 +37663,7 @@ vec2 alongWind() {
           vn(t + o, i + u) > 1.26 && iE(c, n, wn(t + o, i + u) - l, 0.718, r + 10 * e, 0.94 + s() * 0.41);
         }
     }
-    (_ || rE(c, e, b, x, n), c.place([0, 0, 0]), lvHorreo(c, e, n), lvParra(c, e, n));
+    (_ || rE(c, e, b, x, n), c.place([0, 0, 0]), lvHorreo(c, e, n), lvParra(c, e, n), lvCierre(c, e, n));
     let D = c.build(t.lit, n);
     if (LK.shop && n) {
       let { x: e, y: t, z: n, yaw: r } = T[E],
@@ -47385,6 +47494,7 @@ void main(){
           },
           church: () => ({ x: L[0], z: L[1] }),
           parras: () => lvParras().map((e) => [Math.round(e.x), Math.round(e.z), e.house]),
+          cierres: () => lvCierres().map((e) => [Math.round(e.segs[0][0][0]), Math.round(e.segs[0][0][1]), e.house, e.style, e.segs.length]),
           festival: () => (f.space === `earth` && !f.inside ? (lr?.info ?? null) : null),
           release: (e) => (f.space === `earth` && !f.inside ? (Se?.release(!!e, ta), !0) : !1),
         },
