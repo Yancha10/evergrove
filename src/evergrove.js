@@ -34754,8 +34754,164 @@ vec2 alongWind() {
     let r = new K(new p1(0.28 * e, 0.9 * e, 6), sC(0xffd36a));
     return ((r.position.y = 0.5 * e), t.add(n, r), t);
   }
+  // Lavado: Nadal más bonito y más barato de dibujar. Abeto de seis pisos con las puntas
+  // escarchadas, guirnalda en espiral de luces cálidas que titilan despacio (una sola malla
+  // instanciada para árbol y puente), estrella de cinco puntas con halo, regalos al pie y
+  // guirnaldas colgando en las barandillas del puente. De día las luces se ven apagadas.
+  function lvGlowTex() {
+    let e = document.createElement(`canvas`);
+    e.width = e.height = 64;
+    let t = e.getContext(`2d`);
+    if (t) {
+      let e = t.createRadialGradient(32, 32, 0, 32, 32, 32);
+      (e.addColorStop(0, `rgba(255,255,255,1)`), e.addColorStop(0.22, `rgba(255,255,255,.55)`), e.addColorStop(1, `rgba(255,255,255,0)`), (t.fillStyle = e), t.fillRect(0, 0, 64, 64));
+    }
+    let n = new a1(e);
+    return ((n.colorSpace = nd), n);
+  }
+  function lvNadal(t, n, r) {
+    let [x0, z0] = t.square,
+      y0 = n(x0, z0),
+      q = lvQ,
+      rnd = f(4242),
+      green = new G(0x2b5a3c),
+      frost = new G(0x2b5a3c).lerp(new G(0xe9eef2), 0.42),
+      cone = new p1(1, 1, 18, 1, !0);
+    cone.translate(0, 0.5, 0);
+    let pos = cone.attributes.position,
+      col = new Float32Array(pos.count * 3);
+    for (let e = 0; e < pos.count; e++) {
+      let t = pos.getY(e) > 0.5 ? green : frost;
+      ((col[e * 3] = t.r), (col[e * 3 + 1] = t.g), (col[e * 3 + 2] = t.b));
+    }
+    cone.setAttribute(`color`, new eh(col, 3));
+    let fir = new S0({ vertexColors: !0, side: 2 }),
+      tiers = [];
+    for (let e = 0; e < 6; e++) {
+      let t = [2.55 - e * 0.38, 1.9 - e * 0.12, 0.85 + e * 0.98],
+        n = new K(cone, fir);
+      (n.scale.set(t[0], t[1], t[0]), n.position.set(x0, y0 + t[2], z0), (n.rotation.y = e * 0.7), r.add(n), tiers.push(t));
+    }
+    let top = tiers[5][2] + tiers[5][1],
+      hull = (e) => tiers.reduce((t, [n, r, i]) => (e >= i && e <= i + r ? Math.max(t, n * (1 - (e - i) / r)) : t), 0),
+      trunk = new K(new f1(0.2, 0.3, 1.1, 9), new S0({ color: 0x5b3a25 }));
+    (trunk.position.set(x0, y0 + 0.55, z0), r.add(trunk));
+    // Luces: posiciones y color de cada bombilla (árbol y puente).
+    let pal = [0xffd9a0, 0xffd9a0, 0xffe7c2, 0xffb85c, 0xff7a6b, 0x9fd8ff, 0xb7f5a0],
+      lp = [],
+      base = [],
+      ph = [],
+      add = (e, t, n, r) => {
+        (lp.push(e, t, n), base.push(new G(r)), ph.push(rnd() * 6.28, 0.5 + rnd() * 1.3));
+      },
+      N = q > 0 ? 170 : 90;
+    for (let e = 0; e < N; e++) {
+      let t = (e + 0.5) / N,
+        n = 0.95 + t * (top - 1.25),
+        r = t * Math.PI * 15 + rnd() * 0.12,
+        i = hull(n) + 0.06;
+      add(x0 + Math.cos(r) * i, y0 + n, z0 + Math.sin(r) * i, pal[(rnd() * pal.length) | 0]);
+    }
+    let b = t.bridge,
+      segs = Math.max(2, Math.round(b.length / 4)),
+      per = q > 0 ? 9 : 5;
+    for (let e of [-1, 1])
+      for (let t = 0; t < segs; t++)
+        for (let r = 0; r < per; r++) {
+          let i = (r + 0.5) / per,
+            a = b.z - b.length / 2 + ((t + i) / segs) * b.length;
+          add(b.x + e * 1.9, n(b.x, a) + 1.62 - 0.32 * Math.sin(Math.PI * i), a, r % 3 ? 0xffd9a0 : pal[(t + r + (e > 0 ? 2 : 0)) % pal.length]);
+        }
+    let M = new df(),
+      bulbMat = new hg({ color: 0xffffff }),
+      bulbs = new l_(new f0(0.065, 6, 4), bulbMat, base.length);
+    ((bulbMat.toneMapped = !1), (bulbs.frustumCulled = !1));
+    for (let e = 0; e < base.length; e++) (M.makeTranslation(lp[e * 3], lp[e * 3 + 1], lp[e * 3 + 2]), bulbs.setMatrixAt(e, M), bulbs.setColorAt(e, base[e]));
+    r.add(bulbs);
+    let tex = lvGlowTex(),
+      halo = null,
+      haloMat = null;
+    if (q > 0) {
+      let e = new fh(),
+        t = new Float32Array(base.length * 3);
+      base.forEach((e, n) => ((t[n * 3] = e.r), (t[n * 3 + 1] = e.g), (t[n * 3 + 2] = e.b)));
+      (e.setAttribute(`position`, new eh(new Float32Array(lp), 3)), e.setAttribute(`color`, new eh(t, 3)));
+      haloMat = new T_({ size: 0.45, map: tex, vertexColors: !0, transparent: !0, depthWrite: !1, blending: 2, sizeAttenuation: !0 });
+      ((haloMat.toneMapped = !1), (halo = new r1(e, haloMat)), (halo.frustumCulled = !1), r.add(halo));
+    }
+    // Estrella de cinco puntas con un poco de grosor.
+    let sv = [0, 0, 0.045, 0, 0, -0.045],
+      si = [];
+    for (let e = 0; e < 10; e++) {
+      let t = Math.PI / 2 + (e * Math.PI) / 5,
+        n = e % 2 ? 0.17 : 0.42;
+      sv.push(Math.cos(t) * n, Math.sin(t) * n, 0);
+    }
+    for (let e = 0; e < 10; e++) {
+      let t = 2 + e,
+        n = 2 + ((e + 1) % 10);
+      si.push(0, t, n, 1, n, t);
+    }
+    let sg = new fh();
+    (sg.setAttribute(`position`, new eh(new Float32Array(sv), 3)), sg.setIndex(si), sg.computeVertexNormals());
+    let starMat = new hg({ color: 0xffd76a, side: 2 });
+    starMat.toneMapped = !1;
+    let star = new K(sg, starMat);
+    (star.position.set(x0, y0 + top + 0.32, z0), r.add(star));
+    let glowMat = new Sh({ map: tex, color: 0xffe2a0, transparent: !0, depthWrite: !1, blending: 2 }),
+      glow = new lg(glowMat);
+    ((glowMat.toneMapped = !1), glow.position.copy(star.position), glow.scale.set(2.2, 2.2, 1), r.add(glow));
+    // Regalos al pie del árbol.
+    let box = new l1(1, 1, 1),
+      mats = new Map(),
+      mat = (e) => (mats.has(e) || mats.set(e, new S0({ color: e })), mats.get(e));
+    [
+      [0xb8423a, 0xf2d27a],
+      [0x2f6b4f, 0xf4efe2],
+      [0x3d5a8a, 0xf2d27a],
+      [0xf1e6d0, 0xb8423a],
+      [0x7d4f96, 0xf4efe2],
+      [0xd9a441, 0x7a2e2a],
+    ].forEach(([e, t], i) => {
+      let a = i * 1.07 + 0.4,
+        o = 1.2 + (i % 2) * 0.5,
+        s = 0.36 + rnd() * 0.28,
+        c = 0.28 + rnd() * 0.3,
+        l = x0 + Math.cos(a) * o,
+        u = z0 + Math.sin(a) * o,
+        d = new W();
+      (d.position.set(l, n(l, u), u), (d.rotation.y = rnd() * 3));
+      let p = new K(box, mat(e)),
+        m = new K(box, mat(t)),
+        h = new K(box, mat(t));
+      (p.scale.set(s, c, s * 0.9), m.scale.set(s * 1.03, c * 1.02, 0.07), h.scale.set(0.07, c * 1.02, s * 0.93));
+      for (let e of [p, m, h]) e.position.y = c / 2;
+      (d.add(p, m, h), r.add(d));
+    });
+    let light = new ny(0xffd8a0, 30, 16);
+    (light.position.set(x0, y0 + 3, z0), r.add(light));
+    let tmp = new G();
+    return {
+      info: { key: `nadal`, x: x0, z: z0, y: y0, top: y0 + top, hull: (e) => hull(e - y0) },
+      tick(e, t, n) {
+        let r = t ? 1 - Math.min(1, Math.max(0, ((t.light ?? 0) - 0.22) / 0.4)) : 1,
+          i = 0.42 + 0.58 * r;
+        for (let t = 0; t < base.length; t++) {
+          let r = n ? 0.92 : 0.8 + 0.2 * Math.sin(e * ph[t * 2 + 1] + ph[t * 2]);
+          bulbs.setColorAt(t, tmp.copy(base[t]).multiplyScalar(i * r));
+        }
+        (bulbs.instanceColor && (bulbs.instanceColor.needsUpdate = !0),
+          halo && ((haloMat.opacity = 0.9 * r), (halo.visible = r > 0.03)),
+          (star.rotation.y = n ? 0.3 : e * 0.35),
+          (glowMat.opacity = 0.25 + 0.65 * r));
+        let a = 2.1 + (n ? 0 : 0.15 * Math.sin(e * 1.3));
+        (glow.scale.set(a, a, 1), (light.intensity = 4 + 30 * r));
+      },
+    };
+  }
   function lC(e, t, n) {
-    let r = new W();
+    let r = new W(),
+      lvX = null;
     r.name = `Fiesta · ` + rC[e];
     let i = f(e.length * 99),
       a = [],
@@ -34812,38 +34968,12 @@ vec2 alongWind() {
         }
       }
     }
-    if (e === `nadal`) {
-      let [e, o] = t.square,
-        s = n(e, o),
-        c = new S0({ color: 3107653 });
-      for (let t = 0; t < 4; t++) {
-        let n = new K(new p1(2.4 - t * 0.5, 2.2, 10), c);
-        (n.position.set(e, s + 1.5 + t * 1.3, o), r.add(n));
-      }
-      let l = new K(new l0(0.35), sC(0xffe27a));
-      (l.position.set(e, s + 7, o), r.add(l), a.push(l));
-      let u = [0xff5a4a, 0xffd36a, 7000575, 0xa6ff8a, 0xff9ae0];
-      for (let t = 0; t < 70; t++) {
-        let n = i(),
-          c = (2.4 - n * 2) * 0.95,
-          l = t * 2.4,
-          d = new K(new f0(0.07, 6, 4), sC(u[t % u.length]));
-        (d.position.set(e + Math.cos(l) * c, s + 0.7 + n * 5.6, o + Math.sin(l) * c), r.add(d), a.push(d));
-      }
-      let d = new ny(0xffd8a0, 30, 16);
-      (d.position.set(e, s + 3, o), r.add(d));
-      let f = t.bridge;
-      for (let e = 0; e < 40; e++) {
-        let t = f.z - f.length / 2 + (e / 39) * f.length;
-        for (let i of [-1, 1]) {
-          let o = new K(new f0(0.06, 6, 4), sC(u[(e + (i > 0 ? 2 : 0)) % u.length]));
-          (o.position.set(f.x + i * 1.9, n(f.x, t) + 1.5 + Math.sin(e * 0.8) * 0.12, t), r.add(o), a.push(o));
-        }
-      }
-    }
+    if (e === `nadal`) lvX = lvNadal(t, n, r);
     return {
       root: r,
-      tick(t) {
+      info: lvX?.info ?? { key: e },
+      tick(t, lvE, lvC) {
+        lvX?.tick(t, lvE, lvC);
         a.forEach((n, r) => {
           let i = n.userData;
           if (i.speed !== void 0) {
@@ -45685,6 +45815,7 @@ void main(){
         z,
       )),
         I.add(lr.root),
+        e === `nadal` && lr.info?.x != null && f.objects.push({ x: lr.info.x, z: lr.info.z, r: 2.15, h: 7 }), // Lavado: el abeto de Nadal ya no se atraviesa
         dr !== e && ((dr = e), i.warn(`Hoy el mundo celebra: ` + rC[e] + `.`)));
     }
     let pr = nC(),
@@ -46760,7 +46891,7 @@ void main(){
         Date.now() >= Math.min(Ea, to) && no(),
         Ta.update(l.hour, f.pos),
         Ti.tick(o, ta),
-        f.space === `earth` && lr?.tick(ta),
+        f.space === `earth` && lr?.tick(ta, l, n.motion),
         sr(),
         yn?.tick(ta),
         yi(o),
@@ -46973,6 +47104,7 @@ void main(){
             return n ? (ao(`earth`, n), !0) : !1;
           },
           church: () => ({ x: L[0], z: L[1] }),
+          festival: () => (f.space === `earth` && !f.inside ? (lr?.info ?? null) : null),
           release: (e) => (f.space === `earth` && !f.inside ? (Se?.release(!!e, ta), !0) : !1),
         },
         go: oo,
