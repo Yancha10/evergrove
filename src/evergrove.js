@@ -36487,8 +36487,72 @@ vec2 alongWind() {
     }
     return n;
   }
+  // Lavado: humo de las chimeneas de las aldeas, más en otoño, invierno y al anochecer.
+  var lvChimneys = new Map();
+  function lvSmoke(e) {
+    let t = 16,
+      n = 9,
+      r = new Float32Array(t * n * 3).fill(-1e3),
+      i = new Float32Array(t * n),
+      a = f(4242);
+    for (let e = 0; e < t; e++) for (let t = 0; t < n; t++) i[e * n + t] = t / n + a() * 0.05 + e * 0.37;
+    let o = new fh();
+    (o.setAttribute(`position`, new eh(r, 3)), o.setAttribute(`phase`, new eh(i, 1)));
+    r = o.attributes.position.array;
+    let s = { value: 0.5 },
+      c = { value: new G(`#d8d4cc`) },
+      l = new v0({
+        transparent: !0,
+        depthWrite: !1,
+        uniforms: { clock: e.time, wind: e.wind, amount: s, tint: c },
+        vertexShader: `uniform float clock,wind,amount;attribute float phase;varying float vA;
+  void main(){
+   float t=fract(clock*.075+phase);vec3 pt=position;
+   pt.y+=t*5.;
+   pt.x+=t*t*(1.2+2.4*wind)+sin(clock*.7+phase*20.)*.3*t;
+   pt.z+=t*t*(.5+.8*wind)+cos(clock*.53+phase*13.)*.25*t;
+   vec4 mv=viewMatrix*vec4(pt,1.);gl_Position=projectionMatrix*mv;
+   gl_PointSize=clamp((70.+330.*t)/max(1.,-mv.z),0.,90.);
+   vA=amount*(1.-t)*smoothstep(0.,.1,t)*(1.-smoothstep(110.,160.,-mv.z))*step(-500.,position.y);
+  }`,
+        fragmentShader: `uniform vec3 tint;varying float vA;
+  void main(){vec2 uv=gl_PointCoord-.5;float r=length(uv);float a=(1.-smoothstep(.12,.5,r))*vA*.55;
+   if(a<.004)discard;gl_FragColor=vec4(tint*(1.-.25*r),a);
+   #include <colorspace_fragment>
+  }`,
+      });
+    l.userData.owned = !0;
+    let u = new r1(o, l);
+    ((u.frustumCulled = !1), (u.name = `Humo de chimeneas`), (u.renderOrder = 5));
+    let d = -1e9,
+      p = -1e9,
+      m = 0;
+    return {
+      root: u,
+      tick(e, i, a) {
+        if (a) {
+          let e = a.weights,
+            t = Math.min(1, e[2] * 0.7 + e[3] + (1 - a.light) * 0.5 + a.golden * 0.4);
+          ((s.value = 0.3 + 0.7 * t), c.value.set(`#d9d5ce`).lerp(Ex(`#5d6577`), 1 - a.light));
+        }
+        if (Math.hypot(e - d, i - p) < 6 && m === lvChimneys.size) return;
+        ((d = e), (p = i), (m = lvChimneys.size));
+        let f = [...lvChimneys.values()]
+          .map((t) => [Math.hypot(t[0] - e, t[2] - i), t])
+          .filter((e) => e[0] < 150)
+          .sort((e, t) => e[0] - t[0])
+          .slice(0, t);
+        r.fill(-1e3);
+        for (let [e, [, t]] of f.entries()) for (let i = 0; i < n; i++) r.set(t, (e * n + i) * 3);
+        o.attributes.position.needsUpdate = !0;
+      },
+    };
+  }
   function rE(e, t, n, r, i) {
     let { points: a, x: o, z: s, yaw: c, d: l, id: u } = t,
+      o_ = o,
+      s_ = s,
+      n_ = n,
       d = l * 0.5,
       f = Math.min(3.48, d * (r ? 0.278 : 0.433)),
       p = r ? `#72675e` : [`#ae563b`, `#b45132`, `#ba6544`, `#974738`, `#b96944`][u % 5],
@@ -36538,6 +36602,7 @@ vec2 alongWind() {
       )
         continue;
       let s = a + (o - a) * 0.31;
+      lvChimneys.set(u, [o_ + s * Math.cos(c) + 0.33 * Math.sin(c), n_ + f + 1.45, s_ - s * Math.sin(c) + 0.33 * Math.cos(c)]);
       e.box([s, f + 0.3, 0.33], [0.61, 1.46, 0.57], eE)
         .box([s, f + 1.05, 0.33], [0.76, 0.159, 0.72], wT)
         .box([s, f + 1.21, 0.33], [0.54, 0.18, 0.51], ET)
@@ -39343,7 +39408,8 @@ void main(){
       },
     };
   }
-  var lvPonds = [];
+  var lvPonds = [],
+    lvSmk = null;
   // Lavado: uniformes del cielo compartidos con el agua (sol, colores, lluvia).
   var lvSkyUniforms = null;
   function lvSkyU() {
@@ -45521,7 +45587,7 @@ void main(){
       if (f.space !== `earth` || f.inside) return;
       let t = ca;
       (t &&
-        (ui.tick(ta, f.pos.x, f.pos.z, t.weights, t.wind, t), di.tick(ta, f.pos.x, f.pos.z, t.cloud, t.weather, t.light)),
+        (ui.tick(ta, f.pos.x, f.pos.z, t.weights, t.wind, t), di.tick(ta, f.pos.x, f.pos.z, t.cloud, t.weather, t.light), lvSmk?.tick(f.pos.x, f.pos.z, t)),
         pi && f.pos.distanceTo(new U(pi.x, f.pos.y, pi.z)) < 3.5 && (pi = void 0),
         fi.tick(ta, f.pos, pi));
       for (let e of oe) {
@@ -45796,7 +45862,7 @@ void main(){
             I.add(Se.root, tD(u, f.objects)),
             ar(),
             fr(),
-            I.add(ui.root, di.root, fi.root, px(gt.x, gt.z)),
+            I.add(ui.root, di.root, fi.root, px(gt.x, gt.z), (lvSmk = lvSmoke(u)).root),
             window.setTimeout(vi, 2500));
           {
             let e = new K(new f0(1.7, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), new S0({ color: 0x9a6a40 }));
