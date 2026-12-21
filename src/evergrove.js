@@ -34497,6 +34497,23 @@ vec2 alongWind() {
   (cx(), x(), di());
   var eC = (e) => new S0({ color: e }),
     tC = {
+      // Lavado: conejos que corretean a saltos por los prados del roble.
+      rabbit: function () {
+        let e = new W(),
+          t = eC(0x9b8471),
+          n = eC(0xf3ece2),
+          r = new K(new f0(0.13, 10, 8), t);
+        (r.scale.set(1, 0.85, 1.35), (r.position.y = 0.13));
+        let i = new K(new f0(0.085, 10, 8), t);
+        i.position.set(0, 0.24, 0.15);
+        let a = new K(new f0(0.055, 8, 6), n);
+        a.position.set(0, 0.16, -0.17);
+        for (let n of [-1, 1]) {
+          let r = new K(new f0(0.03, 6, 5), t);
+          (r.scale.set(0.7, 2.9, 0.5), r.position.set(n * 0.035, 0.36, 0.12), (r.rotation.z = n * -0.18), (r.rotation.x = -0.25), e.add(r));
+        }
+        return (e.add(r, i, a), e);
+      },
       squirrel: function () {
         let e = new W(),
           t = eC(0xb5622e),
@@ -34613,7 +34630,7 @@ vec2 alongWind() {
         r.set(c, l),
         (i = s),
         s === `oak`
-          ? d(`squirrel`, c, l, 6)
+          ? (d(`squirrel`, c, l, 6), d(`rabbit`, c, l, 3))
           : s === `ice`
             ? d(`deer`, c, l, 4)
             : s === `burg`
@@ -34634,7 +34651,7 @@ vec2 alongWind() {
       tick(e, o, c, d, f, m) {
         (c !== i || Math.hypot(d - r.x, f - r.y) > 55) && p(c, d, f);
         for (let i of n) {
-          let n = i.kind === `deer` ? 1.3 : i.kind === `gull` ? 5 : i.kind === `squirrel` ? 2.4 : 1.6,
+          let n = i.kind === `deer` ? 1.3 : i.kind === `gull` ? 5 : i.kind === `squirrel` ? 2.4 : i.kind === `rabbit` ? 2.1 : 1.6,
             a = Math.hypot(d - i.x, f - i.z);
           if (
             (a < 3.5 && i.kind !== `gull` && ((i.tx = i.x + (i.x - d) * 2), (i.tz = i.z + (i.z - f) * 2), (i.wait = 0)),
@@ -34663,7 +34680,12 @@ vec2 alongWind() {
               Er(c, l, [], !1) ? (i.wait = 0.5) : ((i.x = c), (i.z = l), (i.mesh.rotation.y = Math.atan2(r, o)));
             }
           }
-          let s = i.kind === `squirrel` && i.wait <= 0 ? Math.abs(Math.sin(o * 12 + i.phase)) * 0.12 : 0;
+          let s =
+            i.kind === `squirrel` && i.wait <= 0
+              ? Math.abs(Math.sin(o * 12 + i.phase)) * 0.12
+              : i.kind === `rabbit` && i.wait <= 0
+                ? Math.abs(Math.sin(o * 8.5 + i.phase)) * 0.2
+                : 0;
           if ((i.mesh.position.set(i.x, z(i.x, i.z) + s, i.z), i.kind === `deer`))
             for (let e of i.mesh.children)
               e.userData.leg !== void 0 &&
