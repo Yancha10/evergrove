@@ -63,6 +63,7 @@ Un plugin se puede apagar sin borrarlo con `"plugins": { "mi-funcion": false }` 
 | `campanas` | La iglesia da las horas (8 a 21) con campanadas graves que se oyen según la distancia. |
 | `velas` | «Encender una vela a San Pedro» deja una vela encendida en la barandilla del altar; con el chat, la ven los demás. |
 | `compartir-sitio` | Enlaces `…/#ir=x,z` que llevan a un punto concreto; en el chat, «···» → «Copiar enlace a este sitio». |
+| `motas` | Motas de polvo doradas flotando dentro de casas e iglesia durante el día. |
 | `pistas` | Avisos breves la primera vez que entras en una casa con escalera o en la iglesia. |
 | `panel-dev` | Panel técnico con `?dev` al final de la dirección (F3 lo oculta). |
 
