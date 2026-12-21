@@ -354,6 +354,7 @@ body.cine .lv-chat{display:none!important}
           avatars && setTimeout(feedAvatars, 0);
           for (const id of [...peers.keys()]) drop(id);
           box.hidden = !0;
+          btn.caption && (btn.caption.textContent = `Charlar`);
         }
       }
       form.onsubmit = (e) => {
@@ -464,6 +465,8 @@ body.cine .lv-chat{display:none!important}
           });
         }
         count.textContent = peers.size ? (peers.size === 1 ? `1 paseante cerca` : `${peers.size} paseantes cerca`) : E.net.online ? `Nadie cerca ahora mismo` : `Conectando…`;
+        // En el botón, cuánta gente hay cerca (sin abrir el chat).
+        btn.caption && (btn.caption.textContent = peers.size ? `Charlar · ${peers.size}` : `Charlar`);
       });
       E.bus.on(`space`, () => {
         for (const id of [...peers.keys()]) drop(id);
