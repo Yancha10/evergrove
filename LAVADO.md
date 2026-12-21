@@ -95,6 +95,15 @@ usa **Supabase Realtime (Broadcast)**, que tiene plan gratuito y no necesita ser
 Para probar sin servicio: `EVERGROVE_CHAT=local node tools/build.mjs` (habla entre pestañas
 del mismo navegador).
 
+Cuota: el plan gratuito de Supabase limita las conexiones a la vez y los mensajes al mes.
+Para gastar poco, el mundo se divide en celdas de 80 m y cada paseante solo escucha las 4 de su
+alrededor; la posición solo se envía al andar (cada 650 ms con Supabase, ajustable con
+`chat.posInterval`) y nada si el chat está apagado. Si la cuota se queda corta, se sube
+`posInterval` o se pasa a un plan de pago (eso lo decides tú en Supabase).
+
+Comprobación en *Realtime → Settings*: que esté permitido el acceso público a los canales
+(*Allow public access*); el chat usa canales públicos de Broadcast, sin base de datos.
+
 ## Voz de cercanía (experimental)
 
 Archivo: `src/plugins/voz-cercania.js`. Se activa en «A tu ritmo → Voz de cercanía». Con la

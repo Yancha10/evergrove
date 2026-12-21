@@ -48,6 +48,9 @@
   E.storage.set(`chat:me`, me);
   const hue = (id) => [...String(id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
   const muted = new Set(E.storage.get(`chat:muted`, []));
+  // Cada cuánto se envía la posición al andar. Con un servicio real se espacia más para no
+  // gastar la cuota de mensajes (los demás ven el movimiento suavizado igualmente).
+  const posMs = E.config.chat?.posInterval ?? (E.net?.provider === `supabase` ? 650 : 280);
   let sound = E.storage.get(`chat:sound`, !0),
     lastChime = -1e9,
     lastRel = -1e9;
@@ -376,7 +379,15 @@
         }
         ((p.tx = x), (p.tz = z), Number.isFinite(+d.y) && (p.ty = +d.y), (p.seen = performance.now()));
         if (avatars && ev === `pos`) {
-          p.st = readState(d.st);
+          const st = readState(d.st),
+            now = performance.now();
+          // Velocidad estimada para que la figura no avance a saltos entre mensajes.
+          if (st?.p && p.st?.p && now - p.stAt > 50 && now - p.stAt < 2e3) {
+            const k = 1 / (now - p.stAt),
+              v = [(st.p[0] - p.st.p[0]) * k, (st.p[1] - p.st.p[1]) * k, (st.p[2] - p.st.p[2]) * k];
+            p.vel = Math.hypot(v[0], v[2]) < 0.012 ? v : null;
+          } else p.vel = null;
+          ((p.st = st), (p.stAt = now));
         }
         if (ev === `msg` && dist <= R * 1.15) {
           const text = clean(d.text, cfg.maxLength);
@@ -399,7 +410,10 @@
           for (const p of peers.values()) {
             const fig = !!p.st && p.st.zone === zone;
             for (const c of p.node.children.slice(0, 3)) c.visible = !fig;
-            fig && list.push({ id: `chat:` + p.id, ...p.st, tag: p.name });
+            if (!fig) continue;
+            const e = Math.min(performance.now() - p.stAt, posMs * 1.6),
+              pp = p.vel && p.st.p ? p.st.p.map((c, i) => c + p.vel[i] * e) : p.st.p;
+            list.push({ id: `chat:` + p.id, ...p.st, p: pp, tag: p.name });
           }
           E.api.receive(list);
         } catch {}
@@ -421,7 +435,7 @@
         if ((acc += dt) < (avatars ? 0.1 : 0.5)) return;
         acc = 0;
         const moved = Math.hypot(pl.x - last.x, pl.z - last.z);
-        if ((moved > 0.3 && now - lastSend > (avatars ? 280 : 1200)) || now - lastSend > (avatars ? 2500 : 6000)) {
+        if ((moved > 0.3 && now - lastSend > (avatars ? posMs : 1200)) || now - lastSend > (avatars ? posMs * 9 : 6000)) {
           ((last = { x: pl.x, z: pl.z }), (lastSend = now));
           E.net.send(`pos`, {
             id: me.id,
