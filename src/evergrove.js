@@ -5790,6 +5790,17 @@
     pantheon: { lead: [`piano`, `strings`, `choir`], pad: [`strings`, `choir`], arp: [`harp`, `piano`], bass: `cello`, counter: `strings`, perc: 0, hall: 0.7, room: 0.1, sev: 0.4 },
     sanctuary: { lead: [`kalimba`, `flute`, `harp`], pad: [`pad`, `strings`], arp: [`harp`, `kalimba`], bass: `pad`, counter: `flute`, perc: 0, hall: 0.45, room: 0.2, sev: 0.4 },
   };
+  // De noche la melodía pasa a instrumentos más suaves.
+  var LV_NIGHT = {
+    oak: [`piano`, `harp`],
+    burg: [`harp`, `flute`],
+    pool: [`kalimba`, `ney`],
+    ice: [`glass`, `celesta`],
+    home: [`musicbox`, `piano`],
+    amber: [`guitar`, `kalimba`],
+    nacre: [`kalimba`, `celesta`],
+    sanctuary: [`harp`, `kalimba`],
+  };
   var LV_PROGS = [
     [0, 5, 3, 4],
     [0, 3, 5, 4],
@@ -5850,7 +5861,7 @@
       },
       v = o(LV_PROGS),
       y = o(LV_PROGS.filter((e) => e !== v)),
-      b = i.lead[t % i.lead.length],
+      b = c && LV_NIGHT[e] && a() < 0.75 ? LV_NIGHT[e][t % 2] : i.lead[t % i.lead.length],
       x = i.pad[t % i.pad.length],
       S = i.arp.length ? i.arp[(t + 1) % i.arp.length] : null,
       C = [],
@@ -5930,7 +5941,7 @@
           t.forEach((t, i) => (a() < 0.86 || i === 0) && T(s + i * n, S, e[t] - (S === `musicbox` || S === `celesta` ? 0 : 12), n * 2.2, 0.32 * r, t % 2 ? 0.35 : -0.35));
         }
         // Percusión suave
-        if (i.perc && n !== `intro` && n !== `outro`) {
+        if (i.perc && !c && n !== `intro` && n !== `outro`) {
           for (let e = 0; e < u; e++) {
             let t = s + e * h;
             i.perc === 3
@@ -5991,8 +6002,17 @@
     let I = 2,
       L = (e) => (w += e * u * h);
     (N(v, I, `intro`, 0.7), L(I));
+    // Lavado: tres formas de canción (ABA, AABA con subida de tono final, ABCA con puente
+    // en el que el contracanto toma la melodía), para que no suenen todas igual.
+    let lvForm = Math.floor(a() * 3);
     (N(v, 8, `a`, 0.85), P(v, 0, b, 0.85), P(v, 4, b, 0.85, 0, 1), L(8));
+    lvForm === 1 && (N(v, 8, `a2`, 0.9), P(v, 0, b, 0.9), F(v, 0, 0.75), P(v, 4, b, 0.9, 0, 1), F(v, 4, 0.75), L(8));
     (N(y, 8, `b`, 1), P(y, 0, b, 0.95, 2), F(y, 0, 0.9), P(y, 4, b, 0.95, 2), F(y, 4, 0.9), L(8));
+    if (lvForm === 2) {
+      let e = o(LV_PROGS.filter((e) => e !== v && e !== y));
+      (N(e, 8, `b`, 0.9), P(e, 0, i.counter, 0.85, 4), P(e, 4, i.counter, 0.85, 4, 1), L(8));
+    }
+    lvForm === 1 && !r.drone && (p += 2);
     (N(v, 8, `a2`, 0.95), P(v, 0, b, 0.9), F(v, 0, 0.8), P(v, 4, b, 0.9, 0, 1), F(v, 4, 0.8), L(8));
     (N([v[0], v[3], v[0], 0], 3, `outro`, 0.65), L(3.6));
     C.sort((e, t) => e.t - t.t);
