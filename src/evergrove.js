@@ -324,10 +324,42 @@
     if (Number.isSafeInteger(n))
       return { land: t[1], ordinal: n, level: Math.floor((n - 1) / 24) + 1, place: ((n - 1) % 24) + 1 };
   }
+  // Lavado: el sistema solar. Siete mundos más para caminar, con su color, su tamaño y su música.
+  function lvSolList() {
+    return {
+      mercury: { name: `Mercurio`, r: 20, base: `moon`, sky: 0xd9d2c8, desc: `Roca gris y cráteres, el más cerca del Sol` },
+      venus: { name: `Venus`, r: 29, base: `amber`, sky: 0xf2d39a, desc: `Nubes doradas y suelo caliente de color miel` },
+      mars: { name: `Marte`, r: 24, base: `amber`, sky: 0xe7a77c, desc: `Polvo rojo, cañones y dos lunas pequeñas` },
+      jupiter: { name: `Júpiter`, r: 44, base: `amber`, sky: 0xf0dcc0, desc: `El gigante de bandas, con su gran mancha roja` },
+      saturn: { name: `Saturno`, r: 40, base: `amber`, sky: 0xf4e4bc, desc: `Bandas de crema y los anillos en el cielo` },
+      uranus: { name: `Urano`, r: 34, base: `nacre`, sky: 0xc8f0ef, desc: `Hielo azul verdoso que gira de lado` },
+      neptune: { name: `Neptuno`, r: 33, base: `nacre`, sky: 0x9fbcf0, desc: `Azul profundo y vientos que no paran` },
+    };
+  }
+  function lvSol(e) {
+    return !!e && Object.hasOwn(lvSolList(), e);
+  }
+  function lvSolPatch(e, t) {
+    if (!e) return e;
+    for (let [n, r] of Object.entries(lvSolList())) e[n] ??= t ? t(n, r) : e[r.base];
+    return e;
+  }
+  function lvSolThings(e, t) {
+    let n = {
+      mercury: [`piedra de Mercurio`, `piedras`, 0xbdb6ac, `Un día en Mercurio dura más que su año.`, `De día hace un calor de horno y de noche un frío de hielo.`, `Desde aquí el Sol se ve tres veces más grande.`],
+      venus: [`perla de nube`, `perlas`, 0xffe3a8, `Venus gira al revés: aquí el Sol sale por el oeste.`, `Es el planeta más caliente, aunque Mercurio esté más cerca del Sol.`, `Desde la Tierra lo llaman el lucero del alba.`],
+      mars: [`piedra roja`, `piedras`, 0xe0784a, `Marte es rojo por el óxido de hierro: es un planeta oxidado.`, `Aquí está el Olimpo, el volcán más alto del sistema solar.`, `Sus dos lunas se llaman Fobos y Deimos.`],
+      jupiter: [`ámbar de tormenta`, `ámbares`, 0xf0b67a, `En la Gran Mancha Roja cabría la Tierra entera.`, `Júpiter tiene más de noventa lunas.`, `Un día aquí dura menos de diez horas.`],
+      saturn: [`trocito de anillo`, `trocitos`, 0xf2e2b8, `Los anillos de Saturno son hielo y roca, finos como un papel.`, `Saturno flotaría en una bañera lo bastante grande.`, `Titán, su luna mayor, tiene lagos y lluvia.`],
+      uranus: [`cristal de hielo`, `cristales`, 0xbff1ee, `Urano gira tumbado, rodando por su órbita.`, `Cada polo pasa cuarenta y dos años de día y otros tantos de noche.`, `Su color viene del metano de sus nubes.`],
+      neptune: [`gota azul`, `gotas`, 0x8fb4f0, `En Neptuno soplan los vientos más rápidos del sistema solar.`, `Un año aquí dura ciento sesenta y cinco años de la Tierra.`, `Fue el primer planeta encontrado con cálculos antes que con el telescopio.`],
+    }[e];
+    return { ...t, thing: n[0], plural: n[1], color: n[2], glow: n[2], lines: n.slice(3) };
+  }
   function ce(e) {
     let t = e.split(`-`)[0];
     if (t === `lake`) return `oak`;
-    if (he(t) || t === `star` || t === `moon` || t === `nacre` || t === `amber`) return t;
+    if (he(t) || t === `star` || t === `moon` || t === `nacre` || t === `amber` || lvSol(t)) return t;
   }
   function le(e) {
     return pe[e.land] + ` · Piso ` + e.level + ` · Rincón ` + e.place;
@@ -491,8 +523,9 @@
           nacre: `Nácar`,
           amber: `Ámbar`,
         }),
-        (lt = { star: `vega`, moon: `moon`, nacre: `nacre`, amber: `amber` }),
-        (ut = (e = `star`) => (e === `nacre` ? 24 : e === `amber` ? 37 : 31)),
+        lvSolPatch(ct, (e, t) => t.name),
+        (lt = lvSolPatch({ star: `vega`, moon: `moon`, nacre: `nacre`, amber: `amber` }, (e) => e)),
+        (ut = (e = `star`) => (lvSol(e) ? lvSolList()[e].r : e === `nacre` ? 24 : e === `amber` ? 37 : 31)),
         (dt = (e) => !!e && Object.hasOwn(lt, e)),
         (ft = {
           burg: we,
@@ -6112,6 +6145,7 @@
         density: 0.5,
       },
     },
+    lvSolYi = lvSolPatch(yi, (e, t) => ({ ...yi[t.base], name: t.name })),
     bi = [
       [0, 4, 5, 3],
       [0, 3, 4, 0],
@@ -6190,6 +6224,7 @@
     nacre: [`kalimba`, `celesta`],
     sanctuary: [`harp`, `kalimba`],
   };
+  lvSolPatch(LV_STYLE), lvSolPatch(LV_NIGHT);
   var LV_PROGS = [
     [0, 5, 3, 4],
     [0, 3, 5, 4],
@@ -35483,7 +35518,7 @@ vec2 alongWind() {
     };
   }
   (cx(), x());
-  var gC = { star: 0xdff1ff, moon: 0xd8d6cf, nacre: 0xf3e9f4, amber: 0xf2a54a };
+  var gC = lvSolPatch({ star: 0xdff1ff, moon: 0xd8d6cf, nacre: 0xf3e9f4, amber: 0xf2a54a }, (e, t) => t.sky);
   function _C(e, t = 0) {
     return new S0({ color: e, emissive: t, emissiveIntensity: +!!t });
   }
@@ -45721,6 +45756,7 @@ void main(){
             ],
           },
         }),
+        lvSolPatch(vN, (e, t) => lvSolThings(e, vN[t.base])),
         (yN = new Map()));
     }),
     SN = n({
@@ -45776,6 +45812,24 @@ void main(){
         );
         let a = Math.min(Math.abs(i.x), Math.abs(i.z));
         d.lerp(Ex(e ? `#f8e5d2` : `#ffd47b`), Math.max(0, Math.min(1, (1.64 - a + l * 0.49 + 0.16 * n) * 1.86)) * 0.8);
+      }
+      if (lvSol(t)) {
+        let e = m(r.x * 17 + r.y * 5, r.z * 17 - r.y * 13),
+          n = Math.sin(r.y * 9 + 0.7 * Math.sin(r.x * 3 + r.z * 2)),
+          a = {
+            mercury: J(`#6f6a66`, `#bdb7ae`, 0.6 + l * 0.5 + e * 0.3),
+            venus: J(`#b5823f`, `#f3d49a`, 0.55 + l * 0.45 + n * 0.12),
+            mars: J(`#7a3322`, `#d2743f`, 0.55 + l * 0.5 + e * 0.22),
+            jupiter: J(`#9c6a46`, `#f2dfc4`, 0.5 + n * 0.42 + l * 0.18),
+            saturn: J(`#c3a263`, `#f4e6bf`, 0.5 + n * 0.3 + l * 0.2),
+            uranus: J(`#73bfc4`, `#d2f4f2`, 0.55 + l * 0.4 + n * 0.08),
+            neptune: J(`#28549e`, `#7fa6ea`, 0.55 + l * 0.45 + n * 0.15),
+          }[t];
+        if (t === `jupiter`) {
+          let e = Math.hypot(r.x - 0.55, r.y + 0.32, r.z - 0.6);
+          e < 0.24 && a.lerp(Ex(`#b8442e`), 0.75 * (1 - e / 0.24));
+        }
+        (d.copy(a), u < 0.03 && d.lerp(Ex(t === `mars` ? `#e8b48a` : `#f2ece0`), 0.4));
       }
       (d.multiplyScalar(0.89 + 0.21 * m(r.x * 41, r.z * 41 + r.y * 12)),
         o.push(d.r, d.g, d.b),
@@ -46126,7 +46180,7 @@ void main(){
         u7(),
         Ek(),
         xN(),
-        (cP = { star: TN(`star`), moon: TN(`moon`), nacre: TN(`nacre`), amber: TN(`amber`) }),
+        (cP = lvSolPatch({ star: TN(`star`), moon: TN(`moon`), nacre: TN(`nacre`), amber: TN(`amber`) }, (e) => TN(e))),
         ({ dock: lP, rest: uP, startPoint: dP } = cP.star),
         (fP = aD(new U(-6.6, 31, -9))));
     }),
@@ -48543,6 +48597,7 @@ void main(){
     amber: `Arboledas doradas y campanas de viento`,
     moon: `Un jardín de ópalo con vistas a la Tierra`,
   };
+  lvSolPatch(eF, (e, t) => t.desc);
   (Tt(), rt(), oe(), nn(), be(), gr(), x());
   function tF(e, t, n) {
     let r = a(`div`, ``, `map`),
@@ -48576,6 +48631,13 @@ void main(){
         moon: [56, -104],
         nacre: [121, -91],
         amber: [114, -75],
+        mercury: [134, -112],
+        venus: [140, -98],
+        mars: [146, -84],
+        jupiter: [152, -70],
+        saturn: [158, -56],
+        uranus: [164, -42],
+        neptune: [170, -28],
         ridge: [-78, -79],
         dunes: [83, 51],
       },
