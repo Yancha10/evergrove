@@ -43144,6 +43144,38 @@ void main(){
     function O(e, t) {
       e.gain.setTargetAtTime(t, w().currentTime, 0.09);
     }
+    // Lavado: textura de las pisadas con ruido filtrado: roce de hierba, crujido de nieve,
+    // chapoteo en el agua y nada extra dentro de casa (ya suena el golpe de madera).
+    let lvNoise = null;
+    function lvStep(k) {
+      if (!t || !k || !n) return;
+      if (!lvNoise) {
+        lvNoise = t.createBuffer(1, (t.sampleRate * 0.5) | 0, t.sampleRate);
+        let e = lvNoise.getChannelData(0);
+        for (let t = 0; t < e.length; t++) e[t] = Math.random() * 2 - 1;
+      }
+      let e = t.currentTime,
+        r = t.createBufferSource(),
+        i = t.createBiquadFilter(),
+        a = t.createGain(),
+        o = k === 2 ? 0.055 : k === 3 ? 0.05 : 0.016,
+        s = k === 2 ? 0.17 : k === 3 ? 0.24 : 0.09;
+      ((r.buffer = lvNoise),
+        (i.type = k === 2 ? `bandpass` : k === 3 ? `lowpass` : `highpass`),
+        (i.frequency.value = k === 2 ? 2100 + C() * 900 : k === 3 ? 820 + C() * 300 : 1700 + C() * 700),
+        (i.Q.value = k === 2 ? 1.3 : 0.7),
+        a.gain.setValueAtTime(0, e),
+        a.gain.linearRampToValueAtTime(o, e + 0.012),
+        k === 2 && (a.gain.setValueAtTime(o * 0.45, e + 0.05), a.gain.linearRampToValueAtTime(o * 0.85, e + 0.075)),
+        a.gain.exponentialRampToValueAtTime(1e-4, e + s),
+        r.connect(i),
+        i.connect(a),
+        a.connect(n),
+        r.start(e, C() * 0.25, s + 0.03),
+        (r.onended = () => {
+          (r.disconnect(), i.disconnect(), a.disconnect());
+        }));
+    }
     return {
       onSong(e) {
         (c.push(e), s?.onSong(e));
@@ -43249,7 +43281,7 @@ void main(){
         }
         if ((l += A.bike ? 0 : w * T) > 0.94 && w > 0.21) {
           let e = M ? 158 : c.biome === `ice` ? 284 : c.biome === `pool` ? 115 : 179;
-          (D(n, e + C() * 30, 0.134, 0.092, 0, 60, 0.009), (l = 0));
+          (D(n, e + C() * 30, 0.134, 0.092, 0, 60, 0.009), lvStep(M || N ? 0 : c.snow > 0.3 ? 2 : c.biome === `pool` ? 3 : c.biome === `ice` ? 2 : 1), (l = 0));
         }
       },
       chime: function () {
