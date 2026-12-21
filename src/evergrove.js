@@ -36946,7 +36946,7 @@ vec2 alongWind() {
         n = m[(e + 1) % m.length];
       A += t[0] * n[1] - n[0] * t[1];
     }
-    if (Math.abs(A) / 2 < (b - a) * (z1 - z0) * 0.8) return !1;
+    if (Math.abs(A) / 2 < (b - a) * (z1 - z0) * (L?.hip ? 0.66 : 0.85)) return !1;
     let ov = 0.45;
     ((a -= ov), (b += ov), (z0 -= ov), (z1 += ov));
     let sw = b - a < z1 - z0,
