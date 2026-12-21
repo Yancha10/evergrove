@@ -34980,6 +34980,34 @@ vec2 alongWind() {
   function lw(e, t, n, r = 4.2) {
     (e.b.pole([t, 5.5, n], [t, r + 0.3, n], 0.02, 0.02, _S), uS(e.b, e.g, t, r - 0.25, n, 1.3));
   }
+  // Lavado: macetas de geranios en el alféizar y alfombra de trapo tejida.
+  function lvSill(e, t, n) {
+    let r = t * 5.62 - t * 0.24,
+      i = e.rng,
+      a = [`#d8343a`, `#e8508a`, `#f07a3a`, `#f4f0ea`, `#b0408a`][(i() * 5) | 0];
+    for (let o of [-0.55, 0, 0.55]) {
+      if (i() < 0.3) continue;
+      let s = n + o + (i() - 0.5) * 0.1;
+      (e.b.pole([r, 1.54, s], [r, 1.76, s], 0.085, 0.11, `#b5643a`, 9),
+        e.b.pole([r, 1.75, s], [r, 1.79, s], 0.118, 0.118, `#c4714a`, 9),
+        e.b.oval([r, 1.86, s], [0.16, 0.11, 0.16], `#4f7a35`, void 0, 8));
+      for (let t = 0; t < 4; t++) {
+        let n = (t / 4) * _ + i();
+        e.b.oval([r + Math.cos(n) * 0.09, 1.95 + i() * 0.05, s + Math.sin(n) * 0.09], [0.045, 0.04, 0.045], a, void 0, 6);
+      }
+    }
+  }
+  function lvRug(e, t, n, r, i) {
+    let a = e.rng,
+      o = [e.accent, `#c9b48a`, `#7d2630`, `#2c4a7a`, `#e8dcc0`, `#5d7a4a`, `#b8662e`],
+      s = Math.max(6, Math.round(i / 0.16)),
+      c = i / s;
+    e.b.box([t, 0.004, n], [r + 0.08, 0.008, i + 0.08], `#d9cdb0`);
+    for (let l = 0; l < s; l++)
+      e.b.box([t, 0.012, n - i / 2 + c * (l + 0.5)], [r, 0.012, c * 0.96], J(o[(a() * o.length) | 0], `#e8dcc0`, a() * 0.25));
+    for (let l of [-1, 1])
+      for (let o = 0; o < 14; o++) e.b.box([t + l * (r / 2 + 0.06), 0.008, n - i / 2 + (i * (o + 0.5)) / 14], [0.1, 0.008, 0.025], `#efe6d2`);
+  }
   function uw(e, t, n) {
     let r = t * 5.62;
     (e.b.box([r, 2.6, n], [0.2, 2.1, 1.7], X),
@@ -34988,6 +35016,7 @@ vec2 alongWind() {
       e.b.box([r - t * 0.1, 2.6, n], [0.06, 0.06, 1.4], X),
       e.b.box([r - t * 0.22, 1.5, n], [0.45, 0.08, 1.9], Z));
     for (let i of [-1, 1]) e.b.box([r - t * 0.25, 2.65, n + i * 0.92], [0.06, 2.2, 0.32], e.accent);
+    (e.b.box([r - t * 0.25, 3.72, n], [0.08, 0.22, 2.2], J(e.accent, `#f3e6c8`, 0.45)), e.rng() < 0.7 && !(e.lvStair && t < 0) && lvSill(e, t, n));
   }
   function dw(e, t = `#b0a086`) {
     (e.b.box([0, 2.4, -4.5], [3.2, 4.8, 0.7], t),
@@ -35479,6 +35508,7 @@ vec2 alongWind() {
       h = o || i() > 0.72,
       g = CC[(i() * CC.length) | 0],
       lv2 = !o && lvStoreys(t) === 2;
+    d.lvStair = lv2;
     if (h)
       for (let e = 0; e < 12; e++)
         for (let t = 0; t < 10; t++)
@@ -35522,7 +35552,7 @@ vec2 alongWind() {
           r.add(n),
           y.push(n));
       }
-    a.draw(d);
+    (o || lvRug(d, 0, 0.9, 2.6 + i() * 1.2, 1.8 + i() * 0.8), a.draw(d));
     let b = [`a biblioteca`, `a casa do mariñeiro`, `o estudio de fotografía`, `o forno de pan`].includes(a.name);
     if (!o && !b) {
       let e = i() > 0.5 ? 1 : -1,
@@ -37552,7 +37582,7 @@ vec2 alongWind() {
   var ED = `
 varying vec3 ray;
 uniform vec3 topSky,edgeSky,sunDir,cloudDay,cloudDark;
-uniform float day,clockTime,gold,aurora,cloudiness,cosmos,lunar;
+uniform float day,clockTime,gold,aurora,cloudiness,cosmos,lunar,rainbow;
 float hash(vec2 p){
  vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));
  p3+=dot(p3,p3.yzx+19.19);
@@ -37584,12 +37614,42 @@ void main(){
   float s=1.-smoothstep(.0,.22,length(fract(uv)-.5));
   float gal=clouds(d.xy*3.+d.z);
   col+=vec3(.19,.095,.26)*gal*gal*pow(max(0.,1.-abs(d.y+d.x*.44-.36)),5.)*(1.-day);
-  col+=step(.953,stars)*s*vec3(1.,.91,.76)*2.*(1.-day);
-  float moon=dot(d,normalize(vec3(.4,.42,-1.)));
-  if(moon>.972&&cosmos<.1){
-   col+=vec3(.38,.52,.59)*pow(moon,180.)*(1.-day)*.34;
-   col=mix(col,vec3(.96,.94,.72),smoothstep(.9964,.9967,moon)*(1.-day));
+  // Lavado: estrellas que titilan, con color y tamaño distintos
+  float sh=hash(floor(uv)+17.3);
+  float tw=.55+.45*sin(clockTime*(1.7+sh*4.3)+sh*61.);
+  vec3 tint=mix(vec3(.72,.82,1.),vec3(1.,.82,.62),sh);
+  float big=step(.988,stars);
+  float s2=1.-smoothstep(.0,.36,length(fract(uv)-.5));
+  col+=(step(.953,stars)*s*tw+big*s2*s2*.9)*tint*2.*(1.-day)*smoothstep(-.02,.1,d.y+cosmos);
+  // Lavado: estrella fugaz de vez en cuando
+  float per=clockTime/19.;float sid=floor(per);float ph=fract(per);
+  if(ph<.07&&hash(vec2(sid,3.1))>.35&&cosmos<.5){
+   float ang=hash(vec2(sid,7.7))*6.2832;
+   vec3 s0=normalize(vec3(cos(ang),.55+.35*hash(vec2(sid,1.3)),sin(ang)));
+   vec3 tg=normalize(cross(s0,vec3(0.,1.,0.))*(hash(vec2(sid,9.))>.5?1.:-1.)-vec3(0.,.35,0.));
+   float k=ph/.07;
+   vec3 head=normalize(s0+tg*k*.42),tail=normalize(s0+tg*max(0.,k*.42-.16));
+   vec3 ab=head-tail;float u=clamp(dot(d-tail,ab)/dot(ab,ab),0.,1.);
+   float dd=length(d-(tail+ab*u));
+   col+=vec3(1.,.95,.85)*exp(-dd*dd*3.e5)*u*u*sin(k*3.1416)*1.6*(1.-day);
   }
+  float moon=dot(d,normalize(vec3(.4,.42,-1.)));
+  if(moon>.9&&cosmos<.1){
+   col+=vec3(.38,.52,.59)*pow(moon,180.)*(1.-day)*.34;
+   col+=vec3(.55,.62,.75)*pow(moon,40.)*(1.-day)*.08;
+   vec3 mc=normalize(vec3(.4,.42,-1.)),ms=normalize(cross(mc,vec3(0.,1.,0.)));
+   vec2 mu=vec2(dot(d,ms),dot(d,cross(ms,mc)))/.083;
+   float mare=smoothstep(.47,.6,clouds(mu*2.3+4.1));
+   vec3 mcol=vec3(.96,.94,.72)*(1.-.16*mare-.05*field(mu*23.));
+   col=mix(col,mcol,smoothstep(.9964,.9967,moon)*(1.-day));
+  }
+ }
+ // Lavado: resplandor del horizonte al amanecer y atardecer
+ if(cosmos<.5&&gold>.0){
+  vec2 hz=normalize(d.xz+vec2(1e-4)),sz=normalize(sunDir.xz+vec2(1e-4));
+  float side=dot(hz,sz);
+  col+=vec3(1.,.46,.2)*gold*exp(-abs(d.y-.01)*9.)*(.35+.65*max(0.,side))*.42*day;
+  col+=vec3(.86,.5,.62)*gold*exp(-abs(d.y-.09)*11.)*max(0.,-side)*.22*day;
  }
  if(aurora>.0){
   float streak=sin(d.x*4.+d.z*2.+clockTime*.06)*.13+.36;
@@ -37602,7 +37662,20 @@ void main(){
   float cl=smoothstep(.465-cloudiness,.561-cloudiness,f)*smoothstep(.01,.16,t);
   vec3 cloud=mix(cloudDark,cloudDay,smoothstep(.49,.625,f+.114*t+.045*field(q*4.)));
   cloud+=day*vec3(.135,.102,.05)*smoothstep(.51,.556,f)*(1.-smoothstep(.555,.609,f));
+  // Lavado: borde plateado junto al sol y tripa dorada al atardecer
+  float near=pow(max(0.,dot(d,sunDir)),9.)*(1.-cosmos);
+  cloud+=vec3(1.,.88,.66)*near*(1.-smoothstep(.5,.6,f))*.55*day;
+  cloud=mix(cloud,cloud*vec3(1.18,.86,.74)+vec3(.09,.03,.0),gold*.55*(1.-smoothstep(.5,.62,f))*day);
   col=mix(col,cloud,cl*.94);
+ }
+ // Lavado: arcoíris cuando llueve con sol
+ if(rainbow>.0&&cosmos<.5){
+  vec3 anti=normalize(vec3(-sunDir.x,-.16,-sunDir.z));
+  float ra=acos(clamp(dot(d,anti),-1.,1.));
+  float band=(ra-.70)/.045;
+  vec3 rb=clamp(vec3(1.-abs(band-.15)*2.2,1.-abs(band+.45)*2.2,1.-abs(band+1.05)*2.2),0.,1.);
+  float sq=(ra-.95)/.03;float sec=exp(-sq*sq)*.25;
+  col+=(rb*.42+vec3(.7,.75,.9)*sec*.35)*rainbow*smoothstep(.0,.08,d.y)*(1.-smoothstep(.35,.75,d.y))*day;
  }
  if(cosmos>.5){
   // Use fixed celestial directions, so the stars set below the horizon as we walk.
@@ -37647,6 +37720,7 @@ void main(){
         gold: { value: 0 },
         cloudiness: { value: 0 },
         aurora: { value: 0 },
+        rainbow: { value: 0 },
         cloudDay: { value: new G() },
         cloudDark: { value: new G() },
       },
@@ -37703,6 +37777,13 @@ void main(){
           m.cloudDark.value.copy(J(`#232f62`, `#b9d4e5`, h)).lerp(Ex(`#e6aaa5`), g * 0.55),
           (m.cloudiness.value = r ? -0.24 : y(-0.035, 0.124, _)),
           (m.aurora.value = u.shimmer * (1 - h)),
+          (m.rainbow.value = r || u.weather !== 2 ? 0 : h * Math.max(0, Math.sin(d * 0.021)) * (1 - g * 0.3)),
+          (lvSkyU().sunDir.value.copy(f),
+          lvSkyU().skyTop.value.copy(b),
+          lvSkyU().skyEdge.value.copy(v),
+          (lvSkyU().day.value = h),
+          (lvSkyU().gold.value = g),
+          (lvSkyU().rain.value = u.weather === 2 ? 1 : 0)),
           s.color.copy(v).lerp(b, r ? 0.46 : 0.49),
           (s.density = n ? 0.004 : r ? 0.016 : u.fog),
           a.position.copy(p).addScaledVector(f, 60),
@@ -39262,11 +39343,40 @@ void main(){
       },
     };
   }
+  var lvPonds = [];
+  // Lavado: uniformes del cielo compartidos con el agua (sol, colores, lluvia).
+  var lvSkyUniforms = null;
+  function lvSkyU() {
+    return (lvSkyUniforms ??= {
+      sunDir: { value: new U(0.5, 0.8, -0.3).normalize() },
+      skyTop: { value: new G(`#3f7fb5`) },
+      skyEdge: { value: new G(`#cfe3ee`) },
+      day: { value: 1 },
+      gold: { value: 0 },
+      rain: { value: 0 },
+    });
+  }
   function pk(e, t, n, r, i, a, o = !1) {
-    let s = new v0({
-      uniforms: { clock: a.time, hue: { value: Ex(o ? `#a5d7e3` : `#358f92`) }, light: { value: 1 } },
+    // Lavado: agua con reflejo del cielo, destellos del sol, la luna de noche,
+    // anillos de lluvia y carpas que nadan bajo la superficie.
+    let lvU = lvSkyU(),
+      s = new v0({
+      uniforms: {
+        clock: a.time,
+        hue: { value: Ex(o ? `#a5d7e3` : `#358f92`) },
+        light: { value: 1 },
+        koi: { value: o ? 0 : 1 },
+        seed: { value: (e * 0.37 + t * 0.11) % 7 },
+        sunDir: lvU.sunDir,
+        skyTop: lvU.skyTop,
+        skyEdge: lvU.skyEdge,
+        day: lvU.day,
+        gold: lvU.gold,
+        rain: lvU.rain,
+      },
       vertexShader: `varying vec3 p;varying vec2 coord;void main(){p=(modelMatrix*vec4(position,1.)).xyz;coord=uv-.5;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-      fragmentShader: `varying vec3 p;varying vec2 coord;uniform float light,clock;uniform vec3 hue;
+      fragmentShader: `varying vec3 p;varying vec2 coord;uniform float light,clock,koi,seed,day,gold,rain;uniform vec3 hue,sunDir,skyTop,skyEdge;
+  float h1(vec2 v){return fract(sin(dot(v,vec2(127.1,311.7)))*43758.5453);}
   void main(){
    vec2 q=p.xz;float r=length(coord)*2.;
    vec3 d=normalize(cameraPosition-p);
@@ -39274,16 +39384,146 @@ void main(){
    float b=sin(dot(q,vec2(-1.37,18.))+sin(q.y*3.-q.x*1.8+clock)+clock*1.5+sin(q.x*4.+q.y*.94)*1.7);
    float k=sin(q.x*2.2+q.y+clock*.8);
    float glint=smoothstep(1.82,2.1,a+b+.26*k)*smoothstep(-.5,.9,sin(q.y*3.25+q.x*.6)+k);
+   vec3 n=vec3(.045*a+.03*k,1.,.035*b);
+   if(rain>.01){
+    for(int j=0;j<2;j++){
+     vec2 g=q*1.35+float(j)*.5;vec2 id=floor(g);vec2 f=fract(g)-.5-(vec2(h1(id),h1(id+5.3))-.5)*.6;
+     float t0=fract(clock*.55+h1(id+float(j)*3.1));float rr=length(f);float w=rr-t0*.42;
+     float ring=sin(w*70.)*exp(-abs(w)*30.)*(1.-t0)*(1.-t0);
+     n.xz+=f/(rr+.001)*ring*.5*rain;
+    }
+   }
+   n=normalize(n);
    vec3 col=mix(hue*.46,hue*1.33,smoothstep(.1,.87,r));
-   col=mix(col,vec3(.53,.79,.85),.6*pow(1.-abs(d.y),3.)+.1*a);
-   col+=vec3(.89,.93,.78)*(glint*.67+smoothstep(.81,.94,r+.02*a)*(.34+.19*b));
-   gl_FragColor=vec4(col*light,1.);
+   if(koi>.5){
+    for(int j=0;j<6;j++){
+     float fj=float(j),sp=(.05+.03*h1(vec2(fj,seed)))*(mod(fj,2.)<.5?1.:-1.);
+     float an=clock*sp+fj*1.7+seed,rad=.13+.2*h1(vec2(seed,fj+2.));
+     vec2 c=vec2(cos(an),sin(an))*rad+.02*vec2(sin(clock*.3+fj),cos(clock*.23+fj));
+     vec2 v=normalize(vec2(-sin(an),cos(an))*sp+1e-5);
+     vec2 l=coord-c;l=vec2(dot(l,v),dot(l,vec2(-v.y,v.x)));
+     float wig=sin(clock*4.+fj*3.)*.004*(1.-smoothstep(-.03,.0,l.x));
+     l.y+=wig*(l.x<0.?-l.x*30.:0.);
+     float body=1.-smoothstep(.75,1.,length(l/vec2(.022,.0075)));
+     float tail=step(-.036,l.x)*step(l.x,-.018)*step(abs(l.y),(-.018-l.x)*.7);
+     float m=max(body,tail);
+     vec3 fc=mod(fj,3.)<1.?vec3(.95,.42,.12):mod(fj,3.)<2.?vec3(.96,.92,.86):vec3(.92,.6,.25);
+     fc=mix(fc,vec3(.9,.3,.1),step(.5,h1(floor(l*160.)+fj))*step(1.5,mod(fj,3.))*.6);
+     col=mix(col,fc*.62+hue*.12,m*.72*smoothstep(.95,.7,r));
+    }
+   }
+   vec3 rf=reflect(-d,n);
+   float fres=.06+.94*pow(1.-max(0.,dot(n,d)),5.);
+   vec3 sky=mix(skyEdge,skyTop,clamp(rf.y*1.6,0.,1.));
+   col=col*light;
+   col=mix(col,sky*(.82+.1*a),clamp(.22+.7*fres,0.,1.));
+   float sp=pow(max(0.,dot(rf,sunDir)),260.);
+   col+=mix(vec3(1.,.93,.75),vec3(1.,.62,.3),gold)*(sp*2.2+glint*.55*(.35+.65*max(0.,dot(rf,sunDir))))*day;
+   float mn=pow(max(0.,dot(rf,normalize(vec3(.4,.42,-1.)))),420.);
+   col+=vec3(.75,.8,.9)*(mn*1.4+glint*.12)*(1.-day);
+   col+=vec3(.89,.93,.78)*smoothstep(.81,.94,r+.02*a)*(.34+.19*b)*light;
+   gl_FragColor=vec4(col,1.);
    #include <colorspace_fragment>
   }`,
     });
     s.userData.owned = !0;
     let c = new K(new d1(1, 96), s);
     return ((c.rotation.x = -Math.PI / 2), c.scale.set(r * 1.18, i * 1.18, 1), c.position.set(e, n, t), c);
+  }
+  // Lavado: nenúfares (con flor en primavera y verano), espadañas y piedras
+  // con musgo en la orilla de los estanques.
+  function lvPondLife(e, t, n, r, i, a, o) {
+    let s = r * 1.18,
+      c = i * 1.18,
+      l = f(Math.round(e * 7 + t * 13) + 905),
+      u = new Y(),
+      d = new Y(),
+      p = new Y().effects(0.55, 0, 0),
+      m = (n, r) => !o || Math.abs(n - o.x) > o.w || Math.abs(r - o.z) > o.l,
+      h = Math.round(s * c * 0.13),
+      g = 0;
+    for (let r = 0; r < h * 4 && g < h; r++) {
+      let r = l() * _,
+        i = 0.4 + l() * 0.48,
+        a = e + Math.cos(r) * s * i,
+        o = t + Math.sin(r) * c * i;
+      if (!m(a, o)) continue;
+      let f = 1 + Math.floor(l() * 3);
+      for (let r = 0; r < f && g < h; r++, g++) {
+        let r = a + (l() - 0.5) * 1.3,
+          i = o + (l() - 0.5) * 1.3,
+          s = 0.32 + l() * 0.36,
+          c = l() * _,
+          f = Ex(`#4f7d3a`).lerp(Ex(l() < 0.5 ? `#6f9a3e` : `#3c6b3a`), l() * 0.7);
+        u.place([r, n + 0.022 + l() * 0.012, i], [0, c, 0], s);
+        let p = [[0, 0, 0]];
+        for (let e = 0; e <= 16; e++) {
+          let t = -0.32 - ((_ - 0.5) * e) / 16;
+          p.push([Math.cos(t), 0, Math.sin(t)]);
+        }
+        (u.panel(p, f), u.panel([[0, 0.004, 0], [0.92, 0.004, 0.05], [0.92, 0.004, -0.05]], `#8fb565`));
+        if (l() < 0.34) {
+          let e = l() < 0.5 ? `#f7c6d6` : `#fffaf2`;
+          d.place([r + 0.1 * s, n + 0.05, i - 0.08 * s], [0, l() * _, 0], 0.9 + l() * 0.4);
+          for (let t = 0; t < 8; t++) {
+            let n = (t / 8) * _ + (t % 2) * 0.2,
+              r = t % 2 ? 0.055 : 0.075;
+            d.oval([Math.cos(n) * r, 0.03 + (t % 2) * 0.02, Math.sin(n) * r], [0.028, 0.016, 0.07], e, [-0.55 - (t % 2) * 0.35, Math.PI / 2 - n, 0], 8);
+          }
+          d.oval([0, 0.05, 0], [0.03, 0.025, 0.03], `#f2c94c`, void 0, 8);
+        }
+      }
+    }
+    let v = Math.max(4, Math.round((s + c) * 0.32));
+    for (let r = 0; r < v; r++) {
+      let r = l() * _,
+        i = 0.97 + l() * 0.12,
+        a = e + Math.cos(r) * s * i,
+        o = t + Math.sin(r) * c * i;
+      if (!m(a, o)) continue;
+      let u = z(a, o);
+      if (u > n + 1.1) continue;
+      let f = 6 + Math.floor(l() * 7);
+      for (let e = 0; e < f; e++) {
+        let e = a + (l() - 0.5) * 1.4,
+          t = o + (l() - 0.5) * 1.4,
+          r = Math.max(z(e, t), n) - 0.05,
+          i = 0.9 + l() * 0.8,
+          s = (l() - 0.5) * 0.25,
+          c = (l() - 0.5) * 0.25;
+        (p.place([0, 0, 0]), p.pole([e, r, t], [e + s, r + i, t + c], 0.035, 0.012, Ex(`#6f8a44`).lerp(Ex(`#9aa558`), l() * 0.6), 4));
+        l() < 0.45 &&
+          p.pole([e + s * 0.7, r + i * 0.68, t + c * 0.7], [e + s * 0.86, r + i * 0.86, t + c * 0.86], 0.075, 0.075, `#6b4a2b`, 6);
+        if (l() < 0.5) {
+          let n = l() * _;
+          p.pole([e, r, t], [e + Math.cos(n) * 0.35, r + 0.5 + l() * 0.3, t + Math.sin(n) * 0.35], 0.05, 0.008, `#7f9a4c`, 3);
+        }
+      }
+      if (l() < 0.55) {
+        let e = a + (l() - 0.5) * 2,
+          t = o + (l() - 0.5) * 2,
+          n = 0.25 + l() * 0.35;
+        (p.effects(0, 0, 0),
+          p.place([0, 0, 0]),
+          p.oval([e, z(e, t) + n * 0.25, t], [n * 1.3, n * 0.7, n], `#8d8a80`, [0, l() * _, 0], 9, 0.18),
+          p.oval([e, z(e, t) + n * 0.62, t], [n * 1.05, n * 0.22, n * 0.8], `#6f8f4a`, [0, l() * _, 0], 9, 0.2),
+          p.effects(0.55, 0, 0));
+      }
+    }
+    let y = new W(),
+      b = u.pos.length ? u.build(a.lit, !1, !0) : null,
+      x = d.pos.length ? d.build(a.lit, !1, !0) : null,
+      S = p.pos.length ? p.build(a.lit, !0, !0) : null;
+    for (let e of [b, x, S]) e && y.add(e);
+    return (
+      (y.name = `Orilla del estanque`),
+      {
+        root: y,
+        tick(e) {
+          (b && (b.visible = e[3] < 0.7), x && (x.visible = e[0] + e[1] > 0.45 && e[3] < 0.4));
+        },
+      }
+    );
   }
   (cx(), x());
   function mk(e) {
@@ -45578,6 +45818,8 @@ void main(){
             for (let t of [-1.94, 1.08]) f.objects.push({ x: ht[0] + 2.73 * e, z: ht[1] + t, r: 0.51, h: 4.31 });
           ((we = [pk(18, -15, ti, 14.7, 12.2, u), pk(93, 34, ti, 10.8, 7.6, u), pk(-68, -98, 9.4, 8.9, 6, u, !0)]),
             I.add(...we));
+          ((lvPonds = [lvPondLife(18, -15, ti, 14.7, 12.2, u, { x: gt.x, z: gt.z, w: 3.4, l: gt.length / 2 + 2 }), lvPondLife(93, 34, ti, 10.8, 7.6, u)]),
+            I.add(...lvPonds.map(e => e.root)));
         }
         (no(), (ua = !0), (ca = void 0));
       }
@@ -46035,6 +46277,7 @@ void main(){
         _e && !_e.tick() && io(),
         eo && eo.position.set(0.086 * Math.sin(ta * 0.42), 0.015 * Math.cos(ta * 1.5), 0.172 * Math.sin(ta * 0.35)));
       for (let e of we) e.material.uniforms.light.value = 0.24 + l.light * 0.76;
+      for (let e of lvPonds) e.tick(l.weights);
       if (R) {
         R.flame.intensity = 17 + 1.26 * Math.sin(ta * 3);
         for (let e of R.views)
