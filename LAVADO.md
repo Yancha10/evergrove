@@ -45,7 +45,8 @@ Eventos del bus: `ready`, `frame`, `scene`, `space`, `release` (alguien suelta l
 o las luciérnagas), `chat:message`, `chat:sent`, `voice:talking`.
 Del juego (`E.api.lv`): `scene()`, `camera`, `player()`, `three`, `ground(x, z)`, `floor()`,
 `quality()` (0 baja, 1 media, 2 alta), `chime()` (campanita), `toll(volumen, retraso)` (campanada),
-`church()` (dónde está la iglesia), `release(pájaro)`.
+`church()` (dónde está la iglesia), `release(pájaro)`, `duck(volumen)` (baja la música),
+`gesture(nombre)` (saludar, sentarse, flor), `teleport(x, z)` (ir a un punto de la Tierra).
 Si un oyente falla 20 veces seguidas, el bus lo desconecta solo para no frenar el juego.
 Utilidades: `E.storage.get/set` (guarda en el navegador), `E.player()`, `E.config`.
 Un plugin se puede apagar sin borrarlo con `"plugins": { "mi-funcion": false }` en la configuración.
@@ -61,6 +62,7 @@ Un plugin se puede apagar sin borrarlo con `"plugins": { "mi-funcion": false }` 
 | `huellas` | Huellas en la nieve que se borran solas. |
 | `campanas` | La iglesia da las horas (8 a 21) con campanadas graves que se oyen según la distancia. |
 | `velas` | «Encender una vela a San Pedro» deja una vela encendida en la barandilla del altar; con el chat, la ven los demás. |
+| `compartir-sitio` | Enlaces `…/#ir=x,z` que llevan a un punto concreto; en el chat, «···» → «Copiar enlace a este sitio». |
 | `pistas` | Avisos breves la primera vez que entras en una casa con escalera o en la iglesia. |
 | `panel-dev` | Panel técnico con `?dev` al final de la dirección (F3 lo oculta). |
 

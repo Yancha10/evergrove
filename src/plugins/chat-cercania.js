@@ -294,6 +294,7 @@ body.cine .lv-chat{display:none!important}
           [
             [`Desactivar chat`, () => setOn(!1), !0],
             [muted.size ? `Quitar silencios (${muted.size})` : `Sin silencios`, () => (muted.clear(), E.storage.set(`chat:muted`, [])), !0],
+            ...(E.sitio?.here() ? [[`Copiar enlace a este sitio`, shareHere, !0]] : []),
             [sound ? `Silenciar avisos` : `Activar avisos`, () => ((sound = !sound), E.storage.set(`chat:sound`, sound), line(sound ? `Sonará una campanita suave al llegar un mensaje.` : `Los mensajes llegarán sin sonido.`, `note`)), !0],
             [
               `Guardar`,
@@ -306,6 +307,20 @@ body.cine .lv-chat{display:none!important}
         );
       }
       more.onclick = settings;
+      // Enlace para quedar aquí con alguien: quien lo abra aparece en este punto.
+      function shareHere() {
+        const url = E.sitio?.link();
+        if (!url) return;
+        const show = () => {
+          const d = line(`Comparte este enlace para quedar aquí: ${url}`, `note`);
+          ((d.style.pointerEvents = `auto`), (d.style.userSelect = `text`));
+        };
+        try {
+          navigator.clipboard.writeText(url).then(() => line(`Enlace copiado. Quien lo abra aparecerá aquí.`, `note`), show);
+        } catch {
+          show();
+        }
+      }
       function toggle() {
         if (!on) return consent();
         form.hidden ? openForm() : ((form.hidden = !0), (count.hidden = !0));

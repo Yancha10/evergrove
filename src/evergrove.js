@@ -46880,6 +46880,15 @@ void main(){
           toll: (e, t) => k.toll?.(e, t),
           duck: (e) => k.duck?.(e),
           gesture: (e) => (e === `wave` || e === `sit` || e === `flower` ? (Ca(e), !0) : !1),
+          // Lavado: llevar al paseante a un punto de la Tierra (para los enlaces «ven aquí»).
+          teleport: (e, t) => {
+            if (!Number.isFinite(e) || !Number.isFinite(t) || Math.abs(e) > 2e4 || Math.abs(t) > 2e4 || p.active()) return !1;
+            V?.close();
+            let n = [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6], [3, 3], [-3, -3], [3, -3], [-3, 3], [6, 0], [-6, 0], [0, 6], [0, -6]]
+              .map(([n, r]) => TP([e + n, t + r]))
+              .find((e) => f.can(e));
+            return n ? (ao(`earth`, n), !0) : !1;
+          },
           church: () => ({ x: L[0], z: L[1] }),
           release: (e) => (f.space === `earth` && !f.inside ? (Se?.release(!!e, ta), !0) : !1),
         },
