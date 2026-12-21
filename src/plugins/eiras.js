@@ -1,0 +1,131 @@
+// Plugin: As Eiras (O Rosal)
+// ------------------------------------------------------------------------------
+// En la orilla norte del Baixo Miño. Las casas salen del satélite (las dibuja el juego);
+// este plugin pone la iglesia de San Bartolomé de Eiras con su espadaña, el cruceiro del
+// atrio, el embarcadero de la Praia das Eiras y unas barcas.
+// Solo se ve en la Tierra, fuera de las casas y cerca del Miño.
+// ------------------------------------------------------------------------------
+(function () {
+  const E = globalThis.Evergrove;
+  E?.use({
+    id: `eiras`,
+    setup(E) {
+      const T = E.three(),
+        lv = E.api?.lv;
+      if (!T?.BufferGeometry || !lv?.eirasChurch) return;
+      const group = new T.Group();
+      group.name = `As Eiras`;
+      group.visible = !1;
+      E.world.add(group);
+      const mats = new Map();
+      const mat = (c) => mats.get(c) ?? (mats.set(c, new T.MeshLambertMaterial({ color: new T.Color(c) })), mats.get(c));
+      const unit = new T.BoxGeometry(1, 1, 1);
+      // caja en el marco de la iglesia: a lo largo (l), a lo ancho (w), altura desde y0
+      function box(cx, cz, yaw, l, w, h, y0, color, rx = 0) {
+        const m = new T.Mesh(unit, mat(color));
+        m.scale.set(l, h, w);
+        m.position.set(cx, y0 + h / 2, cz);
+        m.rotation.set(0, yaw, 0);
+        rx && (m.rotation.z = rx);
+        group.add(m);
+        return m;
+      }
+      function gable(cx, cz, yaw, w, y, rise, color) {
+        const g = new T.BufferGeometry(),
+          s = w / 2;
+        g.setAttribute(`position`, new T.BufferAttribute(new Float32Array([0, 0, -s, 0, 0, s, 0, rise, 0]), 3));
+        g.setIndex([0, 1, 2, 1, 0, 2]);
+        g.computeVertexNormals();
+        const m = new T.Mesh(g, mat(color));
+        m.position.set(cx, y, cz);
+        m.rotation.y = yaw;
+        group.add(m);
+      }
+      let built = !1;
+      function build() {
+        const C = lv.eirasChurch(),
+          g0 = lv.ground?.(C.x, C.z);
+        if (!Number.isFinite(g0) || g0 === 0) return;
+        built = !0;
+        // yaw para que el eje x local vaya a lo largo de la nave (ax, az)
+        const yaw = -Math.atan2(C.az, C.ax),
+          at = (a, b) => [C.x + C.ax * a - C.az * b, C.z + C.az * a + C.ax * b],
+          gr = `#a49d90`,
+          gl = `#c9c2b4`,
+          tile = `#9d5a42`;
+        let ys = [];
+        for (const a of [-C.L / 2, C.L / 2]) for (const b of [-C.W / 2, C.W / 2]) ys.push(lv.ground(...at(a, b)));
+        const y0 = Math.min(...ys) - 0.6,
+          top = Math.max(...ys) + 6.4,
+          [cx, cz] = at(0, 0);
+        box(cx, cz, yaw, C.L, C.W, top - y0, y0, gr);
+        box(cx, cz, yaw, C.L + 0.3, C.W + 0.3, Math.max(...ys) - y0 + 0.5, y0, `#8f887d`);
+        // tejado a dos aguas de teja
+        const rise = 2.6,
+          sl = Math.hypot(C.W / 2, rise);
+        for (const sgn of [-1, 1]) {
+          const [x, z] = at(0, (sgn * C.W) / 4),
+            m = box(x, z, yaw, C.L + 0.5, sl + 0.4, 0.22, top + rise / 2 - 0.11, tile);
+          m.rotation.set(sgn * Math.atan2(rise, C.W / 2), yaw, 0, `YXZ`);
+        }
+        const [ex, ez] = at(C.L / 2 + 0.01, 0),
+          [wx, wz] = at(-C.L / 2 - 0.01, 0);
+        gable(ex, ez, yaw, C.W, top, rise, gr);
+        gable(wx, wz, yaw, C.W, top, rise, gr);
+        // espadaña en la fachada oeste con dos campanas, y la puerta
+        const [sx, sz] = at(-C.L / 2 - 0.35, 0);
+        box(sx, sz, yaw, 1.1, 4.2, top + rise + 3.2 - y0, y0, gl);
+        for (const b of [-0.95, 0.95]) {
+          const [hx, hz] = at(-C.L / 2 - 0.35, b);
+          box(hx, hz, yaw, 1.2, 0.9, 1.5, top + rise + 0.9, `#2a2a28`);
+          box(hx, hz, yaw, 0.6, 0.6, 0.7, top + rise + 1.2, `#b08d3c`);
+        }
+        const [cx2, cz2] = at(-C.L / 2 - 0.35, 0);
+        box(cx2, cz2, yaw, 0.25, 0.25, 1.4, top + rise + 3.2, gl);
+        box(cx2, cz2, yaw, 0.25, 0.9, 0.25, top + rise + 3.9, gl);
+        const [dx, dz] = at(-C.L / 2 - 0.92, 0),
+          gy = lv.ground(dx, dz);
+        box(dx, dz, yaw, 0.12, 1.6, 2.9, gy, `#5a3b28`);
+        box(dx, dz, yaw, 0.18, 2.2, 0.35, gy + 2.9, gl);
+        // cruceiro en el atrio
+        const [kx, kz] = at(-C.L / 2 - 9, 2.5),
+          ky = lv.ground(kx, kz);
+        box(kx, kz, yaw, 1.6, 1.6, 0.5, ky - 0.2, gr);
+        box(kx, kz, yaw, 1.1, 1.1, 0.4, ky + 0.3, gr);
+        box(kx, kz, yaw, 0.32, 0.32, 3.4, ky + 0.7, gl);
+        box(kx, kz, yaw, 0.26, 1.1, 0.26, ky + 3.5, gl);
+        // embarcadero y barcas en la Praia das Eiras
+        const R = lv.river?.() ?? [];
+        let best = null;
+        for (const r of R) {
+          const d = Math.hypot(r.x - 1420, r.z - 5100);
+          (!best || d < best.d) && (best = { r, d });
+        }
+        if (best) {
+          const r = best.r,
+            bx = r.x - r.nx * r.hw,
+            bz = r.z - r.nz * r.hw,
+            py = Math.atan2(r.nz, r.nx);
+          // pasarela de madera desde la orilla hacia el agua
+          box(bx + r.nx * 9, bz + r.nz * 9, -py, 22, 2.4, 0.35, r.wl + 0.45, `#8a6a4a`);
+          for (const [o, c] of [
+            [5, `#f2efe8`],
+            [-6, `#3f6f8a`],
+            [12, `#b8443a`],
+          ]) {
+            const x = bx + r.nx * (6 + Math.abs(o) * 0.4) - r.nz * o,
+              z = bz + r.nz * (6 + Math.abs(o) * 0.4) + r.nx * o;
+            box(x, z, -py + Math.PI / 2, 4.6, 1.6, 0.6, r.wl - 0.15, c);
+            box(x, z, -py + Math.PI / 2, 4.2, 1.2, 0.12, r.wl + 0.45, `#8a6a4a`);
+          }
+        }
+      }
+      E.bus.on(`frame`, ({ player }) => {
+        const p = player ?? E.player();
+        const on = !!p && p.space === `earth` && !p.inside && p.z > 4200 && Math.abs(p.x - 1560) < 900;
+        group.visible = on;
+        on && !built && build();
+      });
+    },
+  });
+})();
