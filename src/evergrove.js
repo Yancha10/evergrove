@@ -33681,6 +33681,114 @@ vec2 alongWind() {
   function TS(e, t, n, r, i, a = [0, i() * 3, 0]) {
     e.oval(t, n, r, a, 9, 0.22, 0.25);
   }
+  // Lavado: vida en los mundos de dentro: burbujas, bancos de peces y cáusticas
+  // en el arrecife; motas de luz y gotas en la cueva; polvo dorado en el hormiguero.
+  function lvRealmLife(e) {
+    let t = new W(),
+      n = [],
+      r = f(e.length * 97 + 3),
+      i = { value: 0 },
+      a = e === `reef` ? 110 : e === `cave` ? 90 : 70,
+      o = [],
+      s = [];
+    for (let t = 0; t < a; t++) {
+      let n = r() * _,
+        i = 2 + Math.sqrt(r()) * 17;
+      (o.push(Math.cos(n) * i, r() * 9, Math.sin(n) * i), s.push(r()));
+    }
+    let c = new fh();
+    (c.setAttribute(`position`, new eh(o, 3)), c.setAttribute(`seed`, new eh(s, 1)));
+    let l = e === `reef` ? `#d8f4ff` : e === `cave` ? `#9fe8ff` : `#ffd98a`,
+      u = new v0({
+        transparent: !0,
+        depthWrite: !1,
+        blending: 2,
+        uniforms: { clock: i, tint: { value: Ex(l) }, kind: { value: e === `reef` ? 0 : e === `cave` ? 1 : 2 } },
+        vertexShader: `uniform float clock,kind;attribute float seed;varying float vA;varying float vS;
+  void main(){
+   vec3 pt=position;float t=clock;
+   if(kind<.5){float h=fract(t*(.05+.06*seed)+seed);pt.y=h*11.;pt.x+=sin(t*1.3+seed*40.)*.12;pt.z+=cos(t*1.1+seed*30.)*.12;vA=smoothstep(0.,.05,h)*(1.-smoothstep(.85,1.,h));}
+   else if(kind<1.5){
+    if(seed>.82){float h=fract(t*.35+seed*7.);pt.y=8.5-h*h*8.5;vA=step(.15,h)*.9;}
+    else{pt.x+=sin(t*.17+seed*50.)*1.4;pt.y+=sin(t*.23+seed*20.)*.8+.6;pt.z+=cos(t*.19+seed*40.)*1.4;vA=.45+.55*sin(t*(1.+seed*2.)+seed*30.);}
+   }else{pt.x+=sin(t*.11+seed*50.)*1.;pt.y=mod(pt.y+t*.12*seed,7.)+.4;pt.z+=cos(t*.13+seed*40.)*1.;vA=.5+.5*sin(t*.8+seed*20.);}
+   vS=seed;
+   vec4 mv=viewMatrix*vec4(pt,1.);gl_Position=projectionMatrix*mv;
+   gl_PointSize=clamp((kind<.5?(26.+40.*seed):kind<1.5?(seed>.82?18.:34.):22.)/max(1.,-mv.z),1.,24.);
+  }`,
+        fragmentShader: `uniform vec3 tint;uniform float kind;varying float vA;varying float vS;
+  void main(){vec2 uv=gl_PointCoord-.5;float r=length(uv);
+   float a=kind<.5?(smoothstep(.5,.36,r)*(.35+.65*smoothstep(.25,.4,r))+smoothstep(.2,.0,length(uv+vec2(.15,.15)))*.8):(1.-smoothstep(.05,.5,r));
+   a*=vA;if(a<.01)discard;
+   vec3 c=kind>.5&&kind<1.5?mix(tint,vec3(.82,.66,1.),step(.5,fract(vS*7.))):tint;
+   gl_FragColor=vec4(c,a*.85);
+   #include <colorspace_fragment>
+  }`,
+      });
+    u.userData.owned = !0;
+    let d = new r1(c, u);
+    ((d.frustumCulled = !1), t.add(d));
+    if (e === `reef`) {
+      let e = new v0({
+        transparent: !0,
+        depthWrite: !1,
+        blending: 2,
+        uniforms: { clock: i },
+        vertexShader: `varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+        fragmentShader: `varying vec3 p;uniform float clock;
+  float cz(vec2 q){vec2 a=q;float c=0.;for(int i=0;i<3;i++){float t=clock*(.3+.12*float(i));a=q*(1.+float(i)*.6)+vec2(sin(t+a.y*.9),cos(t*.8+a.x*.7));c+=1./(1.+abs(sin(a.x)+sin(a.y))*6.);}return c/3.;}
+  void main(){float c=pow(cz(p.xz*.55),2.2)*1.6;float f=1.-smoothstep(12.,22.,length(p.xz));
+   gl_FragColor=vec4(vec3(.55,.9,1.)*c*f*.5,1.);
+   #include <colorspace_fragment>
+  }`,
+      });
+      e.userData.owned = !0;
+      let n = new K(new u0(46, 46).rotateX(-Math.PI / 2), e);
+      ((n.position.y = 0.035), (n.renderOrder = 2), t.add(n));
+      let a = new f0(1, 7, 5).scale(1, 0.55, 0.38).translate(0, 0, 0),
+        o = new S0({ color: 0xffffff }),
+        s = 3,
+        c = 14,
+        l = new l_(a, o, s * c),
+        u = [`#ffb347`, `#7fd3ff`, `#ffe066`, `#ff7f7f`, `#b28dff`],
+        d = [];
+      for (let e = 0; e < s; e++) {
+        let t = u[(r() * u.length) | 0];
+        d.push([4 + r() * 9, 1.2 + r() * 4, (0.25 + r() * 0.2) * (r() < 0.5 ? 1 : -1), r() * _]);
+        for (let n = 0; n < c; n++) l.setColorAt(e * c + n, Ex(t).multiplyScalar(0.85 + r() * 0.3));
+      }
+      let p = Array.from({ length: s * c }, () => [r() - 0.5, r() - 0.5, r() - 0.5, r()]),
+        m = new df(),
+        h = new U(),
+        g = new _d(),
+        v = new U(0.16, 0.16, 0.16),
+        y = new xf();
+      ((l.frustumCulled = !1), (l.castShadow = !1), t.add(l));
+      i.lvFish = (t) => {
+        for (let e = 0; e < s; e++) {
+          let [n, r, i, a] = d[e],
+            o = a + t * i;
+          for (let s = 0; s < c; s++) {
+            let [u, d, f, _] = p[e * c + s],
+              b = o + u * 0.5;
+            (h.set(Math.cos(b) * (n + f * 1.6), r + d * 1.2 + Math.sin(t * 0.9 + _ * 9) * 0.15, Math.sin(b) * (n + f * 1.6)),
+              y.set(0, -b - (i > 0 ? Math.PI / 2 : -Math.PI / 2) + Math.sin(t * 6 + _ * 20) * 0.15, 0),
+              g.setFromEuler(y),
+              v.setScalar(0.13 + _ * 0.08),
+              m.compose(h, g, v),
+              l.setMatrixAt(e * c + s, m));
+          }
+        }
+        l.instanceMatrix.needsUpdate = !0;
+      };
+    }
+    return {
+      root: t,
+      tick(e) {
+        ((i.value = e), i.lvFish?.(e));
+      },
+    };
+  }
   function ES(e, t, n, r) {
     let i = new W();
     i.name = yS[e];
@@ -34259,6 +34367,10 @@ vec2 alongWind() {
       i.add(new hv(0xffe2b0, 6964260, 1.6));
     }
     i.add(c.build(n.lit), l.build(n.glow, !1));
+    {
+      let e_ = lvRealmLife(e);
+      (i.add(e_.root), o.push((e) => e_.tick(e)));
+    }
     let d = e === `reef` ? 2781328 : e === `cave` ? 1314844 : 2759184,
       p = new K(new f0(e === `anthill` ? 48 : 28, 24, 16), new hg({ color: d, side: 1, fog: !1 }));
     i.add(p);
