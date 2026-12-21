@@ -40,6 +40,7 @@
       plus: `M12 4v16M4 12h16`,
       walk: `M10 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M5 12l5-3 4 1 4 4M12 10l-2 5 5 2 1 5m-6-7-4 6`,
       link: `M9 15l6-6m-5-2 3-3a5 5 0 0 1 7 7l-3 3m-3 3-3 3a5 5 0 0 1-7-7l3-3`,
+      chat: `M4 4.5h16a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H11l-5 4v-4H4A1.5 1.5 0 0 1 2.5 16V6A1.5 1.5 0 0 1 4 4.5M7.5 11h.2M12 11h.2M16.5 11h.2`,
     };
   function i(e) {
     return (
@@ -35061,10 +35062,13 @@ vec2 alongWind() {
     CC = [`#7a4c33`, `#9b6a45`, `#b98a5c`, `#6b4a3a`, `#a39a8c`, `#8c6248`],
     wC = [`#3f6e66`, `#8a3f37`, `#3e5f86`, `#c58b2e`, `#5d7d3f`, `#7b4f7d`, `#2f5d58`, `#b5563c`],
     TC = [`#8a3f37`, `#3e5f86`, `#c58b2e`, `#2f5d58`, `#e0c9a0`, `#5d7d3f`, `#7b4f7d`, `#a6553a`];
+  // Lavado: en las casas con escalera, nada de muebles en el hueco de la escalera.
+  var lvInStair = (e, t, n) => !!e.lvZone && t > e.lvZone.x0 && t < e.lvZone.x1 && n > e.lvZone.z0 && n < e.lvZone.z1;
   function EC(e, t, n, r, i) {
+    if (lvInStair(e, t, n)) return;
     (e.b.place([t, 0, n], [0, r, 0]), e.g.place([t, 0, n], [0, r, 0]), i(), e.b.place([0, 0, 0]), e.g.place([0, 0, 0]));
   }
-  var ew = (e, t, n, r, i = 1.5) => e.objects.push({ x: t, z: n, r, h: i });
+  var ew = (e, t, n, r, i = 1.5) => lvInStair(e, t, n) || e.objects.push({ x: t, z: n, r, h: i });
   function tw(e, t, n, r = Z) {
     e.b.box([0, 0.78, 0], [t, 0.08, n], r);
     for (let r of [-1, 1])
@@ -35107,6 +35111,7 @@ vec2 alongWind() {
       e.b.box([t, 0.028, n], [r - 0.7, 0.02, i - 0.7], a));
   }
   function sw(e, t, n, r = 1) {
+    if (lvInStair(e, t, n)) return;
     (e.b.pole([t, 0, n], [t, 0.42 * r, n], 0.2 * r, 0.25 * r, `#b5653f`, 10), e.b.effects(0.03, 0, 1));
     for (let i = 0; i < 5; i++)
       e.b.oval(
@@ -35247,7 +35252,7 @@ vec2 alongWind() {
               );
           }),
             ew(e, 4.6, -2.6, 0.9));
-          for (let t = 0; t < 6; t++)
+          for (let t = 0; t < 6 && !e.lvZone; t++)
             e.b.box(
               [-5.3 + (t % 2) * 0.3, 0.6 + Math.floor(t / 2) * 0.05, -3 + t * 0.4],
               [0.1, 1.1, 0.9],
@@ -35359,6 +35364,7 @@ vec2 alongWind() {
             [4.3, -2.6],
             [-3.9, 2.8],
           ]) {
+            if (lvInStair(e, t, n)) continue;
             e.b.pole([t, 0, n], [t, 1.05, n], 0.38, 0.38, `#8a5a36`, 12);
             for (let r of [0.2, 0.85]) e.b.ring([t, r, n], 0.4, 0.03, _S, [Math.PI / 2, 0, 0], 16);
             ew(e, t, n, 0.45);
@@ -35661,7 +35667,7 @@ vec2 alongWind() {
       h = o || i() > 0.72,
       g = CC[(i() * CC.length) | 0],
       lv2 = !o && lvStoreys(t) === 2;
-    d.lvStair = lv2;
+    ((d.lvStair = lv2), (d.lvZone = lv2 ? { x0: -6, x1: -3.3, z0: -3.7, z1: 3.9 } : null));
     if (h)
       for (let e = 0; e < 12; e++)
         for (let t = 0; t < 10; t++)
@@ -35757,7 +35763,7 @@ vec2 alongWind() {
     }
     let S = [`a lareira da familia`, `a casa do mariñeiro`, `a casa dos animais`, `o forno de pan`].includes(a.name),
       C = new ny(0xff9a48, S ? 16 : 5, 9);
-    lv2 && lvHouseStair(s, c, { wood: X, step: J(g, `#d9b38c`, 0.3), accent: u });
+    lv2 && !globalThis.__lvSkipStair && lvHouseStair(s, c, { wood: X, step: J(g, `#d9b38c`, 0.3), accent: u });
     if ((C.position.set(0, 1.2, -3.1), r.add(C), r.add(s.build(e.lit), c.build(e.glow, !1)), m)) {
       r.scale.x = -1;
       for (let e = p; e < n.length; e++) n[e].x *= -1;
@@ -36160,7 +36166,7 @@ vec2 alongWind() {
           ]),
           !0,
         ),
-        floor: lvFloorSpec({ stair: LV_CHURCH_STAIR, deck: { x0: -4.35, x1: 4.35, z0: 5.45, z1: 8.9, H: 3.75 } }) }
+        floor: lvFloorSpec({ stair: LV_CHURCH_STAIR, deck: { x0: -4.35, x1: 4.35, z0: 5.45, z1: 8.9, H: 3.75 }, foot: { x: 3, z: 2.35 } }) }
     );
   }
   (cx(), x(), eS(), m5(), vS());
@@ -37456,6 +37462,7 @@ vec2 alongWind() {
             if (this.planet) return !this.orbs.some((t) => t.point.distanceToSquared(e) < (t.r + 0.29) ** 2);
             if (this.sanctuary)
               return _e(e.x, e.z) && !this.objects.some((t) => (e.x - t.x) ** 2 + (e.z - t.z) ** 2 < (t.r + 0.29) ** 2);
+            if (this.inside && this.lvFloor?.blocked?.(e.x, e.z, e.y)) return !1;
             let lvO =
                 this.inside && this.lvFloor
                   ? ((e) => this.objects.filter((t) => (t.lvl ?? 0) === e))(this.lvFloor.level(e.y))
@@ -41006,6 +41013,12 @@ void main(){
       level(e) {
         return r > 0 && e > r * 0.5 ? 1 : 0;
       },
+      // Lavado: a ras de suelo no se puede pasar entre la escalera y la pared ni bajo el rellano.
+      blocked(r_, s_, y_) {
+        if (r > 0 && y_ > r * 0.5) return !1;
+        let g = e.gap;
+        return (!!g && r_ > g.x0 && r_ < g.x1 && s_ > g.z0 && s_ < g.z1) || (!!e.solidBelow && a(r_, s_));
+      },
       solid(t, n, s) {
         return (e.roof && n > e.roof(s) - 0.12) || (a(t, s) && n > r - 0.34 && n < r + 0.02) || (i(t, s) && n < o(s) - 0.04);
       },
@@ -41015,7 +41028,7 @@ void main(){
     if (t > 0) return e;
     let n = (e) => e && { ...e, x0: -e.x1, x1: -e.x0 },
       r = (e) => e && { ...e, x: -e.x };
-    return { ...e, stair: n(e.stair), deck: n(e.deck), hatch: n(e.hatch), up: r(e.up), down: r(e.down), spawn: r(e.spawn), sx: t };
+    return { ...e, stair: n(e.stair), deck: n(e.deck), hatch: n(e.hatch), gap: n(e.gap), up: r(e.up), down: r(e.down), spawn: r(e.spawn), sx: t };
   }
   // Escalera de una casa, pegada a la pared izquierda (antes de reflejar la casa).
   var LV_HOUSE_STAIR = { x0: -5.3, x1: -4.3, zb: 2.6, zt: -1, H: 2.45 },
@@ -41025,6 +41038,8 @@ void main(){
       {
         stair: LV_HOUSE_STAIR,
         deck: LV_HOUSE_DECK,
+        gap: { x0: -5.8, x1: -5.3, z0: -3.4, z1: 2.6 },
+        solidBelow: !0,
         up: { x: -5.02, z: -2.45, r: 0.42 },
         spawn: { x: -4.75, y: 2.45, z: -1.55 },
         sx: 1,
@@ -41434,12 +41449,13 @@ void main(){
         dS(i),
         i.place([0, 0, 0]),
         n.push({ x: e * 3.42, z: -0.9, r: 0.69, h: 1.4 }),
-        i.box([e * 4.32, 0.77, 3.68], [1.83, 1.54, 0.81], Z));
-      for (let t = 0; t < 8; t++) {
+        e < 0 || i.box([e * 4.32, 0.77, 3.68], [1.83, 1.54, 0.81], Z));
+      // Lavado: la estantería de la izquierda tapaba el pie de la escalera; sale de ahí.
+      for (let t = 0; t < 8 && e > 0; t++) {
         let n = 0.41 + o() * 0.48;
         i.box([e * 4.31 + t * 0.15 - 0.56, 1.54 + n * 0.5, 3.64], [0.136, n, 0.33], J(`#247268`, `#d78a55`, o()));
       }
-      (n.push({ x: e * 4.34, z: 3.63, r: 0.78, h: 2.45 }),
+      (e > 0 && n.push({ x: e * 4.34, z: 3.63, r: 0.78, h: 2.45 }),
         uS(i, a, e * 2.51, 1.31, -4.18, 1.45),
         i.box([e * 2.51, 0.66, -4.24], [0.46, 1.32, 0.48], Z));
     }
@@ -46286,10 +46302,40 @@ void main(){
       if (Ct === `alto` && r.down) {
         let i = Math.hypot(t - r.down.x, n - r.down.z);
         (e(i, 1.3, `Bajar al piso de abajo`, lvDown), i < r.down.r && lvDown());
-      } else if (r.up && R?.alto && f.pos.y > r.H * 0.6) {
-        let i = Math.hypot(t - r.up.x, n - r.up.z);
-        (e(i, 1.25, `Subir al piso de arriba`, lvUp), i < r.up.r && lvUp());
+      } else {
+        // Lavado: al pie de la escalera hay siempre un botón para subir, y arriba del coro otro para bajar.
+        let s = r.stair;
+        if (s && f.pos.y < 0.5) {
+          let d = Math.sign(s.zt - s.zb),
+            i = r.foot ? Math.hypot(t - r.foot.x, n - r.foot.z) : Math.hypot(t - (s.x0 + s.x1) / 2, n - (s.zb - d * 0.55));
+          e(i, 1.2, R?.alto ? `Subir al piso de arriba` : `Subir por la escalera`, () => lvClimb(r));
+        } else if (s && !R?.alto && f.pos.y > s.H * 0.6) {
+          let d = Math.sign(s.zt - s.zb),
+            i = Math.hypot(t - (s.x0 + s.x1) / 2, n - (s.zt + d * 0.45));
+          e(i, 1.1, `Bajar por la escalera`, () => lvClimbDown(r));
+        }
+        if (r.up && R?.alto && f.pos.y > r.H * 0.6) {
+          let i = Math.hypot(t - r.up.x, n - r.up.z);
+          (e(i, 1.25, `Subir al piso de arriba`, lvUp), i < r.up.r && lvUp());
+        }
       }
+    }
+    function lvClimb(r) {
+      if (performance.now() < lvBusy) return;
+      if (R?.alto) return lvUp();
+      lvBusy = performance.now() + 900;
+      let s = r.stair,
+        d = Math.sign(s.zt - s.zb);
+      (f.reset(f.space, new U((s.x0 + s.x1) / 2, s.H, s.zt + d * 0.7), new U(0, 0, d)), f.camera(1, !0), k.chime());
+    }
+    function lvClimbDown(r) {
+      if (performance.now() < lvBusy) return;
+      lvBusy = performance.now() + 900;
+      let s = r.stair,
+        d = Math.sign(s.zt - s.zb);
+      (f.reset(f.space, r.foot ? new U(r.foot.x, 0, r.foot.z) : new U((s.x0 + s.x1) / 2, 0, s.zb - d * 0.8), new U(0, 0, -d)),
+        f.camera(1, !0),
+        k.chime());
     }
     function lvUp() {
       if (!R?.alto) return;
@@ -46383,6 +46429,7 @@ void main(){
       } else if (f.inside && Ct === `alto`) lvStairs(a, n, r);
       else if (f.inside && Ct === `church`)
         (f.pos.y < 1.5 && a(Math.hypot(n - _w.x, r - 9), 2.2, `Salir al atrio`, () => ao(`earth`, un(0, 18.2), dn())),
+          lvStairs(a, n, r),
           a(Math.hypot(n - vw.x, r - vw.z), 1.9, `Subir al campanario`, gn),
           a(Math.hypot(n, r + 9.6), 2.2, `Encender una vela a San Pedro`, () => {
             (Ca(`flower`), k.chime());
@@ -46518,7 +46565,7 @@ void main(){
         fo(),
         po());
       let l = _D(ca, la(), o);
-      if (((ca = l), be.update(l, ta, f.pos), et?.update(l, o, f.pos, n.motion), Se)) {
+      if (((ca = l), globalThis.Evergrove?._frame({ dt: o, t: ta, env: l }), be.update(l, ta, f.pos), et?.update(l, o, f.pos, n.motion), Se)) {
         let e = p.active() ? 0 : w(f.pos.x, f.pos.z);
         (et && (et.points.visible = e < 0.07),
           e > 0 && ((be.fill.intensity *= 1 - 0.37 * e), (be.sun.intensity *= 1 - 0.54 * e)),
@@ -46694,6 +46741,40 @@ void main(){
             })
           : (oo(a ?? `home`), (aa = requestAnimationFrame(mo))),
       {
+        // Lavado: acceso para la capa de extensiones (src/ext/core.js) y los plugins.
+        lv: {
+          scene: () => I,
+          camera: () => d,
+          renderer: () => c,
+          env: () => ca,
+          player: () => ({
+            space: f.space,
+            inside: !!f.inside,
+            interior: f.inside ? (Ct ?? null) : null,
+            x: f.pos.x,
+            y: f.pos.y,
+            z: f.pos.z,
+            yaw: Math.atan2(f.facing.x, f.facing.z),
+            flying: p.active(),
+          }),
+          three: {
+            Group: W,
+            Mesh: K,
+            Vector3: U,
+            Color: G,
+            Sprite: lg,
+            SpriteMaterial: Sh,
+            CanvasTexture: a1,
+            MeshBasicMaterial: hg,
+            MeshLambertMaterial: S0,
+            SphereGeometry: f0,
+            CircleGeometry: d1,
+            PlaneGeometry: u0,
+            CylinderGeometry: f1,
+            PointLight: ny,
+            SRGB: nd,
+          },
+        },
         go: oo,
         takeOff: wa,
         memorials: {
@@ -49592,6 +49673,7 @@ void main(){
           e === `Escape` && EL());
       },
     });
+    globalThis.Evergrove?.ready($, { el: a, button: o, icon: i, railLeft: oR, railRight: sR, notify: dL, app: wF });
     let e = 0,
       t = () => (++e >= 3 ? lR() : requestAnimationFrame(t));
     requestAnimationFrame(t);
