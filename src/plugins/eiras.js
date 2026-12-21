@@ -103,6 +103,19 @@
           [wx, wz] = at(-C.L / 2 - 0.01, 0);
         gable(ex, ez, yaw, C.W, top, rise, gr);
         gable(wx, wz, yaw, C.W, top, rise, gr);
+        // ventanas altas y estrechas en los muros largos, con marco de granito
+        for (const a of [-5.5, 0, 5.5])
+          for (const sg of [-1, 1]) {
+            const [x, z] = at(a, sg * (C.W / 2 + 0.03));
+            box(x, z, yaw, 1.15, 0.1, 2.3, top - 3.9, gl);
+            box(x, z, yaw, 0.75, 0.14, 1.9, top - 3.7, `#2f3a3d`);
+          }
+        // esquinas de sillería
+        for (const a of [-C.L / 2, C.L / 2])
+          for (const b of [-C.W / 2, C.W / 2]) {
+            const [x, z] = at(a, b);
+            box(x, z, yaw, 0.55, 0.55, top - y0 + 0.05, y0, gl);
+          }
         // espadaña en la fachada oeste con dos campanas, y la puerta
         const [sx, sz] = at(-C.L / 2 - 0.35, 0);
         box(sx, sz, yaw, 1.1, 4.2, top + rise + 3.2 - y0, y0, gl);
