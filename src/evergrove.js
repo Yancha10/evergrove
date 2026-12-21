@@ -47378,6 +47378,7 @@ void main(){
             return n ? (ao(`earth`, n), !0) : !1;
           },
           church: () => ({ x: L[0], z: L[1] }),
+          parras: () => lvParras().map((e) => [Math.round(e.x), Math.round(e.z), e.house]),
           festival: () => (f.space === `earth` && !f.inside ? (lr?.info ?? null) : null),
           release: (e) => (f.space === `earth` && !f.inside ? (Se?.release(!!e, ta), !0) : !1),
         },
