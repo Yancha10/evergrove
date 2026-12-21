@@ -49488,7 +49488,7 @@ void main(){
           `«Medir 1 min» cuenta los fotogramas mientras paseas. Las pausas del menú y el tiempo en otra pestaña quedan fuera. Toca el contador para terminar antes.`,
         ),
         oL,
-        a(`p`, `Este paseo funciona sin red y sin cuentas. Al cerrar se pierden los ajustes y las medidas.`, `muted`),
+        a(`p`, `Este paseo funciona sin red y sin cuentas. Estos ajustes se guardan en este dispositivo; las medidas se pierden al cerrar.`, `muted`),
         o(`Continuar`, fL, `arrow`, `primary`),
         o(
           `Créditos y licencias`,
