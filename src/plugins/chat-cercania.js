@@ -370,6 +370,41 @@
       addEventListener(`pagehide`, () => on && E.net.send(`bye`, { id: me.id }, `near`));
       on && setOn(!0);
       (box.hidden = !0);
+      // Saludar a quien está al lado y verlo en el mapa.
+      E.actions.add({
+        id: `saludar`,
+        radius: 4,
+        label: () => `Saludar a ` + (nearest()?.name ?? `quien está cerca`),
+        distance: (pl) => {
+          const p = on && nearest();
+          return p ? Math.hypot(p.node.position.x - pl.x, p.node.position.z - pl.z) : 1 / 0;
+        },
+        run: () => {
+          const p = nearest();
+          if (!p || !player) return;
+          const wait = allowed();
+          if (wait) return void line(wait, `note`);
+          E.net.send(`wave`, { id: me.id, name: me.name, to: p.id, x: Math.round(player.x), z: Math.round(player.z), place: placeKey(player) });
+          line(`Has saludado a ${p.name}.`, `note`);
+        },
+      });
+      E.net.on(`wave`, (d) => {
+        if (!on || !d || d.to !== me.id || muted.has(d.id)) return;
+        const p = peers.get(d.id);
+        p && (say(p, `👋`), line([nameTag(p), document.createTextNode(`te saluda`)]));
+      });
+      E.map.add(() =>
+        on ? [...peers.values()].map((p) => ({ x: p.node.position.x, z: p.node.position.z, kind: `special`, label: p.name })) : [],
+      );
+      function nearest() {
+        let best = null,
+          bd = 1 / 0;
+        for (const p of peers.values()) {
+          const d = player ? Math.hypot(p.node.position.x - player.x, p.node.position.z - player.z) : 1 / 0;
+          d < bd && ((bd = d), (best = p));
+        }
+        return best;
+      }
       E.settings.add(() => [
         ui.toggle(`Chat de cercanía`, on, (v) => (v ? (ui.close?.(), consent()) : setOn(!1))),
       ]);
