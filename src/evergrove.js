@@ -334,6 +334,9 @@
       saturn: { name: `Saturno`, r: 40, base: `amber`, sky: 0xf4e4bc, desc: `Bandas de crema y los anillos en el cielo` },
       uranus: { name: `Urano`, r: 34, base: `nacre`, sky: 0xc8f0ef, desc: `Hielo azul verdoso que gira de lado` },
       neptune: { name: `Neptuno`, r: 33, base: `nacre`, sky: 0x9fbcf0, desc: `Azul profundo y vientos que no paran` },
+      // Esencial: los planetas enanos más conocidos
+      ceres: { name: `Ceres`, r: 14, base: `moon`, sky: 0xcfc8bd, desc: `Planeta enano del cinturón de asteroides, con manchas brillantes de sal` },
+      pluto: { name: `Plutón`, r: 16, base: `moon`, sky: 0xd8c7b8, desc: `Planeta enano helado, con un gran corazón de nieve` },
     };
   }
   function lvSol(e) {
@@ -352,6 +355,8 @@
       jupiter: [`ámbar de tormenta`, `ámbares`, 0xf0b67a, `En la Gran Mancha Roja cabría la Tierra entera.`, `Júpiter tiene más de noventa lunas.`, `Un día aquí dura menos de diez horas.`],
       saturn: [`trocito de anillo`, `trocitos`, 0xf2e2b8, `Los anillos de Saturno son hielo y roca, finos como un papel.`, `Saturno flotaría en una bañera lo bastante grande.`, `Titán, su luna mayor, tiene lagos y lluvia.`],
       uranus: [`cristal de hielo`, `cristales`, 0xbff1ee, `Urano gira tumbado, rodando por su órbita.`, `Cada polo pasa cuarenta y dos años de día y otros tantos de noche.`, `Su color viene del metano de sus nubes.`],
+      ceres: [`grano de sal brillante`, `granos`, 0xf2f0e6, `Ceres es el objeto más grande del cinturón de asteroides.`, `Sus manchas brillantes del cráter Occator son sal.`, `Fue el primer asteroide descubierto, en 1801.`],
+      pluto: [`copo de nitrógeno`, `copos`, 0xf3e3d0, `El corazón de Plutón es una llanura de hielo de nitrógeno.`, `Caronte, su luna, es casi la mitad de grande que él.`, `Un año en Plutón dura doscientos cuarenta y ocho años de la Tierra.`],
       neptune: [`gota azul`, `gotas`, 0x8fb4f0, `En Neptuno soplan los vientos más rápidos del sistema solar.`, `Un año aquí dura ciento sesenta y cinco años de la Tierra.`, `Fue el primer planeta encontrado con cálculos antes que con el telescopio.`],
     }[e];
     return { ...t, thing: n[0], plural: n[1], color: n[2], glow: n[2], lines: n.slice(3) };
@@ -34911,8 +34916,9 @@ vec2 alongWind() {
         (s.font = `600 34px Georgia, serif`),
         (s.textAlign = `center`),
         s.fillText(e === `reef` ? `↑ Volver arriba` : `↑ Salida`, 160, 52));
-      let c = new K(new u0(1.8, 0.45), new hg({ map: new a1(a), transparent: !0, side: 2 }));
-      (c.position.set(0, 2.4, t + 0.6), (c.rotation.y = Math.PI), i.add(n, r, c));
+      // Esencial: el cartel va a un lado de la salida y solo se ve desde dentro (antes tapaba la cámara al llegar, al revés).
+      let c = new K(new u0(1.8, 0.45), new hg({ map: new a1(a), transparent: !0, side: 0 }));
+      (c.position.set(2.3, 2.6, t + 0.3), (c.rotation.y = Math.PI), i.add(n, r, c));
     }
     let m = new ny(e === `cave` ? 0x9fd8ff : e === `reef` ? 0x9fe0ff : 0xffd27a, 18, 30);
     return (
@@ -45838,6 +45844,8 @@ void main(){
             saturn: J(`#9a7238`, `#e0bf7c`, 0.45 + n * 0.45 + l * 0.12),
             uranus: J(`#73bfc4`, `#d2f4f2`, 0.55 + l * 0.4 + n * 0.08),
             neptune: J(`#28549e`, `#7fa6ea`, 0.55 + l * 0.45 + n * 0.15),
+            ceres: J(`#5f5a55`, `#a8a299`, 0.55 + l * 0.5 + e * 0.35),
+            pluto: J(`#8a6a55`, `#efe2d2`, 0.5 + l * 0.5 + n * 0.2),
           }[t];
         if (t === `jupiter`) {
           let e = Math.hypot(r.x - 0.35, r.y - 0.82, r.z - 0.42);
@@ -47737,7 +47745,7 @@ void main(){
       else if (e === `portal`) ao(`earth`, TP([ht[0], ht[1] + 3.3]));
       else if (e === `belesar`) ao(`earth`, TP([4532, 5205]), new U(-0.95, 0, -0.3));
       else if (e === `eiras`) ao(`earth`, TP([1548, 4835]), new U(0, 0, -1));
-      else if (e === `burgueira`) ao(`earth`, TP([800, 3000]), new U(0, 0, -1));
+      else if (e === `burgueira`) ao(`earth`, TP([834, 3016]), new U(-0.94, 0, 0.34)); // Esencial: antes caía dentro de una casa; ahora en el prado, mirando a la aldea
       // Estación Espacial: el paseante queda en tierra bajo la estación y el plugin
       // estacion-espacial.js lo sube a bordo con una cubierta (lv.deck) y su propio cielo.
       else if (e === `iss`) (ao(`earth`, TP([-620, -640]), new U(1, 0, 0)), globalThis.Evergrove?.bus?.emit(`iss`, `enter`));
@@ -48726,6 +48734,8 @@ void main(){
         saturn: [158, -56],
         uranus: [164, -42],
         neptune: [170, -28],
+        ceres: [149, -77],
+        pluto: [176, -14],
         ridge: [-78, -79],
         dunes: [83, 51],
       },
@@ -51134,7 +51144,7 @@ void main(){
         s(`Burgueira`, `pin`, () => $?.go(`burgueira`), `San Pedro, O Viso y el cementerio`),
         s(`Belesar`, `pin`, () => $?.go(`belesar`), `Ribeira Sacra, presa y socalcos`),
         s(`As Eiras`, `pin`, () => $?.go(`eiras`), `Baixo Miño, al sur`),
-        s(`Planetas`, `moon`, () => $?.go(`mars`), `De Mercurio a Neptuno`),
+        s(`Planetas`, `moon`, () => $?.go(`mars`), `De Mercurio a Plutón`),
         s(`Estación Espacial`, `moon`, () => $?.go(`iss`), `La Estación Espacial Internacional, por dentro`),
         s(`Tren de estrellas`, `moon`, () => $?.go(`portal`), `Vega, la Luna, Nácar y Ámbar`),
       ),

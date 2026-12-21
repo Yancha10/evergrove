@@ -33,6 +33,8 @@
         saturn: [85, 0.7, 210, 0.15, 0.06],
         uranus: [420, 1.6, 1200, 0.06, 0.11],
         neptune: [300, 1.1, 900, 0.08, 0.16],
+        ceres: [140, 0.5, 350, 0.015, 0.04],
+        pluto: [260, 1.2, 700, 0.03, 0.06],
       };
 
       // Puntos del agua: Baixo Miño, río del cañón de Belesar y embalse.

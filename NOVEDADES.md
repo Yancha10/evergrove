@@ -78,3 +78,9 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - **Nube** (preparada, apagada hasta aplicar la migración): guardar de verdad, público con
   revisión, familia, visitas, velas y flores de otros, avisos y borrar mis datos.
 - **Más ligero**: lo lejano de los plugins no se dibuja y el chat envía menos mensajes.
+- **Pantalla más clara** (plugin `interfaz-clara`): nombres bajo los iconos, «Crear su recuerdo»
+  siempre visible con texto, «A tu ritmo» por apartados plegables y mapa con buscador,
+  «Tus recuerdos» y destinos en tarjetas con su descripción. No se ha quitado ninguna opción.
+- **Planetas enanos**: Ceres y Plutón (con Caronte en el cielo), en el menú Planetas.
+- **Arreglos**: llegada a Burgueira en el prado (antes dentro de una casa), cartel de salida
+  del fondo del mar que ya no tapa la cámara y rótulo correcto en la Estación Espacial.

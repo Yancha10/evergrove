@@ -31,6 +31,8 @@
         saturn: { R: 40, sun: 3.4, glow: 13 },
         uranus: { R: 34, sun: 2.4, glow: 9 },
         neptune: { R: 33, sun: 2, glow: 7 },
+        ceres: { R: 14, sun: 6, glow: 24 },
+        pluto: { R: 16, sun: 1.2, glow: 4 },
       };
       const FACTS = {
         mercury: [`Mercurio da la vuelta`, `al Sol en solo 88 días.`],
@@ -40,6 +42,8 @@
         saturn: [`Un día en Saturno dura`, `unas diez horas y media.`],
         uranus: [`Urano fue el primer planeta`, `descubierto con telescopio, en 1781.`],
         neptune: [`Desde 1846, Neptuno solo ha`, `dado una vuelta al Sol.`],
+        ceres: [`Ceres es tan pequeño que`, `cabría dentro de España.`],
+        pluto: [`Plutón tiene un corazón`, `de hielo de mil kilómetros.`],
       };
       const UP = new T.Vector3(0, 1, 0);
       const DOUBLE = 2,

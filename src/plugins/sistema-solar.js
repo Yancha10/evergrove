@@ -72,6 +72,7 @@
         ]),
         saturn: () => moons([[6, `#d89a4a`, -130, 66, -170]]),
         neptune: () => moons([[3.6, `#d9c9c4`, 90, 63, -160]]),
+        pluto: () => moons([[9, `#b9b2aa`, 40, 48, -120]]), // Caronte, enorme en su cielo
       };
       const madeSky = {};
       const made = {};
