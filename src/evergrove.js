@@ -4748,11 +4748,40 @@
           hero: !1,
           seed: Math.floor(r() * 290815),
         });
+      lvOrchard(o);
     }
     if (dr.size >= 6100) {
       for (let e of dr.keys()) if ((dr.delete(e), dr.size <= 5300)) break;
     }
     return (dr.set(n, o), o);
+  }
+  // Lavado: huertas. Cerca de las casas y aldeas parte de los árboles pasan a ser frutales;
+  // en el Oasis, naranjos y limoneros. Se decide con la semilla del árbol, así que siempre sale igual.
+  var lvVillages = null;
+  function lvOrchard(e) {
+    if (!e || !(e.kind === `oak` || e.kind === `birch` || e.kind === `bloom` || e.kind === `palm`) || e.hero) return e;
+    if (!lvVillages) {
+      lvVillages = [];
+      try {
+        for (let e of Object.values(ft)) lvVillages.push([e.x, e.z, e.id === `ice` ? 0 : 1, e.id === `pool` ? 2 : 1]);
+        for (let e of Object.values(Te)) lvVillages.push([e.at[0], e.at[1], 1, 1]);
+        for (let [e, t] of tt) lvVillages.push([e, t, 1, 1]);
+        lvVillages.push([we.x, we.z, 1, 1]);
+      } catch {}
+    }
+    let t = (e.seed % 1000) / 1000,
+      n = 1e9,
+      r = 1;
+    for (let [i, a, o, s] of lvVillages) {
+      if (!o) continue;
+      let c = (e.x - i) ** 2 + (e.z - a) ** 2;
+      c < n && ((n = c), (r = s));
+    }
+    let i = n < 3600 ? 0.62 : n < 8100 ? 0.3 : 0.05;
+    if (e.kind === `palm`) return (r === 2 && n < 1600 && t < 0.45 && (e.kind = t < 0.28 ? `orange` : `lemon`), e);
+    if (t >= i) return e;
+    let a = t / i;
+    return ((e.kind = r === 2 ? (a < 0.6 ? `orange` : `lemon`) : a < 0.5 ? `apple` : a < 0.78 ? `pear` : `bloom`), e);
   }
   function er(e, t) {
     if (t < 2) return [];
@@ -30557,6 +30586,17 @@ void main() {
     let n = new a1(e.canvas);
     return ((n.wrapS = n.wrapT = sc), n);
   }
+  var LV_FRUIT_GLSL = `float lvRipe;
+float lvFruitShow(float z){
+  // Lavado: ventana de cada fruta en el año (0 primavera, 1 verano, 2 otoño, 3 invierno).
+  float q=-z; float fallen=step(9.5,q); q-=10.*fallen;
+  float k=floor(q+.001), r=fract(q)*1.26;
+  vec3 w=k<3.5?vec3(.55,.8,.8):k<4.5?vec3(1.1,1.6,1.5):k<5.5?vec3(1.,1.45,1.35):k<6.5?vec3(2.3,2.85,2.05):vec3(2.4,2.7,3.6);
+  float t=mod(uYear-w.x-r*.16+4.,4.);
+  lvRipe=smoothstep(0.,.3,t-(w.y-w.x));
+  return mix(step(t,w.z),step(w.y-w.x+.4,t)*step(t,w.z+.3),fallen);
+}
+`;
   function bx() {
     let e = vx(),
       t = yx(),
@@ -30571,6 +30611,7 @@ void main() {
       u = { value: new of(1, 0, 0, 0) },
       d = { value: 0 },
       f = { value: 1 },
+      lvYear = { value: 0.5 },
       p = new S0({ vertexColors: !0, side: 2 });
     p.onBeforeCompile = (p) => {
       (Object.assign(p.uniforms, {
@@ -30587,10 +30628,12 @@ void main() {
         uSeason: u,
         uFruit: d,
         uGrade: f,
+        uYear: lvYear,
       }),
         (p.vertexShader =
-          `attribute vec3 brush; varying vec3 worldBrush,worldNrm;varying float meadow,canopy;uniform float uClock,uWind,uFrost,uBloom,uFruit;uniform vec3 uLeaf,uGrass;uniform vec4 uSeason;
+          `attribute vec3 brush; varying vec3 worldBrush,worldNrm;varying float meadow,canopy;uniform float uClock,uWind,uFrost,uBloom,uFruit,uYear;uniform vec3 uLeaf,uGrass;uniform vec4 uSeason;
 ` +
+          LV_FRUIT_GLSL +
           s5 +
           p.vertexShader
             .replace(
@@ -30607,7 +30650,12 @@ void main() {
        vec3 winter=vec3(.62,.6,.66)*(.7+l*.4);
        vColor.rgb=spring*uSeason.x+summer*uSeason.y+autumn*uSeason.z+winter*uSeason.w;
      } else vColor.rgb *= mix(vec3(1.),uLeaf,max(0.,brush.z));
-     vColor.rgb = mix(vColor.rgb,vec3(.87,.91,.95),uFrost*clamp(max(0.,brush.y)+brush.z*.7,0.,1.)*max(0.,normal.y*.68+.32));`,
+     vColor.rgb = mix(vColor.rgb,vec3(.87,.91,.95),uFrost*clamp(max(0.,brush.y)+brush.z*.7,0.,1.)*max(0.,normal.y*.68+.32));
+     if (brush.z<-2.5) {
+       lvFruitShow(brush.z);
+       vec3 unripe=vec3(.44,.62,.2)*(.62+dot(vColor.rgb,vec3(.3,.5,.2))*.8);
+       vColor.rgb=mix(unripe,vColor.rgb,lvRipe);
+     }`,
             )
             .replace(
               `#include <begin_vertex>`,
@@ -30617,7 +30665,7 @@ void main() {
      #else
      worldBrush=(modelMatrix*vec4(position,1.)).xyz;
      #endif
-     if (brush.z<-2.5) transformed *= uFruit;
+     if (brush.z<-2.5) transformed *= lvFruitShow(brush.z);
      else if (brush.z<-.5) transformed *= uBloom;
      #ifdef USE_INSTANCING
      worldNrm=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*objectNormal);
@@ -30697,6 +30745,21 @@ void main() {
      }`,
             )));
     };
+    // Lavado: la sombra de los árboles también esconde la fruta fuera de temporada.
+    let lvDepth = new C0();
+    ((lvDepth.onBeforeCompile = (e) => {
+      ((e.uniforms.uYear = lvYear),
+        (e.vertexShader =
+          `attribute vec3 brush;uniform float uYear;
+` +
+          LV_FRUIT_GLSL +
+          e.vertexShader.replace(
+            `#include <begin_vertex>`,
+            `#include <begin_vertex>
+     if (brush.z<-2.5) transformed *= lvFruitShow(brush.z);`,
+          )));
+    }),
+      (p.userData.depth = lvDepth));
     let m = new hg({ vertexColors: !0, side: 2 }),
       h = Tx(),
       g = new hg({
@@ -30722,11 +30785,12 @@ void main() {
       rim: l,
       season: u,
       fruit: d,
+      year: lvYear,
       grade: f,
       paint: e,
       shadow: g,
       dispose() {
-        (g.dispose(), h.dispose(), p.dispose(), m.dispose(), e.dispose(), t.dispose());
+        (g.dispose(), h.dispose(), p.dispose(), m.dispose(), e.dispose(), t.dispose(), lvDepth.dispose());
       },
     };
   }
@@ -30962,7 +31026,7 @@ vec2 alongWind() {
               r.setIndex(this.idx),
               r.computeBoundingSphere());
             let i = new K(r, e);
-            return ((i.castShadow = t), (i.receiveShadow = n), i);
+            return (e?.userData?.depth && (i.customDepthMaterial = e.userData.depth), (i.castShadow = t), (i.receiveShadow = n), i);
           }
         }));
     });
@@ -31112,19 +31176,66 @@ vec2 alongWind() {
     }
     e.effects();
   }
+  // Lavado: frutales. Cada fruta guarda en brush.z su tipo (-3 cereza, -4 manzana,
+  // -5 pera, -6 naranja, -7 limón) y un azar propio en la parte decimal, para que
+  // madure en su época con un desfase pequeño entre frutas. +10 en el tipo = fruta caída.
+  var LV_FRUIT = {
+    bloom: { code: 3, color: [`#b3182a`, `#d8323a`], size: [0.085, 0.085, 0.085], count: 9, pair: !0 },
+    apple: {
+      code: 4,
+      leaf: [`#4f8a3c`, `#93b54a`],
+      color: [`#c4372b`, `#e0623a`],
+      size: [0.165, 0.15, 0.165],
+      count: 14,
+      blossom: !0,
+      fallen: 7,
+    },
+    pear: {
+      code: 5,
+      leaf: [`#557f3a`, `#9bb04c`],
+      color: [`#d3b54a`, `#e6cb61`],
+      size: [0.13, 0.19, 0.13],
+      count: 11,
+      blossom: !0,
+      fallen: 4,
+    },
+    orange: { code: 6, leaf: [`#2e6633`, `#4f8a3b`], color: [`#f08a1c`, `#f6a23a`], size: [0.155, 0.15, 0.155], count: 16 },
+    lemon: { code: 7, leaf: [`#3f7d38`, `#72a243`], color: [`#f1dc45`, `#f7e86c`], size: [0.12, 0.12, 0.165], count: 13 },
+  };
+  function lvFruit(e, t, n, r, i, a, o) {
+    // e: constructor Y, t: rng, n: centro de la copa, r: radio de la copa, i: datos, a: nivel de detalle, o: cuántas
+    let s = a ? 1.35 : 1;
+    for (let c = 0; c < o; c++) {
+      let l = t() * _,
+        u = t() * 0.95 - 0.3,
+        d = r * (1.02 + t() * 0.06);
+      e.effects(0.03, 0, -(i.code + t() * 0.79));
+      let p = [n[0] + Math.sin(l) * d * Math.cos(u), n[1] + Math.sin(u) * d * 0.74 - 0.05, n[2] + Math.cos(l) * d * Math.cos(u)],
+        m = i.color[c % 2];
+      (e.oval(p, i.size.map((e) => e * s), m, [0.2 * t(), l, 0.15 * t()], a ? 4 : 6),
+        i.pair && !a && e.oval([p[0] + 0.1, p[1] + 0.02, p[2] + 0.05], i.size, m, void 0, 5),
+        a ||
+          i.code === 3 ||
+          c % 2 ||
+          e.oval([p[0], p[1] + i.size[1] * 0.95, p[2]], [0.018, 0.05, 0.018], `#5b4126`, void 0, 3));
+    }
+    e.effects();
+  }
   function n7(e, t, n = 0, r = `oak`, i = !1) {
     let a = f(t),
+      F = LV_FRUIT[r] && r !== `bloom` ? LV_FRUIT[r] : null,
       o = r === `birch`,
-      s = o ? `#d6c5a0` : l7[t % 4],
-      c = o ? 0.23 : i ? 0.75 : 0.43,
+      s = o ? `#d6c5a0` : F ? J(l7[t % 4], `#4a3426`, 0.35) : l7[t % 4],
+      c = o ? 0.23 : i ? 0.75 : F ? 0.34 : 0.43,
+      h0 = F ? 0.72 : 1,
       l = [
         [0, -0.36, 0],
-        [0.03, 1.08, -0.02],
-        [-0.28, 2.45, 0.15],
-        [0.27, 3.85, -0.04],
-        [0.5, 5.8, 0.17],
+        [0.03, 1.08 * h0, -0.02],
+        [-0.28, 2.45 * h0, 0.15],
+        [0.27, 3.85 * h0, -0.04],
+        [0.5, 5.8 * h0, 0.17],
       ];
-    if ((n === 2 ? e.pole(l[0], l[4], c, c * 0.34, s, 5) : e.line(l, c, s, 0.26, n ? 6 : 11), n === 0))
+    if ((n === 2 ? e.pole(l[0], l[4], c, c * 0.34, s, 5) : e.line(l, c, s, F ? 0.4 : 0.26, n ? 6 : 11), n === 0))
       for (let t = 0; t < 10; t++) {
         let n = (t * _) / 10,
           r = Math.cos(n),
@@ -31149,48 +31260,43 @@ vec2 alongWind() {
           ));
       }
     let u =
-        r === `bloom` ? J(`#e48f90`, `#ffccc0`, a()) : o ? J(`#96b23d`, `#c4bf4c`, a()) : J(`#508449`, `#9db443`, a()),
-      d = n === 2 ? 4 : i ? 11 : 7;
+        r === `bloom`
+          ? J(`#e48f90`, `#ffccc0`, a())
+          : F
+            ? J(F.leaf[0], F.leaf[1], a())
+            : o
+              ? J(`#96b23d`, `#c4bf4c`, a())
+              : J(`#508449`, `#9db443`, a()),
+      d = n === 2 ? 4 : i ? 11 : F ? 6 : 7;
     for (let p = 0; p < d; p++) {
       let m = p === d - 1,
         h = p * 2.398 + t * 0.35,
-        g = 4.05 + (p / d) * 2.05 + a() * 0.45,
-        v = m ? 0.22 : (o ? 0.84 : i ? 2.97 : 2.06) * (1 - (0.48 * p) / d) * (0.78 + a() * 0.38),
+        g = F ? 3.05 + (p / d) * 1.55 + a() * 0.35 : 4.05 + (p / d) * 2.05 + a() * 0.45,
+        v = m ? 0.22 : (o ? 0.84 : i ? 2.97 : F ? 1.55 : 2.06) * (1 - (0.48 * p) / d) * (0.78 + a() * 0.38),
         y = Math.sin(h) * v,
         b = Math.cos(h) * v,
-        x = [y * 0.66, g - 1.44, b * 0.6],
+        x = [y * 0.66, g - 1.44 * h0, b * 0.6],
         S = [y, g, b];
       (n < 2 && e.effects().line([l[(p % 2) + 2], x, S], c * 0.48, s, 0.25, n ? 5 : 8),
         n || e.line([x, [y * 1.26, g - 0.95, b * 1.18], [y * 1.36, g - 0.44, b * 1.29]], 0.095, s, 0.23, 5));
-      let C = u.clone().multiplyScalar(0.73 + (p / d) * 0.36 + a() * 0.16);
-      if (
-        (t7(
-          e,
-          f(t * 19 + p),
-          S,
-          C,
-          (o ? 1.25 : i ? 2.48 : 2.02) * (0.85 + a() * 0.24) * (n === 2 ? 1.24 : 1),
-          n,
-          o ? 1.15 : 0.73,
-          r === `bloom` ? 2 : 1,
-        ),
-        r === `bloom` && n === 0)
-      ) {
-        let n = f(t * 31 + p);
-        e.effects(0.03, 0, -3);
-        for (let t = 0; t < 9; t++) {
-          let r = n() * _,
-            i = n() * 0.9 - 0.25,
-            a = 2.02 * (0.93 + n() * 0.12);
-          e.oval(
-            [y + Math.sin(r) * a * Math.cos(i), g + Math.sin(i) * a * 0.73 - 0.05, b + Math.cos(r) * a * Math.cos(i)],
-            [0.085, 0.085, 0.085],
-            t % 3 ? `#b3182a` : `#d8323a`,
-            void 0,
-            6,
-          );
-        }
-        e.effects();
+      let C = u.clone().multiplyScalar(0.73 + (p / d) * 0.36 + a() * 0.16),
+        R = (o ? 1.25 : i ? 2.48 : F ? 1.62 : 2.02) * (0.85 + a() * 0.24) * (n === 2 ? 1.24 : 1);
+      (t7(e, f(t * 19 + p), S, C, R, n, o ? 1.15 : F ? 0.8 : 0.73, r === `bloom` || F?.blossom ? 2 : F ? 0.2 : 1),
+        (n === 0 || (n === 1 && F)) &&
+          (r === `bloom` || F) &&
+          lvFruit(e, f(t * 31 + p), S, R, LV_FRUIT[r], n, Math.ceil(LV_FRUIT[r].count * (n ? 0.35 : 1))));
+    }
+    if (F?.fallen && n === 0) {
+      let n = f(t * 7 + 3);
+      for (let t = 0; t < F.fallen; t++) {
+        let r = n() * _,
+          i = 0.9 + n() * 2.1;
+        (e.effects(0, 0, -(F.code + 10 + n() * 0.79)),
+          e.oval([Math.sin(r) * i, 0.12, Math.cos(r) * i], F.size, J(F.color[0], `#6b4a2a`, 0.25 + n() * 0.3), [
+            1.2 * n(),
+            r,
+            0.4,
+          ], 6));
       }
     }
     e.effects();
@@ -36435,6 +36541,7 @@ vec2 alongWind() {
     return {
       hour: a,
       season: c,
+      year: r?.season == null && e.season >= 0 ? e.season + 0.55 : ((s % 4) + 4) % 4,
       weights: l,
       light: dt(t) ? 0.04 + 0.035 * f : f,
       golden: dt(t) ? 0 : p,
@@ -36765,6 +36872,7 @@ void main(){
           t.rim.value.copy(a.color).multiplyScalar(n ? 0.05 : (0.16 + 0.34 * g) * h * (1 - _ * 0.6) + (r ? 0.06 : 0)),
           t.season.value.set(u.weights[0], u.weights[1], u.weights[2], u.weights[3]),
           (t.fruit.value = Math.max(0, Math.min(1, (u.weights[1] - 0.25) * 1.6))),
+          t.year && (t.year.value = u.year ?? u.season + 0.55),
           t.leaf.value
             .setRGB(1, 1, 1)
             .lerp(new G(1.02, 1.21, 1.05), u.weights[0])
@@ -38082,6 +38190,7 @@ void main(){
       [104, 31, 1.12],
     ])
       e.some((e) => b(t, n, e.x, e.z) < 6) || r(t, n, `palm`, i);
+    for (let t of e) lvOrchard(t);
     return { plants: e, objects: t };
   }
   function uk(e, t) {
@@ -38098,7 +38207,7 @@ void main(){
           let e = b(a, o, r.x, r.z);
           if (e > s * s) continue;
           let i = e < 484 || (r.hero && e < 2704) ? 0 : e < 3364 ? 1 : 2,
-            l = r.seed % (r.kind === `oak` || r.kind === `birch` || r.kind === `bloom` || i === 0 ? 4 : 2),
+            l = r.seed % (r.kind === `oak` || r.kind === `birch` || r.kind === `bloom` || r.kind in LV_FRUIT || i === 0 ? 4 : 2),
             u = r.kind + i + `_` + l + (r.hero ? `hero` : ``);
           if (!n.has(u)) {
             let e = new Y();
@@ -38117,6 +38226,7 @@ void main(){
           }),
             (s.castShadow = !e.includes(`2_`)),
             (s.receiveShadow = !0),
+            t.lit.userData.depth && (s.customDepthMaterial = t.lit.userData.depth),
             (s.name = `Arboleda ` + e),
             i.push(s),
             r.add(s));
