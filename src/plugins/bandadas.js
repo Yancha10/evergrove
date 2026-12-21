@@ -76,7 +76,7 @@
         const out = pl.space === `earth` && !pl.inside && !(env?.weather === 2 || env?.weather === 3);
         if (!flock) {
           mesh.visible = !1;
-          if (!out || (next -= dt) > 0) return;
+          if (!out || lv.calm?.() || (next -= dt) > 0) return;
           next = chance(env?.hour ?? 12);
           if (next === 1 / 0) return void (next = 60);
           spawn(pl, env);

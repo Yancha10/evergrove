@@ -46916,6 +46916,7 @@ void main(){
           duck: (e) => k.duck?.(e),
           gesture: (e) => (e === `wave` || e === `sit` || e === `flower` ? (Ca(e), !0) : !1),
           saveMine: () => lvMineSave(),
+          calm: () => !!n.motion, // «Reducir movimiento» activado
           // Lavado: llevar al paseante a un punto de la Tierra (para los enlaces «ven aquí»).
           teleport: (e, t) => {
             if (!Number.isFinite(e) || !Number.isFinite(t) || Math.abs(e) > 2e4 || Math.abs(t) > 2e4 || p.active()) return !1;

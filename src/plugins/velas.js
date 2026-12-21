@@ -77,7 +77,7 @@
         const show = p.inside && p.interior === `church`;
         group.visible = show;
         if (!show) return;
-        t += dt;
+        lv.calm?.() || (t += dt);
         for (const { f } of candles) {
           const k = 1 + Math.sin(t * 9.3 + f.userData.ph) * 0.07 + Math.sin(t * 23.1 + f.userData.ph * 2) * 0.04;
           f.scale.set(0.05 * (2 - k), 0.085 * k, 1);
