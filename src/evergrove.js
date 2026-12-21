@@ -46485,7 +46485,7 @@ void main(){
             [...N, `Llamar a las luciérnagas`, !1],
           ])
             a(Math.hypot(e - n, t - r), 5.9, i, () => {
-              (Ca(`flower`), k.chime(), Se?.release(o, ta));
+              (Ca(`flower`), k.chime(), Se?.release(o, ta), globalThis.Evergrove?.bus?.emit(`release`, { bird: o })); // Lavado: avisa a los plugins (p. ej. para compartirlo con quien esté cerca)
             });
           for (let e of tn)
             a(
@@ -46792,6 +46792,10 @@ void main(){
           ground: (e, t) => (f.space === `earth` && !f.inside ? z(e, t) : 0),
           floor: () => (f.inside && f.lvFloor ? { stairs: !!f.lvFloor.stair, upstairs: !!R?.alto, attic: Ct === `alto`, church: Ct === `church` } : null),
           uniforms: () => u,
+          // Lavado: calidad gráfica (0 baja, 1 media, 2 alta), campanita suave y soltar pájaros/luciérnagas desde plugins.
+          quality: () => lvQ,
+          chime: () => k.chime(),
+          release: (e) => (f.space === `earth` && !f.inside ? (Se?.release(!!e, ta), !0) : !1),
         },
         go: oo,
         takeOff: wa,

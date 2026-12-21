@@ -48,6 +48,9 @@
   E.storage.set(`chat:me`, me);
   const hue = (id) => [...String(id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
   const muted = new Set(E.storage.get(`chat:muted`, []));
+  let sound = E.storage.get(`chat:sound`, !0),
+    lastChime = -1e9,
+    lastRel = -1e9;
 
   // ---------- Límite de mensajes ----------
   const sent = [];
@@ -276,6 +279,7 @@
           [
             [`Desactivar chat`, () => setOn(!1), !0],
             [muted.size ? `Quitar silencios (${muted.size})` : `Sin silencios`, () => (muted.clear(), E.storage.set(`chat:muted`, [])), !0],
+            [sound ? `Silenciar avisos` : `Activar avisos`, () => ((sound = !sound), E.storage.set(`chat:sound`, sound), line(sound ? `Sonará una campanita suave al llegar un mensaje.` : `Los mensajes llegarán sin sonido.`, `note`)), !0],
             [
               `Guardar`,
               () => {
@@ -365,7 +369,7 @@
         }
         if (ev === `msg` && dist <= R * 1.15) {
           const text = clean(d.text, cfg.maxLength);
-          text && (line([nameTag(p), document.createTextNode(text)]), say(p, text), E.bus.emit(`chat:message`, { from: p.name, text }));
+          text && (line([nameTag(p), document.createTextNode(text)]), say(p, text), ding(), E.bus.emit(`chat:message`, { from: p.name, text }));
         }
       }
       function drop(id) {
@@ -452,6 +456,24 @@
         if (!on || !d || d.to !== me.id || muted.has(d.id)) return;
         const p = peers.get(d.id);
         p && (say(p, `👋`), line([nameTag(p), document.createTextNode(`te saluda`)]));
+      });
+      // Campanita suave al llegar un mensaje (como mucho una cada 8 s).
+      function ding() {
+        const now = performance.now();
+        sound && now - lastChime > 8e3 && ((lastChime = now), E.api?.lv?.chime?.());
+      }
+      // Soltar pájaros de papel o luciérnagas se comparte con quien esté cerca.
+      E.bus.on(`release`, ({ bird }) => {
+        on && player && E.net.send(`rel`, { id: me.id, name: me.name, bird: !!bird, x: Math.round(player.x), z: Math.round(player.z), place: placeKey(player) });
+      });
+      E.net.on(`rel`, (d) => {
+        if (!on || !d || typeof d.id !== `string` || d.id === me.id || muted.has(d.id) || !player || d.place !== placeKey(player)) return;
+        const now = performance.now();
+        if (now - lastRel < 4e3 || !(Math.hypot(+d.x - player.x, +d.z - player.z) <= 70)) return;
+        lastRel = now;
+        if (!E.api?.lv?.release?.(!!d.bird)) return;
+        const p = peers.get(d.id);
+        line(`${p?.name ?? cleanName(d.name) ?? `Alguien`} ha soltado ${d.bird ? `un pájaro de papel` : `las luciérnagas`}.`, `note`);
       });
       E.map.add(() =>
         on ? [...peers.values()].map((p) => ({ x: p.node.position.x, z: p.node.position.z, kind: `walker`, color: `hsl(${p.hue} 70% 78%)`, size: 5, label: p.name })) : [],
