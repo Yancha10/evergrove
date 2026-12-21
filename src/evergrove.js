@@ -4919,7 +4919,7 @@
       t > 0 && (h = y(h, lvRSPatch(3600, z), t));
     }
     if (x >= LVRS_X && z > LVRS_Z + 5510) {
-      let t = 1 - d(LVRS_Z + 5510, LVRS_Z + 5760, z);
+      let t = 1 - d(LVRS_Z + 5510, LVRS_Z + 5600, z);
       t > 0 && (h = y(h, lvRSPatch(x, LVRS_Z + 5510), t));
     }
     // el agua siempre por debajo de las orillas
