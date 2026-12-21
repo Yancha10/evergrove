@@ -179,7 +179,7 @@
         g.lineWidth = 10;
         g.strokeRect(5, 5, c.width - 10, c.height - 10);
         g.fillStyle = `#fff6e6`;
-        g.font = `600 52px Georgia, serif`;
+        g.font = `600 46px Georgia, serif`;
         g.textAlign = `center`;
         g.textBaseline = `middle`;
         lines.forEach((t, i) => g.fillText(t, c.width / 2, 60 + i * 96));
@@ -191,10 +191,10 @@
       }
       function buildPosts() {
         for (const [x, z, lines] of [
-          [905, 3420, [`↓ As Eiras`, `Baixo Miño`]],
-          [1500, 4700, [`↑ Burgueira`, `→ Belesar`]],
-          [2440, 2000, [`→ Ribeira Sacra`, `Belesar`]],
-          [4440, 5700, [`← As Eiras`, `Baixo Miño`]],
+          [905, 3420, [`Al sur: As Eiras`, `y el Baixo Miño`]],
+          [1500, 4700, [`Al norte: Burgueira`, `Al este: Belesar`]],
+          [2440, 2000, [`Al este: Belesar`, `y la Ribeira Sacra`]],
+          [4440, 5700, [`Al oeste: As Eiras`, `por la orilla`]],
         ]) {
           const y = lv.ground?.(x, z);
           if (!Number.isFinite(y)) continue;
