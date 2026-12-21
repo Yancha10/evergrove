@@ -4805,7 +4805,19 @@
     return !1;
   }
   function lvRSH(x, z, n) {
-    if (x >= LVRS_X) return lvRSPatch(x, z) + 0.3 * m(x * 0.11, z * 0.11);
+    if (x >= LVRS_X) {
+      let h = lvRSPatch(x, z),
+        vv = lvRSVine(x, z);
+      if (vv > 0.2) {
+        // socalcos: rellanos casi planos y un murete de piedra cada 2,3 m de desnivel
+        let q = h / 2.3,
+          b = Math.floor(q),
+          f = q - b,
+          s = (f > 0.75 ? b + (f - 0.75) / 0.25 : b + f * 0.05) * 2.3;
+        h = y(h, s, d(0.2, 0.45, vv));
+      }
+      return h + 0.3 * m(x * 0.11, z * 0.11);
+    }
     let t = d(LVRS_X0, LVRS_X, x),
       b = lvRSPatch(LVRS_X, z);
     return y(n, b, t) + Math.sin(t * Math.PI) * (16 * m(x * 0.0042 + 3, z * 0.005) + 5 * m(x * 0.014, z * 0.013));
@@ -4873,7 +4885,7 @@
   function lvRSRow(e, h) {
     lvVineC ??= [Ex(`#7a7166`), Ex(`#57702f`), Ex(`#8a6a47`), Ex(`#6f8a3a`)];
     let f = (((h / 2.3) % 1) + 1) % 1;
-    if (f < 0.15) return lvVineC[0];
+    if (f > 0.75) return lvVineC[0];
     let g = (((h / 0.72) % 1) + 1) % 1;
     return g < 0.5 ? lvVineC[e > 0 ? 1 : 3] : lvVineC[2];
   }
@@ -40107,7 +40119,7 @@ void main(){
         }
         if (b > LVRS_X) {
           let lv = lvRSVine(b, x);
-          lv > 0.02 && N.lerp(lvRSRow(k, S), lv * 0.92);
+          lv > 0.02 && N.lerp(lvRSRow(k, lvRSPatch(b, x)), lv * 0.92);
         }
         N.multiplyScalar((1 + 0.1 * k + 0.12 * A - 0.26 * j) * i(b, x));
         let P = g[y - 1] - g[y + 1],
@@ -40163,7 +40175,10 @@ void main(){
         continue;
       // Lavado: en los socalcos la hierba se vuelve cepas, en hileras siguiendo las curvas de nivel
       let lvv = n > LVRS_X ? lvRSVine(n, r) : 0;
-      if (lvv > 0.25 && ((((i / 2.3) % 1) + 1) % 1 < 0.15 || (((i / 0.72) % 1) + 1) % 1 >= 0.5)) continue;
+      if (lvv > 0.25) {
+        let h0 = lvRSPatch(n, r);
+        if ((((h0 / 2.3) % 1) + 1) % 1 > 0.7 || (((h0 / 0.72) % 1) + 1) % 1 >= 0.5) continue;
+      }
       let a = Cr(n, r),
         s = d(0.86, 1.65, a + m(n * 1.3, r * 1.3) * 0.23);
       if (s <= 0.08 || b(n, r, 2.65, 5.55) < 1.18 || b(n, r, 5.7, -3.42) < 1.42) continue;
