@@ -4732,6 +4732,7 @@
         !Sn(i, a) &&
         !xn(i, a, 26) &&
         !bn(i, a, s * 2.15) &&
+        !lvHorreoHit(i, a, 2.5) &&
         !pr.some((e) => b(i, a, e.x, e.z) < 31) &&
         (o = {
           x: i,
@@ -5052,7 +5053,7 @@
         !Tn(e, t) ||
         li(e, t) ||
         k(e, t) ||
-        (t > 144 && (bn(e, t) || tr(e, t) || rr(e, t) || b(e, t, ...Se) < 1.03)) ||
+        (t > 144 && (bn(e, t) || tr(e, t) || rr(e, t) || b(e, t, ...Se) < 1.03 || lvHorreoHit(e, t))) ||
         (Math.abs(t + 15) < 14 && Math.abs(e - 18) > 1.45 && Math.abs(e - 18) < 2)
       )
         return !0;
@@ -36598,6 +36599,128 @@ vec2 alongWind() {
         ET,
       );
   }
+  // ---------------------------------------------------------------------------
+  // Lavado: hórreos gallegos junto a algunas casas de las aldeas, de granito,
+  // sobre pés con tornarratos, con fendas, tejado de teja, cruz y pináculo.
+  // ---------------------------------------------------------------------------
+  var lvHorreoList = null,
+    LV_HL = 2.1,
+    LV_HW = 0.62;
+  function lvHorreos() {
+    if (lvHorreoList) return lvHorreoList;
+    lvHorreoList = [];
+    try {
+      for (let e of ur) {
+        if (e.kind === 2 || e.kind === 1 || e.area < 34) continue;
+        let t = f(e.id * 313 + 7);
+        if (t() > 0.34) continue;
+        let n = e.yaw ?? 0,
+          r = Math.max(e.w ?? 6, e.d ?? 6) / 2;
+        e: for (let i = 0; i < 3; i++)
+          for (let a = 0; a < 8; a++) {
+            let o = n + ((a + Math.floor(t() * 8)) * Math.PI) / 4,
+              s = r + 4.2 + i * 1.6,
+              c = e.x + Math.sin(o) * s,
+              l = e.z + Math.cos(o) * s,
+              u = n + (t() < 0.5 ? 0 : Math.PI / 2),
+              d = [];
+            for (let e of [-1, 0, 1])
+              for (let t of [-1, 0, 1]) {
+                let [n, r] = g(e * (LV_HL + 0.6), t * (LV_HW + 0.5), u);
+                d.push([c + n, l + r]);
+              }
+            if (
+              d.some(([e, t]) => bn(e, t, 1.1) || vn(e, t) < 2.3 || vn(e, t, !0) < 1.3 || Sn(e, t) || rr(e, t, 0)) ||
+              lvHorreoList.some((e) => b(e.x, e.z, c, l) < 100) ||
+              pr.some((e) => b(e.x, e.z, c, l) < 49) ||
+              b(c, l, ...L) < 2025 ||
+              b(c, l, ...Se) < 400
+            )
+              continue;
+            let p = d.filter((e, t) => t % 2 == 0).map(([e, t]) => wn(e, t));
+            if (Math.max(...p) - Math.min(...p) > 1.1) continue;
+            lvHorreoList.push({ x: c, z: l, yaw: u, house: e.id, y: Math.max(...p), seed: e.id });
+            break e;
+          }
+      }
+    } catch {}
+    return lvHorreoList;
+  }
+  function lvHorreoHit(e, t, n = 0) {
+    if (t < 144) return !1;
+    for (let r of lvHorreos()) {
+      if (Math.abs(r.x - e) > 4 + n || Math.abs(r.z - t) > 4 + n) continue;
+      let [i, a] = h(e - r.x, t - r.z, r.yaw);
+      if (Math.abs(i) < LV_HL + 0.45 + n && Math.abs(a) < LV_HW + 0.4 + n) return r;
+    }
+    return !1;
+  }
+  function lvHorreo(e, t, n) {
+    for (let r of lvHorreos()) {
+      if (r.house !== t.id) continue;
+      let i = f(r.seed * 71 + 3),
+        a = 0.95,
+        o = 1.5,
+        s = a + 0.22,
+        c = (e) => J(`#a7a397`, `#d6d1c4`, e),
+        l = `#3b3530`,
+        u = J(`#b8573f`, `#c4683f`, i());
+      e.place([r.x, r.y, r.z], [0, r.yaw, 0]);
+      for (let t of [-LV_HL + 0.35, 0, LV_HL - 0.35])
+        for (let o of [-LV_HW + 0.2, LV_HW - 0.2]) {
+          let [s, l] = g(t, o, r.yaw),
+            u = wn(r.x + s, r.z + l) - r.y - 0.05;
+          (e.pole([t, u, o], [t, a - 0.05, o], 0.16, 0.12, c(i()), n ? 8 : 5),
+            e.oval([t, a, o], [0.34, 0.06, 0.34], c(0.5), void 0, n ? 12 : 7));
+        }
+      (e.box([0, a + 0.12, 0], [LV_HL * 2 + 0.3, 0.14, LV_HW * 2 + 0.3], c(0.4)),
+        e.box([0, s + o / 2, 0], [LV_HL * 2, o, LV_HW * 2 - 0.08], c(0.25)));
+      for (let t of [-1, 1]) {
+        (e.box([t * (LV_HL - 0.06), s + o / 2, 0], [0.18, o + 0.04, LV_HW * 2 + 0.06], c(0.6)),
+          e.panel(
+            [
+              [t * (LV_HL - 0.02), s + o, -LV_HW - 0.03],
+              [t * (LV_HL - 0.02), s + o, LV_HW + 0.03],
+              [t * (LV_HL - 0.02), s + o + 0.62, 0],
+            ],
+            c(0.55),
+          ));
+        if (n)
+          for (let n = -LV_HL + 0.35; n < LV_HL - 0.3; n += 0.24)
+            e.box([n, s + o * 0.5, t * (LV_HW - 0.025)], [0.05, o * 0.78, 0.03], l);
+        e.box([0, s + 0.05, t * (LV_HW - 0.01)], [LV_HL * 2, 0.1, 0.08], c(0.7));
+        e.box([0, s + o - 0.05, t * (LV_HW - 0.01)], [LV_HL * 2, 0.1, 0.08], c(0.7));
+      }
+      // Puerta de madera en un testero
+      (e.box([LV_HL + 0.04, s + 0.65, 0], [0.04, 1.1, 0.62], `#6b4a33`), e.box([LV_HL + 0.06, s + 0.65, 0.2], [0.02, 0.06, 0.06], `#2f2a2a`));
+      // Tejado de teja a dos aguas
+      let d = Math.atan2(0.62, LV_HW + 0.25),
+        p = Math.hypot(0.62, LV_HW + 0.25) + 0.12;
+      for (let t of [-1, 1]) {
+        e.box([0, s + o + 0.33, (t * (LV_HW + 0.25)) / 2], [LV_HL * 2 + 0.55, 0.08, p], u, [t * d, 0, 0]);
+        if (n)
+          for (let n = -LV_HL - 0.2; n < LV_HL + 0.25; n += 0.2)
+            e.pole(
+              [n, s + o + 0.06 + 0.02, t * (LV_HW + 0.32)],
+              [n, s + o + 0.66, t * 0.02],
+              0.045,
+              0.045,
+              J(u, `#7a3424`, i() * 0.4),
+              4,
+            );
+      }
+      e.box([0, s + o + 0.67, 0], [LV_HL * 2 + 0.6, 0.1, 0.14], c(0.3));
+      // Cruz en un extremo y pináculo en el otro
+      let m = s + o + 0.7;
+      (e.box([LV_HL + 0.05, m + 0.42, 0], [0.09, 0.84, 0.09], c(0.8)),
+        e.box([LV_HL + 0.05, m + 0.58, 0], [0.09, 0.09, 0.42], c(0.8)),
+        e.pole([-LV_HL - 0.05, m, 0], [-LV_HL - 0.05, m + 0.55, 0], 0.11, 0.03, c(0.8), 6),
+        e.oval([-LV_HL - 0.05, m + 0.6, 0], [0.06, 0.06, 0.06], c(0.8), void 0, 6));
+      // Pousadoiro: escalera de piedra separada del hórreo
+      for (let t = 0; t < 3; t++) e.box([LV_HL + 0.95 - t * 0.02, (t + 0.5) * 0.3, 0], [0.5, (t + 1) * 0.3, 0.7], c(0.3 + t * 0.1), void 0);
+      e.place([0, 0, 0]);
+    }
+  }
   function cE(e, t, n) {
     let { id: r, area: i, kind: a, edge: o } = e,
       s = f(r * 9929 + 17),
@@ -36689,7 +36812,7 @@ vec2 alongWind() {
           vn(t + o, i + u) > 1.26 && iE(c, n, wn(t + o, i + u) - l, 0.718, r + 10 * e, 0.94 + s() * 0.41);
         }
     }
-    _ || rE(c, e, b, x, n);
+    (_ || rE(c, e, b, x, n), c.place([0, 0, 0]), lvHorreo(c, e, n));
     let D = c.build(t.lit, n);
     if (p && n) {
       let { x: e, y: t, z: n, yaw: r } = T[E],
@@ -37178,7 +37301,8 @@ vec2 alongWind() {
               if (
                 n < e + 0.16 ||
                 k(t, r, n - e) ||
-                (r > 144 && ((n - e < 7.4 && bn(t, r, 0.16)) || tr(t, r, n - e) || rr(t, r, n - e)))
+                (r > 144 &&
+                  ((n - e < 7.4 && bn(t, r, 0.16)) || tr(t, r, n - e) || rr(t, r, n - e) || (n - e < 4.3 && lvHorreoHit(t, r))))
               )
                 return !0;
               for (let i of Object.values(ft)) {
