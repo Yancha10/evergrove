@@ -45820,8 +45820,8 @@ void main(){
             mercury: J(`#6f6a66`, `#bdb7ae`, 0.6 + l * 0.5 + e * 0.3),
             venus: J(`#b5823f`, `#f3d49a`, 0.55 + l * 0.45 + n * 0.12),
             mars: J(`#7a3322`, `#d2743f`, 0.55 + l * 0.5 + e * 0.22),
-            jupiter: J(`#8e4f2e`, `#f0d6ae`, 0.5 + n * 0.48 + l * 0.15),
-            saturn: J(`#b08a4e`, `#f2e0b0`, 0.5 + n * 0.4 + l * 0.15),
+            jupiter: J(`#9a4a24`, `#e9b27a`, 0.5 + n * 0.5 + l * 0.12),
+            saturn: J(`#a8834a`, `#e8cf98`, 0.5 + n * 0.45 + l * 0.12),
             uranus: J(`#73bfc4`, `#d2f4f2`, 0.55 + l * 0.4 + n * 0.08),
             neptune: J(`#28549e`, `#7fa6ea`, 0.55 + l * 0.45 + n * 0.15),
           }[t];
@@ -45829,7 +45829,7 @@ void main(){
           let e = Math.hypot(r.x - 0.35, r.y - 0.82, r.z - 0.42);
           e < 0.24 && a.lerp(Ex(`#b8442e`), 0.75 * (1 - e / 0.24));
         }
-        (d.copy(a), u < 0.03 && d.lerp(Ex(t === `mars` ? `#e8b48a` : `#f2ece0`), 0.4));
+        (d.copy(a), u < 0.03 && d.lerp(Ex(t === `mars` ? `#e8b48a` : `#f2ece0`), 0.22));
       }
       (d.multiplyScalar(0.89 + 0.21 * m(r.x * 41, r.z * 41 + r.y * 12)),
         o.push(d.r, d.g, d.b),
