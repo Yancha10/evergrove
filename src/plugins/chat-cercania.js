@@ -353,7 +353,6 @@
         ((p.tx = x), (p.tz = z), Number.isFinite(+d.y) && (p.ty = +d.y), (p.seen = performance.now()));
         if (avatars && ev === `pos`) {
           p.st = readState(d.st);
-          for (const c of p.node.children.slice(0, 3)) c.visible = !p.st;
         }
         if (ev === `msg` && dist <= R * 1.15) {
           const text = clean(d.text, cfg.maxLength);
@@ -371,7 +370,14 @@
         avatarAcc = 0;
       function feedAvatars() {
         try {
-          E.api.receive(on ? [...peers.values()].filter((p) => p.st).map((p) => ({ id: `chat:` + p.id, ...p.st, tag: p.name })) : []);
+          const zone = on ? E.api.location().zone : null,
+            list = [];
+          for (const p of peers.values()) {
+            const fig = !!p.st && p.st.zone === zone;
+            for (const c of p.node.children.slice(0, 3)) c.visible = !fig;
+            fig && list.push({ id: `chat:` + p.id, ...p.st, tag: p.name });
+          }
+          E.api.receive(list);
         } catch {}
       }
       E.bus.on(`frame`, ({ dt, player: pl }) => {
