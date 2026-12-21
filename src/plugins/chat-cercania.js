@@ -207,6 +207,7 @@
 .lv-chat-form .lv-chat-quick button{background:transparent;color:inherit;border:1px solid var(--line,#d7d7c1);border-radius:999px;padding:3px 10px;font-size:13px;white-space:nowrap}
 .tool.lv-chat-on{background:var(--ink,#153c33);color:#faf7ea}
 .lv-chat[hidden],.lv-chat [hidden]{display:none!important}
+body.cine .lv-chat{display:none!important}
 @media (pointer:coarse){.lv-chat{bottom:calc(max(84px,80px + var(--inset-bottom,0px)) + 118px);width:min(300px,calc(100vw - 32px))}.lv-chat-log{max-height:22vh}}
 `;
       document.head.append(css);

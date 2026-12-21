@@ -14,7 +14,7 @@
       if (!on || !ui?.el || !globalThis.document) return;
       const box = ui.el(`pre`, ``, `lv-dev`);
       const css = document.createElement(`style`);
-      css.textContent = `.lv-dev{position:absolute;z-index:9;top:calc(8px + var(--inset-top,0px));left:50%;transform:translateX(-50%);margin:0;padding:6px 10px;border-radius:10px;background:rgba(10,24,20,.72);color:#e9f3ea;font:11px/1.35 ui-monospace,Menlo,monospace;pointer-events:none;white-space:pre}`;
+      css.textContent = `.lv-dev{position:absolute;z-index:9;top:calc(8px + var(--inset-top,0px));left:50%;transform:translateX(-50%);margin:0;padding:6px 10px;border-radius:10px;background:rgba(10,24,20,.72);color:#e9f3ea;font:11px/1.35 ui-monospace,Menlo,monospace;pointer-events:none;white-space:pre}body.cine .lv-dev{display:none}`;
       document.head.append(css);
       ui.app.append(box);
       addEventListener(`keydown`, (e) => e.code === `F3` && ((box.hidden = !box.hidden), e.preventDefault()));
