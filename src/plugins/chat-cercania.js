@@ -198,6 +198,7 @@
 .lv-chat-card .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .lv-chat-count{font-size:12px;opacity:.75;padding-left:4px}
 .tool.lv-chat-on{background:var(--ink,#153c33);color:#faf7ea}
+@media (pointer:coarse){.lv-chat{bottom:calc(max(84px,80px + var(--inset-bottom,0px)) + 118px);width:min(300px,calc(100vw - 32px))}.lv-chat-log{max-height:22vh}}
 `;
       document.head.append(css);
       const box = ui.el(`div`, ``, `lv-chat`),
