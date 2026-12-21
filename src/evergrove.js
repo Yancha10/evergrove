@@ -47580,6 +47580,8 @@ void main(){
             return n ? (ao(`earth`, n), !0) : !1;
           },
           church: () => ({ x: L[0], z: L[1] }),
+          door: (e) => { let t = xt().find((t) => t.h.id === e); return t ? [+t.x.toFixed(1), +t.z.toFixed(1), Math.round((t.yaw * 180) / Math.PI)] : null; },
+          enterHouse: (e) => { let t = xt().find((t) => t.h.id === e); return t && f.space === `earth` && !f.inside ? (_n(t.h), !0) : !1; },
           houses: () => ur.map((e) => [e.id, e.kind, Math.round(e.area), +e.x.toFixed(1), +e.z.toFixed(1), +e.w.toFixed(1), +e.d.toFixed(1), +e.yaw.toFixed(3)]),
           parras: () => lvParras().map((e) => [Math.round(e.x), Math.round(e.z), e.house]),
           cierres: () => lvCierres().map((e) => [Math.round(e.segs[0][0][0]), Math.round(e.segs[0][0][1]), e.house, e.style, e.segs.length]),
