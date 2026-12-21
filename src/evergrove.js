@@ -44737,6 +44737,10 @@ void main(){
       quiet: function () {
         t?.state === `running` && (O(n, 0), O(r, 0));
       },
+      // Lavado: salida del sonido ambiente para los plugins (sigue el volumen de ambiente y el silencio).
+      out() {
+        return t && n ? { ctx: t, out: n } : null;
+      },
       dispose() {
         t?.close();
       },
@@ -48320,6 +48324,8 @@ void main(){
           chime: () => k.chime(),
           toll: (e, t) => k.toll?.(e, t),
           duck: (e) => k.duck?.(e),
+          // Lavado: contexto de audio del juego y su canal de ambiente (null hasta que se active el sonido).
+          audio: () => k.out?.() ?? null,
           gesture: (e) => (e === `wave` || e === `sit` || e === `flower` ? (Ca(e), !0) : !1),
           saveMine: () => lvMineSave(),
           calm: () => !!n.motion, // «Reducir movimiento» activado
