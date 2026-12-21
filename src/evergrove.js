@@ -35392,7 +35392,8 @@ vec2 alongWind() {
       p = n.length,
       m = f(t.id * 31 + 5)() > 0.5,
       h = o || i() > 0.72,
-      g = CC[(i() * CC.length) | 0];
+      g = CC[(i() * CC.length) | 0],
+      lv2 = !o && lvStoreys(t) === 2;
     if (h)
       for (let e = 0; e < 12; e++)
         for (let t = 0; t < 10; t++)
@@ -35426,7 +35427,7 @@ vec2 alongWind() {
       c.oval([0.6, 1.1, 4.6], [0.05, 0.05, 0.05], gS, void 0, 6));
     let y = [];
     for (let e of [-1, 1])
-      for (let t of i() > 0.5 ? [-1.6, 1.8] : [0.2]) {
+      for (let t of ((n) => (lv2 && e < 0 ? [0.2] : n))(i() > 0.5 ? [-1.6, 1.8] : [0.2])) {
         uw(d, e, t);
         let n = new K(new u0(1.4, 1.8), new hg({ color: 0xbfe0f0 }));
         ((n.name = `Ventana`),
@@ -35438,7 +35439,9 @@ vec2 alongWind() {
     a.draw(d);
     let b = [`a biblioteca`, `a casa do mariñeiro`, `o estudio de fotografía`, `o forno de pan`].includes(a.name);
     if (!o && !b) {
-      let e = i() > 0.5 ? 1 : -1;
+      let e = i() > 0.5 ? 1 : -1,
+        lvZ = lv2 && e < 0 ? -2.4 : 1.3;
+      lv2 && (e = 1);
       (EC(d, e * 5.3, 1.1, (-e * Math.PI) / 2, () => {
         s.box([0, 1.2, 0], [1.4, 2.4, 0.6], J(u, `#6b4a33`, 0.35));
         for (let e of [-0.34, 0.34]) s.box([e, 1.25, 0.31], [0.62, 2.1, 0.03], J(u, `#f3e6c8`, 0.15));
@@ -35446,14 +35449,14 @@ vec2 alongWind() {
         s.box([0, 2.45, 0], [1.5, 0.1, 0.66], X);
       }),
         ew(d, e * 5.3, 1.1, 0.8, 2.4),
-        EC(d, -e * 5.15, 1.3, (e * Math.PI) / 2, () => {
+        EC(d, lv2 ? 5.15 : -e * 5.15, lv2 ? -2.4 : lvZ, lv2 ? -Math.PI / 2 : (e * Math.PI) / 2, () => {
           (s.box([0, 0.35, 0], [1.3, 0.7, 0.6], `#7a4c33`), s.box([0, 0.72, 0], [1.36, 0.06, 0.66], X));
           for (let e of [-0.4, 0, 0.4]) s.ring([e, 0.4, 0.31], 0.08, 0.015, gS, void 0, 10);
           for (let e of [-0.35, 0.3])
             (s.pole([e, 0.75, 0], [e, 0.98 + i() * 0.1, 0], 0.035, 0.035, `#f6efe2`, 8),
               c.oval([e, 1.08, 0], [0.025, 0.05, 0.025], `#ffcf6a`, void 0, 6));
         }),
-        ew(d, -e * 5.15, 1.3, 0.75));
+        ew(d, lv2 ? 5.15 : -e * 5.15, lv2 ? -2.4 : lvZ, 0.75));
       for (let e = 0; e < 3; e++) {
         let e = -3 + i() * 6,
           t = -1 + i() * 3;
@@ -35485,11 +35488,18 @@ vec2 alongWind() {
     }
     let S = [`a lareira da familia`, `a casa do mariñeiro`, `a casa dos animais`, `o forno de pan`].includes(a.name),
       C = new ny(0xff9a48, S ? 16 : 5, 9);
+    lv2 && lvHouseStair(s, c, { wood: X, step: J(g, `#d9b38c`, 0.3), accent: u });
     if ((C.position.set(0, 1.2, -3.1), r.add(C), r.add(s.build(e.lit), c.build(e.glow, !1)), m)) {
       r.scale.x = -1;
       for (let e = p; e < n.length; e++) n[e].x *= -1;
     }
-    return { root: r, flame: C, views: y };
+    return {
+      root: r,
+      flame: C,
+      views: y,
+      floor: lv2 ? lvFloorSpec(lvHouseFloor(m ? -1 : 1)) : void 0,
+      alto: lv2 ? { stone: !0, wall: l, accent: u, seed: t.id, sx: m ? -1 : 1 } : void 0,
+    };
   }
   (cx(), x(), m5(), vS());
   var gw = { x: 4.35, z0: -10.1, z1: 8.9 },
@@ -35797,8 +35807,10 @@ vec2 alongWind() {
       i.ring([-4.1, 2.9, -8.6], 0.55, 0.05, xw, [Math.PI / 2, 0, 0], 16));
     for (let e = 0; e < 6; e++) i.box([-4.55, 0.15 + e * 0.3, -7.6 + e * 0.16], [0.5, 0.08, 0.3], Z);
     (ww(t, -4.1, -8.3, 0.7, 3), i.box([0, 3.6, 7.3], [9.6, 0.3, 4.2], `#6b4a33`));
-    for (let e = 0; e < 30; e++) i.box([-4.6 + e * 0.32, 4.2, 5.25], [0.07, 0.9, 0.07], `#7a4c33`);
-    i.box([0, 4.7, 5.25], [9.6, 0.1, 0.14], X);
+    for (let e = 0; e < 30; e++) -4.6 + e * 0.32 > 3.3 || i.box([-4.6 + e * 0.32, 4.2, 5.25], [0.07, 0.9, 0.07], `#7a4c33`);
+    (i.box([-0.75, 4.7, 5.25], [8.1, 0.1, 0.14], X), i.box([3.3, 4.2, 5.25], [0.14, 1.1, 0.14], X));
+    let lvLoft = lvChurchStair(i, a, t);
+    n.add(lvLoft);
     for (let e of [-1, 1])
       (i.pole([e * 2.6, 0, 5.4], [e * 2.6, 3.45, 5.4], 0.24, 0.22, yw, 10),
         i.box([e * 2.6, 3.47, 5.4], [0.6, 0.12, 0.6], bw),
@@ -35866,7 +35878,7 @@ vec2 alongWind() {
       d.position.set(-3.2, 1.6, -9),
       n.add(d),
       n.add(i.build(e.lit), a.build(e.glow, !1)),
-      { root: n, flame: d, views: o }
+      { root: n, flame: d, views: o, floor: lvFloorSpec({ stair: LV_CHURCH_STAIR, deck: { x0: -4.35, x1: 4.35, z0: 5.45, z1: 8.9, H: 3.75 } }) }
     );
   }
   (cx(), x(), eS(), m5(), vS());
@@ -36924,6 +36936,7 @@ vec2 alongWind() {
           boat = !1;
           hall;
           perch;
+          lvFloor = null;
           objects = [];
           orbs = [];
           pitch = 0.16;
@@ -36965,14 +36978,20 @@ vec2 alongWind() {
                 ? new U(e.x, this.perch.y, e.z)
                 : this.boat && !this.inside
                   ? new U(e.x, ti + 0.02, e.z)
-                  : new U(e.x, this.inside || this.sanctuary ? 0 : z(e.x, e.z), e.z);
+                  : this.inside && this.lvFloor
+                    ? new U(e.x, this.lvFloor.at(e.x, e.z, e.y || 0), e.z)
+                    : new U(e.x, this.inside || this.sanctuary ? 0 : z(e.x, e.z), e.z);
           }
           can(e) {
             if (!Number.isFinite(e.x + e.y + e.z)) return !1;
             if (this.planet) return !this.orbs.some((t) => t.point.distanceToSquared(e) < (t.r + 0.29) ** 2);
             if (this.sanctuary)
               return _e(e.x, e.z) && !this.objects.some((t) => (e.x - t.x) ** 2 + (e.z - t.z) ** 2 < (t.r + 0.29) ** 2);
-            let t = (e, t) => this.objects.some((n) => (e - n.x) ** 2 + (t - n.z) ** 2 < (n.r + 0.29) ** 2);
+            let lvO =
+                this.inside && this.lvFloor
+                  ? ((e) => this.objects.filter((t) => (t.lvl ?? 0) === e))(this.lvFloor.level(e.y))
+                  : this.objects,
+              t = (e, t) => lvO.some((n) => (e - n.x) ** 2 + (t - n.z) ** 2 < (n.r + 0.29) ** 2);
             if (this.inside && this.hall) {
               let n = this.hall;
               return Math.abs(e.x) < n.x && e.z > n.z0 && e.z < n.z1 && !t(e.x, e.z);
@@ -36986,7 +37005,7 @@ vec2 alongWind() {
                 [r, i] = h(e.x - n.x, e.z - n.z, n.yaw);
               return Math.abs(r) < n.half && Math.abs(i) < n.half && !t(e.x, e.z);
             }
-            return !Er(e.x, e.z, this.objects, this.inside);
+            return !Er(e.x, e.z, lvO, this.inside);
           }
           orbit(e, t) {
             (this.forward.applyAxisAngle(this.up, -e).projectOnPlane(this.up).normalize(),
@@ -37047,7 +37066,8 @@ vec2 alongWind() {
             }
             if (this.sanctuary) {
               if (Math.abs(t) > 18.46 || Math.abs(r) > 24.85 || n < 0.18) return !0;
-            } else if (this.inside && this.hall) {
+            } else if (this.inside && this.lvFloor?.solid(t, n, r)) return !0;
+            else if (this.inside && this.hall) {
               let e = this.hall;
               if (Math.abs(t) > e.x + 0.4 || r < e.z0 - 1.2 || r > e.z1 + 0.35 || n > (e.top ?? 8.8) - 0.15 || n < 0.22)
                 return !0;
@@ -37075,7 +37095,7 @@ vec2 alongWind() {
               if (i > 5 || i < -5 || a > 5 || a < -5) continue;
               let o = i * i + a * a;
               if (o > (Math.max(e.r, e.crown ?? 0) + 0.16) ** 2) continue;
-              let s = n - (this.inside || this.sanctuary ? 0 : z(e.x, e.z));
+              let s = n - (this.inside || this.sanctuary ? (e.lvl ? (this.lvFloor?.H ?? 0) : 0) : z(e.x, e.z));
               if (
                 (o < (e.r + 0.16) ** 2 && s < e.h) ||
                 (e.crown && s > (e.canopy ?? 0) && s < e.h * 1.7 && o < (e.crown + 0.11) ** 2)
@@ -40146,6 +40166,393 @@ void main(){
       s
     );
   }
+  // ---------------------------------------------------------------------------
+  // Lavado: escaleras de verdad. Un suelo con dos alturas (rampa de la escalera y
+  // rellano o coro) que el viajero recorre andando, y un piso de arriba (desván)
+  // en las casas de dos plantas y en las casas principales.
+  // ---------------------------------------------------------------------------
+  var LV_ALTO_HALL = { x: 5.3, z0: -4.3, z1: 4.3, top: 5.5 },
+    lvAltoInfo = null;
+  function lvFloorSpec(e) {
+    let t = e.stair,
+      n = e.deck,
+      r = t ? t.H : (n?.H ?? 0),
+      i = (e, n) => !!t && e > t.x0 && e < t.x1 && n > Math.min(t.zb, t.zt) && n < Math.max(t.zb, t.zt),
+      a = (e, t) => !!n && e >= n.x0 && e <= n.x1 && t >= n.z0 && t <= n.z1,
+      o = (e) => t.H * Math.min(1, Math.max(0, (e - t.zb) / (t.zt - t.zb))),
+      s = e.hatch;
+    return {
+      ...e,
+      H: r,
+      at(e, t, n = 0) {
+        if (s && e > s.x0 && e < s.x1 && t > s.z0 && t < s.z1) return NaN;
+        if (i(e, t)) return o(t);
+        let c = r > 0 && n > r * 0.5;
+        return a(e, t) && c ? r : c ? NaN : 0;
+      },
+      level(e) {
+        return r > 0 && e > r * 0.5 ? 1 : 0;
+      },
+      solid(t, n, s) {
+        return (e.roof && n > e.roof(s) - 0.12) || (a(t, s) && n > r - 0.34 && n < r + 0.02) || (i(t, s) && n < o(s) - 0.04);
+      },
+    };
+  }
+  function lvMirrorSpec(e, t) {
+    if (t > 0) return e;
+    let n = (e) => e && { ...e, x0: -e.x1, x1: -e.x0 },
+      r = (e) => e && { ...e, x: -e.x };
+    return { ...e, stair: n(e.stair), deck: n(e.deck), hatch: n(e.hatch), up: r(e.up), down: r(e.down), spawn: r(e.spawn), sx: t };
+  }
+  // Escalera de una casa, pegada a la pared izquierda (antes de reflejar la casa).
+  var LV_HOUSE_STAIR = { x0: -5.3, x1: -4.3, zb: 2.6, zt: -1, H: 2.45 },
+    LV_HOUSE_DECK = { x0: -5.3, x1: -4.3, z0: -3.3, z1: -1, H: 2.45 };
+  function lvHouseFloor(e = 1) {
+    return lvMirrorSpec(
+      {
+        stair: LV_HOUSE_STAIR,
+        deck: LV_HOUSE_DECK,
+        up: { x: -5.02, z: -2.45, r: 0.42 },
+        spawn: { x: -4.75, y: 2.45, z: -1.55 },
+        sx: 1,
+      },
+      e,
+    );
+  }
+  function lvHouseStair(e, t, n = {}) {
+    let r = n.wood ?? X,
+      i = n.step ?? Z,
+      a = n.accent ?? `#3f6e66`,
+      { x0: o, x1: s, zb: c, zt: l, H: u } = LV_HOUSE_STAIR,
+      d = 11,
+      f = u / d,
+      p = (c - l) / d,
+      m = (o + s) / 2,
+      h = s - o;
+    for (let t = 0; t < d; t++) {
+      let n = c - t * p,
+        a = (t + 0.5) * f + 0.06;
+      (e.box([m, a - 0.03, n - p / 2], [h, 0.06, p + 0.04], i), e.box([m, a - f / 2, n - 0.02], [h - 0.04, f, 0.03], r));
+    }
+    let g = Math.hypot(c - l, u),
+      _ = Math.atan2(u, c - l);
+    for (let t of [o + 0.03, s - 0.03]) e.box([t, u / 2 - 0.12, (c + l) / 2], [0.07, 0.34, g + 0.2], r, [_, 0, 0]);
+    // Rellano con su puerta al piso de arriba
+    let { z0: v, z1: y } = LV_HOUSE_DECK;
+    (e.box([m, u - 0.07, (v + y) / 2], [h, 0.14, y - v], i), e.box([m, u - 0.2, (v + y) / 2], [h - 0.1, 0.12, y - v - 0.1], r));
+    for (let t of [y - 0.06, v + 0.06]) e.pole([s - 0.05, 0, t], [s - 0.05, u - 0.12, t], 0.07, 0.07, r, 6);
+    // Barandilla en el lado abierto
+    let b = s + 0.02;
+    (e.pole([b, 0.95, c], [b, u + 0.95, l], 0.035, 0.035, r, 6), e.pole([b, u + 0.95, l], [b, u + 0.95, v + 0.05], 0.035, 0.035, r, 6));
+    for (let t = 0; t <= d; t += 1) {
+      let n = c - t * p,
+        i = t * f;
+      e.pole([b, i, n], [b, i + 0.95, n], 0.018, 0.018, t % 4 == 0 ? r : `#d9c9a8`, 4);
+    }
+    for (let t = l; t > v; t -= 0.36) e.pole([b, u, t], [b, u + 0.95, t], 0.018, 0.018, `#d9c9a8`, 4);
+    (e.pole([b, 0, c], [b, 1.12, c], 0.06, 0.05, r, 8), e.oval([b, 1.16, c], [0.07, 0.07, 0.07], i, void 0, 8));
+    (e.pole([o, u + 0.95, v + 0.03], [b, u + 0.95, v + 0.03], 0.035, 0.035, r, 6));
+    for (let t = o + 0.25; t < s; t += 0.3) e.pole([t, u, v + 0.03], [t, u + 0.95, v + 0.03], 0.018, 0.018, `#d9c9a8`, 4);
+    // Puerta en la pared
+    let x = -5.63,
+      S = -2.45;
+    (e.box([x, u + 1.08, S], [0.12, 2.22, 1.18], `#3b2a22`),
+      e.box([x + 0.05, u + 1.04, S], [0.06, 2.06, 0.96], a),
+      e.box([x + 0.08, u + 1.04, S], [0.02, 1.9, 0.06], J(a, `#000000`, 0.3)),
+      e.box([x + 0.08, u + 1.5, S], [0.02, 0.06, 0.8], J(a, `#000000`, 0.3)),
+      t.oval([x + 0.12, u + 1.0, S + 0.33], [0.035, 0.035, 0.035], `#ffd76a`, void 0, 6),
+      e.box([x + 0.12, u + 2.32, S], [0.16, 0.05, 0.3], r),
+      t.oval([x + 0.16, u + 2.18, S], [0.07, 0.11, 0.07], `#ffcf6a`, void 0, 8));
+  }
+  function lvStoreys(e) {
+    let { id: t, area: n, kind: r } = e,
+      i = f(t * 9929 + 17);
+    return r === 1 || t === 424 || r === 2 || n < 34
+      ? 1
+      : t === 585 || t === 404 || [311, 392, 450].includes(t) || (n >= 64 && i() > 0.38)
+        ? 2
+        : 1;
+  }
+  function lvPlant(e, t, n, r = 1, i = f(Math.floor(t * 97 + n * 31))) {
+    e.pole([t, 0, n], [t, 0.4 * r, n], 0.18 * r, 0.24 * r, `#b5653f`, 10);
+    e.effects(0.03, 0, 1);
+    for (let a = 0; a < 6; a++)
+      e.oval(
+        [t + (i() - 0.5) * 0.4 * r, 0.6 * r + i() * 0.45 * r, n + (i() - 0.5) * 0.4 * r],
+        [0.2 * r, 0.25 * r, 0.2 * r],
+        J(`#3f7a45`, `#8fb35a`, i()),
+        void 0,
+        8,
+      );
+    e.effects();
+  }
+  function lvAlto(e, t, n = {}) {
+    let r = new W();
+    r.name = `Piso de arriba`;
+    let i = new Y(),
+      a = new Y(),
+      o = f((n.seed ?? 7) * 613 + 29),
+      s = !!n.stone,
+      c = n.wall ?? `#f1e6cf`,
+      l = n.accent ?? `#3f6e66`,
+      u = n.sx ?? 1,
+      d = t.length,
+      p = 5.6,
+      m = 2.1,
+      h = Math.atan2(p - m, 4.88),
+      g = Math.hypot(p - m, 4.88),
+      v = [],
+      y = s ? `#6e4a33` : X,
+      b = [l, `#e8c07a`, `#f2ead8`, `#b8573f`, `#9fc2b8`, J(l, `#ffffff`, 0.5)];
+    // Suelo de tablas con el hueco de la escalera
+    for (let e = 0; e < 24; e++) {
+      let t = -4.6 + e * 0.4,
+        n = J(`#8a5a3c`, `#c08a5c`, o() * 0.5);
+      t > -3.3 && t < -1
+        ? i.box([0.72, -0.09, t], [10.06, 0.17, 0.395], n)
+        : i.box([0, -0.09, t], [11.58, 0.17, 0.395], n);
+    }
+    // Escalones que bajan por el hueco y oscuridad debajo
+    for (let e = 0; e < 7; e++) {
+      let t = -3.3 + e * 0.34,
+        n = -0.2 - e * 0.25;
+      i.box([-4.98, n - 0.04, t + 0.17], [1.0, 0.08, 0.36], Z);
+    }
+    i.box([-4.98, -2.3, -2.15], [1.4, 0.1, 2.5], `#2a201b`);
+    for (let e of [-5.62, -4.3]) i.box([e, -1.2, -2.15], [0.08, 2.3, 2.4], J(c, `#000000`, 0.45));
+    // Barandilla del hueco
+    for (let e = -3.3; e <= -0.99; e += 0.33) i.pole([-4.22, 0, e], [-4.22, 0.95, e], 0.02, 0.02, y, 4);
+    for (let e = -5.6; e < -4.2; e += 0.33) i.pole([e, 0, -1.02], [e, 0.95, -1.02], 0.02, 0.02, y, 4);
+    (i.pole([-4.22, 0.95, -3.32], [-4.22, 0.95, -1.0], 0.04, 0.04, y, 6),
+      i.pole([-5.66, 0.95, -1.02], [-4.22, 0.95, -1.02], 0.04, 0.04, y, 6),
+      i.pole([-4.22, 0, -3.32], [-4.22, 1.15, -3.32], 0.07, 0.06, y, 8),
+      a.oval([-4.22, 1.25, -3.32], [0.08, 0.1, 0.08], `#ffd27a`, void 0, 8));
+    // Paredes bajas, piñones y tejado inclinado
+    for (let e of [-1, 1]) {
+      (i.box([0, m / 2, e * 4.88], [11.76, m, 0.29], c),
+        i.box([0, 0.15, e * 4.72], [11.72, 0.3, 0.1], y),
+        i.box([e * 5.82, m / 2, 0], [0.29, m, 9.76], c),
+        i.panel(
+          [
+            [e * 5.69, m, -4.88],
+            [e * 5.69, m, 4.88],
+            [e * 5.69, p + 0.1, 0],
+          ],
+          c,
+        ));
+      if (s)
+        for (let t = 0; t < 70; t++) {
+          let n = o() * 9.4 - 4.7,
+            r = o() * (p - 0.4);
+          r < m + (p - m) * (1 - Math.abs(n) / 4.88) - 0.2 &&
+            i.box([e * 5.66, r + 0.2, n], [0.06, 0.28 + o() * 0.2, 0.42 + o() * 0.5], J(`#a7a397`, `#d6d1c4`, o()));
+        }
+      i.box([0, (p + m) / 2 + 0.12, e * 2.44], [11.9, 0.24, g + 0.36], s ? `#5c4030` : `#7a5038`, [e * h, 0, 0]);
+      for (let t = -5.4; t <= 5.45; t += 1.2)
+        i.box([t, (p + m) / 2 - 0.08, e * 2.44], [0.14, 0.2, g + 0.2], y, [e * h, 0, 0]);
+      for (let t = 0; t < 7; t++)
+        i.box([0, m + 0.18 + t * 0.48, e * (4.88 - (t * 0.48 + 0.35) / Math.tan(h))], [11.7, 0.05, 0.12], J(y, `#000000`, 0.15), [e * h, 0, 0]);
+    }
+    i.box([0, p - 0.08, 0], [11.7, 0.28, 0.28], y);
+    for (let e of [-3.6, 0, 3.6]) i.box([e, 4.45, 0], [0.14, 0.14, 2.9], y);
+    // Tragaluces y ventana redonda: el color lo pone la luz del día
+    for (let e of [-1, 1])
+      for (let t of [-2.4, 2.4]) {
+        let n = new K(new u0(1.05, 1.2), new hg({ color: 0xcfe6f5 }));
+        ((n.name = `Ventana`), n.position.set(t, 4.02, e * 2.0), (n.rotation.x = e > 0 ? 2.19 : 0.951), r.add(n), v.push(n));
+        i.box([t, 4.06, e * 2.0], [1.25, 0.08, 1.4], y, [e * h, 0, 0]);
+      }
+    {
+      let e = new K(new d1(0.58, 32), new hg({ color: 0xfff1c9 }));
+      ((e.name = `Ventana`), e.position.set(5.66, 3.75, 0), (e.rotation.y = -Math.PI / 2), r.add(e), v.push(e));
+      i.ring([5.64, 3.75, 0], 0.62, 0.06, y, [0, Math.PI / 2, 0], 24);
+      for (let e = 0; e < 4; e++) i.box([5.63, 3.75, 0], [0.03, 1.2, 0.05], y, [(e * Math.PI) / 4, 0, 0]);
+    }
+    // Cama con colcha de retales, almohadas, mesillas y un gato dormido
+    (i.box([4.5, 0.3, 0], [2.2, 0.36, 2.0], y),
+      i.box([4.45, 0.57, 0], [2.1, 0.22, 1.9], `#f6efe2`),
+      i.box([5.62, 1.0, 0], [0.1, 1.4, 2.1], y),
+      i.oval([5.62, 1.68, 0], [0.09, 0.34, 1.06], y, void 0, 14));
+    for (let e = 0; e < 6; e++)
+      for (let t = 0; t < 6; t++)
+        i.box([3.6 + e * 0.27, 0.7, -0.8 + t * 0.32], [0.265, 0.06, 0.31], b[(e * 7 + t * 3 + (n.seed ?? 0)) % b.length]);
+    (i.box([3.43, 0.6, 0], [0.06, 0.2, 1.94], b[0]),
+      i.oval([5.18, 0.76, -0.45], [0.22, 0.12, 0.4], `#fffaf0`, void 0, 10),
+      i.oval([5.18, 0.76, 0.45], [0.22, 0.12, 0.4], `#fffaf0`, void 0, 10));
+    for (let e of [-1, 1])
+      for (let t of [3.5, 5.5]) i.box([t, 0.1, e * 0.9], [0.1, 0.2, 0.1], y);
+    {
+      let e = o() < 0.5 ? `#d98a3a` : `#5a5652`;
+      (i.oval([3.95, 0.85, 0.45], [0.3, 0.16, 0.22], e, [0, 0.4, 0], 10),
+        i.oval([3.72, 0.9, 0.62], [0.13, 0.11, 0.12], e, void 0, 8),
+        i.oval([3.68, 1.0, 0.57], [0.03, 0.06, 0.03], e, void 0, 4),
+        i.oval([3.68, 1.0, 0.68], [0.03, 0.06, 0.03], e, void 0, 4),
+        i.pole([4.2, 0.8, 0.3], [3.9, 0.78, 0.15], 0.04, 0.03, e, 5));
+    }
+    t.push({ x: 4.5, z: -0.55, r: 0.75, h: 1 }, { x: 4.5, z: 0.55, r: 0.75, h: 1 }, { x: 3.7, z: 0, r: 0.55, h: 1 });
+    for (let e of [-1, 1]) {
+      let n = e * 1.45;
+      (i.box([5.3, 0.32, n], [0.5, 0.64, 0.5], y),
+        i.box([5.04, 0.42, n], [0.02, 0.14, 0.36], J(y, `#ffffff`, 0.2)),
+        i.pole([5.3, 0.64, n], [5.3, 0.95, n], 0.04, 0.04, `#e9e0cf`, 6),
+        a.oval([5.3, 1.05, n], [0.15, 0.13, 0.15], `#ffe0a0`, void 0, 10),
+        t.push({ x: 5.3, z: n, r: 0.32, h: 0.7 }));
+    }
+    (i.box([3.6, 0.012, 0], [3.8, 0.02, 3.4], l), i.box([3.6, 0.02, 0], [3.5, 0.02, 3.1], J(l, `#f3e6c8`, 0.6)), i.box([3.6, 0.028, 0], [3.0, 0.02, 2.6], l));
+    // Baúl a los pies de la cama
+    (i.box([2.85, 0.3, 0], [0.62, 0.56, 1.2], s ? `#6b4a33` : `#8a5a36`),
+      i.oval([2.85, 0.58, 0], [0.31, 0.1, 0.6], s ? `#6b4a33` : `#8a5a36`, void 0, 10));
+    for (let e of [-0.4, 0.4]) i.box([2.85, 0.35, e], [0.64, 0.62, 0.05], `#3b2a22`);
+    t.push({ x: 2.85, z: 0, r: 0.6, h: 0.7 });
+    // Rincón de lectura: estantería, sillón, lámpara, cesta de lana
+    (i.box([-5.45, 1.0, 2.4], [0.42, 2.0, 1.7], y), i.box([-5.37, 1.0, 2.4], [0.3, 1.9, 1.6], `#3b2a22`));
+    for (let e = 0.3; e < 1.9; e += 0.48) {
+      i.box([-5.37, e, 2.4], [0.32, 0.04, 1.6], y);
+      for (let t = 1.65; t < 3.15; ) {
+        let n = 0.05 + o() * 0.07,
+          r = 0.26 + o() * 0.16;
+        (o() > 0.12 && i.box([-5.33, e + 0.02 + r / 2, t + n / 2], [0.22, r, n], b[(o() * b.length) | 0]), (t += n + 0.01));
+      }
+    }
+    t.push({ x: -5.3, z: 2.4, r: 0.75, h: 2 });
+    {
+      let e = J(l, `#f3e6c8`, 0.25);
+      (i.box([-3.9, 0.32, 3.0], [0.95, 0.24, 0.9], y),
+        i.box([-3.9, 0.5, 3.0], [0.85, 0.16, 0.8], e),
+        i.box([-3.9, 0.95, 3.4], [0.9, 0.85, 0.16], e, [-0.12, 0, 0]));
+      for (let t of [-1, 1]) i.box([-3.9 + t * 0.46, 0.62, 3.0], [0.14, 0.42, 0.86], e);
+      t.push({ x: -3.9, z: 3.0, r: 0.6, h: 1 });
+    }
+    (i.pole([-4.7, 0, 3.75], [-4.7, 1.55, 3.75], 0.025, 0.025, `#3b2a22`, 6),
+      i.pole([-4.7, 0, 3.75], [-4.7, 0.05, 3.75], 0.2, 0.2, `#3b2a22`, 10),
+      a.pole([-4.7, 1.45, 3.75], [-4.7, 1.75, 3.75], 0.22, 0.13, `#ffe3a8`, 10),
+      t.push({ x: -4.7, z: 3.75, r: 0.25, h: 1.7 }));
+    (i.pole([-3.3, 0, 2.05], [-3.3, 0.3, 2.05], 0.22, 0.26, `#c9a273`, 10),
+      i.oval([-3.35, 0.36, 2.0], [0.1, 0.1, 0.1], `#b8573f`, void 0, 8),
+      i.oval([-3.22, 0.35, 2.12], [0.1, 0.1, 0.1], `#9fc2b8`, void 0, 8),
+      i.pole([-3.3, 0.35, 2.05], [-3.0, 0.62, 1.9], 0.008, 0.008, `#c9a273`, 3),
+      t.push({ x: -3.3, z: 2.05, r: 0.3, h: 0.4 }));
+    // Escritorio bajo el tragaluz, con silla, papeles, foto y vela
+    (i.box([1.6, 0.78, -3.85], [1.8, 0.07, 0.8], y), i.box([1.6, 0.68, -3.85], [1.7, 0.12, 0.7], J(y, `#000000`, 0.2)));
+    for (let e of [-1, 1]) for (let t of [-1, 1]) i.box([1.6 + e * 0.82, 0.38, -3.85 + t * 0.32], [0.07, 0.76, 0.07], y);
+    (i.box([1.2, 0.83, -3.8], [0.42, 0.01, 0.3], `#fbf6ea`, [0, 0.2, 0]),
+      i.box([1.35, 0.835, -3.75], [0.42, 0.01, 0.3], `#f2ead8`, [0, -0.15, 0]),
+      i.box([2.1, 0.98, -4.1], [0.3, 0.36, 0.03], gS, [-0.15, 0, 0]),
+      i.box([2.1, 0.98, -4.08], [0.24, 0.3, 0.02], J(l, `#e7c27c`, 0.5), [-0.15, 0, 0]),
+      i.pole([2.3, 0.82, -3.6], [2.3, 0.95, -3.6], 0.025, 0.025, `#f6efe2`, 6),
+      a.oval([2.3, 1.0, -3.6], [0.02, 0.045, 0.02], `#ffcf6a`, void 0, 6));
+    (i.box([1.6, 0.46, -3.15], [0.46, 0.06, 0.46], y), i.box([1.6, 0.9, -2.94], [0.46, 0.84, 0.05], y));
+    for (let e of [-1, 1]) for (let t of [-1, 1]) i.box([1.6 + e * 0.19, 0.22, -3.15 + t * 0.19], [0.05, 0.45, 0.05], y);
+    t.push({ x: 1.6, z: -3.85, r: 0.85, h: 1 }, { x: 1.6, z: -3.15, r: 0.32, h: 1 });
+    // Rincón de la mascota: cojín, juguetes y cuencos
+    (i.oval([-1.2, 0.1, -3.7], [0.62, 0.16, 0.5], J(l, `#3b2a22`, 0.3), void 0, 14),
+      i.oval([-1.2, 0.16, -3.7], [0.46, 0.1, 0.36], `#f3e3c3`, void 0, 12),
+      i.oval([-0.4, 0.09, -3.3], [0.09, 0.09, 0.09], `#c03b30`, void 0, 8),
+      i.box([-1.8, 0.05, -3.1], [0.28, 0.06, 0.08], `#f2ead8`, [0, 0.6, 0]));
+    for (let e of [0.15, 0.5]) i.pole([e, 0, -4.0], [e, 0.12, -4.0], 0.14, 0.12, e > 0.3 ? `#7e9aa0` : `#c58b2e`, 10);
+    t.push({ x: -1.2, z: -3.7, r: 0.6, h: 0.3 });
+    // Plantas, cuadros en las paredes bajas, lámpara colgada y guirnalda de luces
+    (lvPlant(i, 0.4, 3.95, 1, o), lvPlant(i, -2.8, -4.0, 0.8, o), lvPlant(i, 5.2, 3.6, 0.9, o));
+    t.push({ x: 0.4, z: 3.95, r: 0.3, h: 1 }, { x: -2.8, z: -4.0, r: 0.25, h: 1 }, { x: 5.2, z: 3.6, r: 0.3, h: 1 });
+    for (let e = 0; e < 5; e++) {
+      let t = -3.2 + e * 1.5,
+        n = 1.2 + (e % 2) * 0.25,
+        r = 0.42 + o() * 0.2;
+      (i.box([t, n, 4.71], [r + 0.1, r * 1.2 + 0.1, 0.04], gS), i.box([t, n, 4.69], [r, r * 1.2, 0.03], J(`#5f8a8d`, `#e7c27c`, o())));
+    }
+    (i.pole([0, p - 0.2, 0], [0, 4.2, 0], 0.015, 0.015, `#3b2a22`, 4),
+      i.pole([0, 4.2, 0], [0, 3.85, 0], 0.18, 0.16, `#3b2a22`, 8),
+      a.pole([0, 3.85, 0], [0, 3.55, 0], 0.15, 0.13, `#ffd896`, 8));
+    for (let e = 0; e < 36; e++) {
+      let t = -5.2 + (e * 10.4) / 35,
+        n = p - 0.32 - 0.25 * Math.sin(((e % 9) / 8) * Math.PI);
+      a.oval([t, n, 0.16 * Math.sin(e * 1.7)], [0.035, 0.05, 0.035], e % 3 ? `#ffe3a0` : `#ffc6d0`, void 0, 5);
+    }
+    if (s)
+      for (let e of [-3.6, 3.6])
+        for (let t = 0; t < 4; t++) {
+          let n = -1.1 + t * 0.7;
+          (i.pole([e, 4.45, n], [e, 3.9, n], 0.006, 0.006, `#c9a273`, 3),
+            t % 2
+              ? i.oval([e, 3.82, n], [0.09, 0.12, 0.09], `#f2ead8`, void 0, 7)
+              : i.oval([e, 3.8, n], [0.1, 0.16, 0.1], J(`#5d7d3f`, `#9a8a4a`, o()), void 0, 7));
+        }
+    let x = new ny(0xffc27e, 17, 9);
+    x.position.set(0, 3.4, 0);
+    let S = new ny(0xffd59a, 4, 6);
+    (S.position.set(-4.7, 1.6, 3.6), r.add(x, S, i.build(e.lit), a.build(e.glow, !1)));
+    if (u < 0) {
+      r.scale.x = -1;
+      for (let e = d; e < t.length; e++) t[e].x *= -1;
+    }
+    let C = lvMirrorSpec(
+      {
+        hatch: { x0: -5.7, x1: -4.22, z0: -3.3, z1: -1.0 },
+        roof: (e) => p - ((p - m) * Math.abs(e)) / 4.88,
+        down: { x: -4.8, z: -3.55, r: 0.45 },
+        spawn: { x: -3.55, y: 0, z: -2.0 },
+        sx: 1,
+      },
+      u,
+    );
+    return { root: r, flame: x, views: v, floor: lvFloorSpec(C) };
+  }
+  var LV_CHURCH_STAIR = { x0: 3.45, x1: 4.35, zb: 2.15, zt: 5.45, H: 3.75 };
+  function lvChurchStair(e, t, n) {
+    let { x0: r, x1: i, zb: a, zt: o, H: s } = LV_CHURCH_STAIR,
+      c = 17,
+      l = s / c,
+      u = (o - a) / c,
+      d = (r + i) / 2,
+      p = i - r;
+    for (let t = 0; t < c; t++) {
+      let n = a + t * u,
+        r = (t + 0.5) * l + 0.06;
+      (e.box([d, r / 2, n + u / 2], [p, r, u + 0.02], J(`#b9b3a5`, `#d6d0c2`, ((t * 7) % 5) / 5)),
+        e.box([d, r - 0.02, n + u / 2], [p + 0.04, 0.05, u + 0.06], `#e2ddd1`));
+    }
+    // Barandilla de hierro en el lado abierto
+    let f = r - 0.04;
+    (e.pole([f, 0.95, a], [f, s + 0.95, o], 0.03, 0.03, `#2f2a2a`, 6), e.pole([f, 0, a], [f, 1.15, a], 0.05, 0.05, `#2f2a2a`, 6));
+    for (let t = 0; t <= c; t += 2) {
+      let n = a + t * u,
+        r = t * l;
+      e.pole([f, r, n], [f, r + 0.95, n], 0.014, 0.014, `#2f2a2a`, 4);
+    }
+    e.oval([f, 1.2, a], [0.06, 0.06, 0.06], xw, void 0, 8);
+    // Coro alto: consola del órgano, banco, atril, bancos del coro y velas
+    let m = s;
+    (e.box([0, m + 0.5, 7.95], [1.8, 1.0, 0.6], `#5a3b28`),
+      e.box([0, m + 0.84, 7.6], [1.5, 0.05, 0.3], `#f6f1e4`),
+      e.box([0, m + 1.25, 7.85], [1.2, 0.5, 0.04], `#3b2a22`, [-0.25, 0, 0]),
+      e.box([0, m + 1.3, 7.83], [0.5, 0.36, 0.02], `#fbf6ea`, [-0.25, 0, 0]));
+    for (let t = 0; t < 14; t++) [2, 6, 9, 13].includes(t) || e.box([-0.68 + t * 0.105, m + 0.875, 7.66], [0.05, 0.03, 0.15], `#2a2220`);
+    (e.box([0, m + 0.48, 7.2], [1.2, 0.08, 0.36], `#6b4a33`),
+      e.box([-0.5, m + 0.22, 7.2], [0.08, 0.44, 0.3], `#6b4a33`),
+      e.box([0.5, m + 0.22, 7.2], [0.08, 0.44, 0.3], `#6b4a33`));
+    for (let t of [6.45, 7.45])
+      for (let n of [-1, 1]) {
+        let r = n * 2.3;
+        (e.box([r, m + 0.45, t], [2.0, 0.07, 0.4], `#4a3426`), e.box([r, m + 0.8, t + 0.2], [2.0, 0.45, 0.06], `#3d2b20`));
+        for (let n of [-0.95, 0.95]) e.box([r + n, m + 0.42, t + 0.05], [0.07, 0.84, 0.5], X);
+        e.box([r + 0.4, m + 0.51, t], [0.22, 0.05, 0.3], n < 0 ? Sw : Cw);
+      }
+    (e.pole([-1.6, m, 6.2], [-1.6, m + 1.1, 6.2], 0.05, 0.08, `#6b4a33`, 8),
+      e.box([-1.6, m + 1.2, 6.2], [0.5, 0.05, 0.38], `#6b4a33`, [0.4, 0, 0]),
+      e.box([-1.6, m + 1.24, 6.18], [0.44, 0.02, 0.32], `#fbf6ea`, [0.4, 0, 0]));
+    for (let r of [-3.9, 3.0, -3.0]) (e.pole([r, m, 8.6], [r, m + 1.0, 8.6], 0.05, 0.05, xw, 6), e.pole([r, m + 1.0, 8.6], [r, m + 1.2, 8.6], 0.03, 0.03, `#f6efe2`, 6), t.oval([r, m + 1.27, 8.6], [0.025, 0.06, 0.025], `#ffcf6a`, void 0, 6));
+    e.box([0, m + 0.012, 6.9], [1.0, 0.02, 2.6], `#8e1f2b`);
+    n.push(
+      { x: 0, z: 7.95, r: 0.95, h: 1.2, lvl: 1 },
+      { x: 0, z: 8.6, r: 1.1, h: 2, lvl: 1 },
+      { x: 0, z: 7.2, r: 0.4, h: 0.6, lvl: 1 },
+      { x: -1.6, z: 6.2, r: 0.35, h: 1.3, lvl: 1 },
+    );
+    for (let e of [6.45, 7.45]) for (let t of [-3.0, -2.3, -1.6, 1.6, 2.3, 3.0]) n.push({ x: t, z: e + 0.05, r: 0.34, h: 0.9, lvl: 1 });
+    for (let e of [-3.9, 3.0, -3.0]) n.push({ x: e, z: 8.6, r: 0.2, h: 1.3, lvl: 1 });
+    let h = new ny(0xffd59a, 6, 9);
+    return (h.position.set(0, m + 2.2, 7.2), h);
+  }
   function nj(e, t, n) {
     let r = new W(),
       i = new Y(),
@@ -40167,7 +40574,7 @@ void main(){
         i.box([e * 5.65, 0.26, 0], [0.16, 0.53, 9.73], Z));
       for (let t of [-4.56, -1.6, 1.6, 4.56])
         (i.box([e * 5.49, 2.85, t], [0.295, 5.79, 0.32], X),
-          i.pole([e * 5.43, 3.51, t], [e * 3.81, 5.36, t], 0.181, 0.17, X, 6),
+          (e === -1 && t < 0) || i.pole([e * 5.43, 3.51, t], [e * 3.81, 5.36, t], 0.181, 0.17, X, 6),
           i.box([0, 5.39, t], [11.36, 0.38, 0.41], Z));
       (CA(i, a, e * 3.48, 2.43, -4.611, 2.38, !0), r.add(Tk(t, e)));
       let s = [e * 5.55, 0, 0],
@@ -40239,8 +40646,15 @@ void main(){
       l.position.set(0, 1.09, -3.05),
       r.add(l),
       Sk(i, a, t),
+      lvHouseStair(i, a, { wood: X, step: Z, accent: s ? `#2f5d58` : `#8a3f37` }),
       r.add(i.build(e.lit), a.build(e.glow, !1)),
-      { root: r, flame: l, views: r.children.filter((e) => e.name === `Ventana`) }
+      {
+        root: r,
+        flame: l,
+        views: r.children.filter((e) => e.name === `Ventana`),
+        floor: lvFloorSpec(lvHouseFloor(1)),
+        alto: { stone: !1, wall: c, accent: s ? `#2f5d58` : t === `ice` ? `#3e5f86` : `#8a3f37`, seed: t.length * 13 + t.charCodeAt(0), sx: 1 },
+      }
     );
   }
   (cx(), m5(), x());
@@ -44721,7 +45135,7 @@ void main(){
         ((Ea = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1).getTime()),
         (f.objects = f.objects.filter((e) => !(`plot` in e))),
         (f.orbs = f.orbs.filter((e) => !(`plot` in e))),
-        !f.inside || (!yt && Ct !== `church` && Ct !== `columbario` && Ct !== `realm`))
+        !f.inside || (!yt && Ct !== `church` && Ct !== `columbario` && Ct !== `realm` && Ct !== `alto`))
       ) {
         if (f.inside) it.add(aj(u, f.room, oj(re, f.room), i.portrait));
         else
@@ -44782,6 +45196,7 @@ void main(){
           (f.orbs = []),
           (we = []),
           (R = void 0),
+          (f.lvFloor = null),
           (et = void 0),
           (tt = void 0),
           (I = new yp()),
@@ -44818,9 +45233,12 @@ void main(){
                   ? rn
                   : Ct === `church`
                     ? iT(u, f.objects)
-                    : yt
-                      ? hw(u, yt, f.objects)
-                      : nj(u, f.room, f.objects)),
+                    : Ct === `alto`
+                      ? lvAlto(u, f.objects, lvAltoInfo ?? {})
+                      : yt
+                        ? hw(u, yt, f.objects)
+                        : nj(u, f.room, f.objects)),
+            (f.lvFloor = R.floor ?? null),
             (R.root.name = `Interior`),
             I.add(R.root));
         else {
@@ -44870,7 +45288,17 @@ void main(){
         (yt = r),
         (Ct = a),
         (f.hall =
-          a === `church` ? gw : a === `columbario` ? aT : a === `realm` ? (wt === `anthill` ? xS : bS) : void 0),
+          a === `church`
+            ? gw
+            : a === `alto`
+              ? LV_ALTO_HALL
+              : a === `columbario`
+                ? aT
+                : a === `realm`
+                  ? wt === `anthill`
+                    ? xS
+                    : bS
+                  : void 0),
         a !== `realm` && (Tt = void 0));
       let o = un(0, 13.95);
       ((f.perch = a === `belfry` ? { x: o.x, z: o.z, y: wn(L[0], L[1]) + 10.67, yaw: Ce, half: 1.75 } : void 0),
@@ -44991,11 +45419,36 @@ void main(){
                   ? pe[nn.land] + ` · Panteón · Piso ` + nn.level
                   : Ct === `church`
                     ? `San Pedro de Burgueira`
-                    : yt
+                    : Ct === `alto`
+                      ? (yt ? mw(yt).title.split(` · `)[0] : ft[f.room]?.name) + ` · Piso de arriba`
+                      : yt
                       ? mw(yt).title
                       : ft[f.room].name
               : ct[ot] + (t ? ` · ` + t : ``));
       r !== st && ((st = r), i.region(ot, st), (e.dataset.space = f.space));
+    }
+    // Lavado: subir y bajar por las escaleras de las casas
+    let lvBusy = 0;
+    function lvStairs(e, t, n) {
+      let r = f.lvFloor;
+      if (!r || performance.now() < lvBusy) return;
+      if (Ct === `alto` && r.down) {
+        let i = Math.hypot(t - r.down.x, n - r.down.z);
+        (e(i, 1.3, `Bajar al piso de abajo`, lvDown), i < r.down.r && lvDown());
+      } else if (r.up && R?.alto && f.pos.y > r.H * 0.6) {
+        let i = Math.hypot(t - r.up.x, n - r.up.z);
+        (e(i, 1.25, `Subir al piso de arriba`, lvUp), i < r.up.r && lvUp());
+      }
+    }
+    function lvUp() {
+      if (!R?.alto) return;
+      ((lvBusy = performance.now() + 900), (lvAltoInfo = R.alto));
+      let e = lvAltoInfo.sx ?? 1;
+      (ao(f.space, new U(-3.55 * e, 0, -2.0), new U(e, 0, 0), yt, `alto`), k.chime());
+    }
+    function lvDown() {
+      let e = lvAltoInfo?.sx ?? 1;
+      ((lvBusy = performance.now() + 900), ao(f.space, new U(-4.75 * e, 2.45, -1.55), new U(0, 0, 1), yt, void 0), k.chime());
     }
     function po() {
       if (p.active()) return;
@@ -45076,20 +45529,21 @@ void main(){
               (t.focus(i), ln(i));
             },
           );
-      } else if (f.inside && Ct === `church`)
-        (a(Math.hypot(n - _w.x, r - 9), 2.2, `Salir al atrio`, () => ao(`earth`, un(0, 18.2), dn())),
+      } else if (f.inside && Ct === `alto`) lvStairs(a, n, r);
+      else if (f.inside && Ct === `church`)
+        (f.pos.y < 1.5 && a(Math.hypot(n - _w.x, r - 9), 2.2, `Salir al atrio`, () => ao(`earth`, un(0, 18.2), dn())),
           a(Math.hypot(n - vw.x, r - vw.z), 1.9, `Subir al campanario`, gn),
           a(Math.hypot(n, r + 9.6), 2.2, `Encender una vela a San Pedro`, () => {
             (Ca(`flower`), k.chime());
           }));
       else if (f.inside && yt) {
         let e = yt;
-        a(Math.hypot(n, r - 4.1), 2, `Salir a la calle`, () => vn(e));
+        (f.pos.y < 1 && a(Math.hypot(n, r - 4.1), 2, `Salir a la calle`, () => vn(e)), lvStairs(a, n, r));
       } else if (f.inside) {
-        (a(Math.hypot(n, r + 3.75), 3.44, `Pared de recuerdos`, () => i.wall(f.room)),
+        (lvStairs(a, n, r), a(Math.hypot(n, r + 3.75), 3.44, `Pared de recuerdos`, () => i.wall(f.room)),
           a(Math.hypot(n, r - 4.1), 1.8, `Salir al jardín`, uo));
         for (let e of [-1, 1])
-          a(Math.hypot(n - e * 3.42, r + 0.9), 2.3, ut === `sit` ? `Levantarse` : `Sentarse`, () => Ca(`sit`));
+          f.pos.y < 1 && a(Math.hypot(n - e * 3.42, r + 0.9), 2.3, ut === `sit` ? `Levantarse` : `Sentarse`, () => Ca(`sit`));
       } else {
         let e = f.space === `earth` && !f.perch;
         if (f.boat && e) {
