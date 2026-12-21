@@ -198,6 +198,7 @@
 .lv-chat-card .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .lv-chat-count{font-size:12px;opacity:.75;padding-left:4px}
 .tool.lv-chat-on{background:var(--ink,#153c33);color:#faf7ea}
+.lv-chat[hidden],.lv-chat [hidden]{display:none!important}
 @media (pointer:coarse){.lv-chat{bottom:calc(max(84px,80px + var(--inset-bottom,0px)) + 118px);width:min(300px,calc(100vw - 32px))}.lv-chat-log{max-height:22vh}}
 `;
       document.head.append(css);
@@ -222,8 +223,8 @@
       addEventListener(`keydown`, (e) => {
         if (!on || e.repeat) return;
         const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName ?? ``);
-        e.code === `Enter` && !typing && box.hidden && ((box.hidden = !1), input.focus(), e.preventDefault());
-        e.code === `Escape` && document.activeElement === input && (input.blur(), (box.hidden = !0));
+        e.code === `Enter` && !typing && form.hidden && (openForm(), e.preventDefault());
+        e.code === `Escape` && document.activeElement === input && (input.blur(), (form.hidden = !0));
       });
 
       function line(html, cls = ``) {
@@ -288,15 +289,18 @@
       more.onclick = settings;
       function toggle() {
         if (!on) return consent();
-        box.hidden = !box.hidden;
-        box.hidden || input.focus();
+        form.hidden ? openForm() : ((form.hidden = !0), (count.hidden = !0));
+      }
+      // Los mensajes que llegan se ven siempre; el campo para escribir se abre al pulsar.
+      function openForm() {
+        ((box.hidden = !1), (form.hidden = !1), (count.hidden = !1), input.focus());
       }
       function consent() {
         box.hidden = !1;
         card(
           `Charla por escrito con quien pasee a menos de ${R} m. Verán tu nombre de paseante (${me.name}), un farolillo donde estás y lo que escribas. No se guarda nada y puedes desactivarlo cuando quieras.`,
           [
-            [`Ahora no`, () => (box.hidden = !0), !0],
+            [`Ahora no`, () => (box.hidden = !on), !0],
             [`Activar`, () => setOn(!0)],
           ],
         );
@@ -308,9 +312,8 @@
         if (v) {
           E.net.acquire();
           lastSend = -1e9;
-          box.hidden = !1;
           line(`Chat activado. Escribe a quien tengas cerca.`, `note`);
-          input.focus();
+          openForm();
         } else {
           E.net.send(`bye`, { id: me.id }, `near`);
           E.net.release();
@@ -426,7 +429,7 @@
       });
       addEventListener(`pagehide`, () => on && E.net.send(`bye`, { id: me.id }, `near`));
       on && setOn(!0);
-      (box.hidden = !0);
+      ((box.hidden = !on), (form.hidden = !0), (count.hidden = !0));
       // Saludar a quien está al lado y verlo en el mapa.
       E.actions.add({
         id: `saludar`,
