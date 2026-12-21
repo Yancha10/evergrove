@@ -446,26 +446,7 @@
           [450, 3119, 1.98],
           [1085, 2827, -2.09],
         ]),
-        (nt = tt.flatMap(([e, t, n], r) =>
-          [
-            [-16, -7],
-            [-8.2, -12.4],
-            [1.3, -15],
-            [11.2, -11],
-            [17.9, -3.6],
-            [12.7, 6],
-            [-13.6, 9.1],
-            [-5, 3],
-          ].map(([i, a], o) => {
-            let [s, c] = g(i, a, n + r * 0.819);
-            return {
-              id: `burg-` + String(8 * r + o + 1).padStart(2, `0`),
-              region: `burg`,
-              anchor: [Math.round((e + s) * 10) / 10, 0, Math.round((t + c) * 10) / 10],
-              yaw: Math.round(Math.atan2(-s, -c) * 1e3) / 1e3,
-            };
-          }),
-        )));
+        (nt = lvCemSlots()));
     });
   function it(e) {
     return e === `vega` ? `star` : dt(e) ? e : void 0;
@@ -4944,6 +4925,7 @@
         !xn(i, a, 26) &&
         !bn(i, a, s * 2.15) &&
         !lvHorreoHit(i, a, 2.5) &&
+        !lvCemIn(i, a, 3) &&
         !(i > LVRS_X && lvRSVine(i, a) > 0.2) &&
         !pr.some((e) => b(i, a, e.x, e.z) < 31) &&
         (o = {
@@ -5147,6 +5129,7 @@
         }
         if (a < 1 || d < 0.25) continue;
         let f = { id: t, kind: n, points: r, x: s, z: c, w: u, d, yaw: l, edge: i, area: a };
+        t === 586 && c < 3070 && ((f.cem = 1), (f.kind = 1));
         ur.push(f);
         let p = 0.5 * Math.hypot(u, d) + 10;
         mn(lr, f, s - p, c - p, s + p, c + p);
@@ -5266,7 +5249,7 @@
         (e > LVRS_X - 5 && ((lvRSWet(e, t) > 0 && lvBridgeY(e, t) == null) || lvRSDam(e, t))) ||
         li(e, t) ||
         k(e, t) ||
-        (t > 144 && (bn(e, t) || tr(e, t) || rr(e, t) || b(e, t, ...Se) < 1.03 || lvHorreoHit(e, t))) ||
+        (t > 144 && (bn(e, t) || tr(e, t) || rr(e, t) || b(e, t, ...Se) < 1.03 || lvHorreoHit(e, t) || lvCemWall(e, t))) ||
         (Math.abs(t + 15) < 14 && Math.abs(e - 18) > 1.45 && Math.abs(e - 18) < 2)
       )
         return !0;
@@ -37469,6 +37452,247 @@ vec2 alongWind() {
   // Lavado: hórreos gallegos junto a algunas casas de las aldeas, de granito,
   // sobre pés con tornarratos, con fendas, tejado de teja, cruz y pináculo.
   // ---------------------------------------------------------------------------
+  // Lavado: Cemiterio da Burgueira, al oeste de la iglesia, como en el satélite: dos filas
+  // de panteones con tejado a dos aguas al norte, nichos al sur, un muro de nichos en medio,
+  // la capilla junto a la puerta y una ampliación con césped al sur. Las sepulturas de los
+  // recuerdos del pueblo van dentro, a los lados del paseo.
+  var LVCEM_A, LVCEM_D, LVCEM_N, LVCEM_WALLS;
+  function lvCemInit() {
+    if (LVCEM_A) return;
+    (LVCEM_A = [547.5, 3008]),
+    (LVCEM_D = [-0.0749, 0.9972]),
+    (LVCEM_N = [0.9972, 0.0749]),
+    // muros que no son edificios: [u0, u1, v0, v1]
+    (LVCEM_WALLS = [
+      [-8.22, -4.3, -3.92, -3.52],
+      [0.9, 1.82, -3.92, -3.52],
+      [-4.62, -4.0, -3.98, -3.46],
+      [0.6, 1.22, -3.98, -3.46],
+      [7.95, 8.35, -0.2, 2.25],
+      [-4.99, -1.1, 28.6, 29.4],
+      [1.1, 4.98, 28.6, 29.4],
+      [-8.22, -1.0, 54.8, 55.25],
+      [1.0, 8.33, 54.8, 55.25],
+      [-8.45, -8.05, 55.25, 72.8],
+      [8.05, 8.45, 55.25, 72.8],
+      [-8.45, 8.45, 72.4, 72.8],
+    ]);
+  }
+  function lvCemUV(e, t) {
+    lvCemInit();
+    let n = e - LVCEM_A[0],
+      r = t - LVCEM_A[1];
+    return [n * LVCEM_N[0] + r * LVCEM_N[1], n * LVCEM_D[0] + r * LVCEM_D[1]];
+  }
+  function lvCemXZ(e, t) {
+    lvCemInit();
+    return [LVCEM_A[0] + e * LVCEM_N[0] + t * LVCEM_D[0], LVCEM_A[1] + e * LVCEM_N[1] + t * LVCEM_D[1]];
+  }
+  function lvCemIn(e, t, n = 0) {
+    if (Math.abs(e - 545) > 32 || Math.abs(t - 3040) > 46) return !1;
+    let [r, i] = lvCemUV(e, t);
+    return Math.abs(r) < 8.6 + n && i > -4.4 - n && i < 73 + n;
+  }
+  function lvCemWall(e, t, n = 0.25) {
+    lvCemInit();
+    if (Math.abs(e - 545) > 32 || Math.abs(t - 3040) > 46) return !1;
+    let [r, i] = lvCemUV(e, t);
+    return LVCEM_WALLS.some(([e, t, a, o]) => r > e - n && r < t + n && i > a - n && i < o + n);
+  }
+  function lvCemSlots() {
+    lvCemInit();
+    let e = [],
+      t = (t, n, r, i) => {
+        let [a, o] = lvCemXZ(t, n),
+          s = r * LVCEM_N[0] + i * LVCEM_D[0],
+          c = r * LVCEM_N[1] + i * LVCEM_D[1];
+        e.push({
+          id: `burg-` + String(e.length + 1).padStart(2, `0`),
+          region: `burg`,
+          anchor: [Math.round(a * 10) / 10, 0, Math.round(o * 10) / 10],
+          yaw: Math.round(Math.atan2(s, c) * 1e3) / 1e3,
+        });
+      };
+    for (let e = 0; e < 12; e++) for (let n of [-1, 1]) t(n * 3.05, 2.6 + e * 2.1, -n, 0);
+    for (let e = 0; e < 11; e++) for (let n of [-3.75, -1.75, 1.75, 3.75]) t(n, 31.6 + e * 2.1, 0, -1);
+    for (let e = 0; e < 7; e++) for (let n of [-3.75, -1.75, 1.75, 3.75]) t(n, 58.6 + e * 2.1, 0, -1);
+    return e;
+  }
+  function lvCemMesh(e, t, n) {
+    lvCemInit();
+    let r = f(e.id * 131 + Math.round(e.z * 7)),
+      c = new Y(),
+      Z = [0, 0, 0],
+      uv = e.points.map(([e, t]) => lvCemUV(e, t)),
+      u0 = Math.min(...uv.map((e) => e[0])),
+      u1 = Math.max(...uv.map((e) => e[0])),
+      v0 = Math.min(...uv.map((e) => e[1])),
+      v1 = Math.max(...uv.map((e) => e[1])),
+      uc = (u0 + u1) / 2,
+      dep = u1 - u0,
+      side = uc > 0 ? 1 : -1,
+      inner = side > 0 ? u0 : u1,
+      g = (e, t) => wn(...lvCemXZ(e, t)),
+      B = (e, t, n, r, i, a, o, s = Z) => c.box([e, i + a / 2, t], [n, a, r], o, s),
+      gmin = (e, t, n, r) => Math.min(g(e, n), g(t, n), g(e, r), g(t, r)),
+      gmax = (e, t, n, r) => Math.max(g(e, n), g(t, n), g(e, r), g(t, r)),
+      GR = `#9a9387`,
+      GL = `#c7c0b3`,
+      walls = [`#eeece6`, `#b9b2a4`, `#e2ddd2`, `#cbc3b4`, `#f2efe8`, `#a8a194`],
+      roofs = side > 0 ? [`#b55a3c`, `#a9503a`, `#c06a48`] : [`#6f7175`, `#5e6064`, `#7b7c7e`],
+      flowers = [`#d83b4a`, `#f2c94c`, `#f6f2ea`, `#c86bd6`, `#ff8a3d`, `#e85d8a`];
+    c.place([LVCEM_A[0], 0, LVCEM_A[1]], [0, -0.075, 0]);
+    // Cruz de granito sobre una fachada que mira hacia o (dirección del paseo)
+    let cross = (e, t, n, r, i) => {
+      (B(e, t, r ? 0.13 : 0.6 * i, r ? 0.6 * i : 0.13, n, 0.13, GL), B(e, t, r ? 0.13 : 0.13, r ? 0.13 : 0.13, n - 0.42 * i, 0.95 * i, GL));
+    };
+    // Gable con triángulo por las dos caras
+    let gable = (e, t, n, r, i, a) => {
+      let o = [
+        [e, n, t - r],
+        [e, n, t + r],
+        [e, n + i, t],
+      ];
+      (c.panel(o, a), c.panel([o[1], o[0], o[2]], a));
+    };
+    let plaque = (e, t, n, r) => {
+      let i = r(),
+        a = i < 0.12 ? `#3b3b3a` : i < 0.55 ? `#eeebe4` : i < 0.8 ? `#d6d1c8` : `#e6dccb`;
+      B(e, t, 0.05, 0.74, n, 0.6, a);
+      if (r() < 0.34) {
+        let i = flowers[Math.floor(r() * flowers.length)];
+        (B(e - side * 0.06, t + (r() - 0.5) * 0.3, 0.1, 0.1, n + 0.02, 0.18, `#c9a24b`),
+          c.oval([e - side * 0.1, n + 0.28, t], [0.13, 0.12, 0.13], i, Z, 6));
+      }
+    };
+    if (v1 - v0 < 8) {
+      // Capilla junto a la puerta: enlucido blanco, tejado de teja y cruz
+      let yb = gmin(u0, u1, v0, v1) - 0.35,
+        yt = gmax(u0, u1, v0, v1),
+        i = yt - yb + 3.1,
+        a = (v1 - v0) / 2,
+        o = (v0 + v1) / 2,
+        s = 0.5;
+      (B(uc, o, dep + 0.14, v1 - v0 + 0.14, yb, yt - yb + 0.4, GR), B(uc, o, dep, v1 - v0, yb, i, `#efede7`));
+      let l = yb + i,
+        d = a * Math.tan(s);
+      for (let e of [-1, 1])
+        B(uc, o + (e * a) / 2, dep + 0.4, a / Math.cos(s) + 0.2, l + d / 2 - 0.1, 0.13, `#ad553c`, [e * s, 0, 0]);
+      (gable(u0 - 0.01, o, l, a, d, `#efede7`), gable(u1 + 0.01, o, l, a, d, `#efede7`));
+      // puerta de madera hacia el oeste (la entrada) y cruz en lo alto
+      (B(u0 - 0.04, o, 0.1, 1.05, yt, 2.05, `#5b3b28`), B(u0 - 0.06, o, 0.08, 1.35, yt + 2.05, 0.22, GL));
+      n && cross(u0 - 0.05, o, l + d + 0.75, !0, 1);
+      return lvCemDone(c, t, n, `Cemiterio da Burgueira · Capilla`);
+    }
+    // Panteones al norte del muro de nichos
+    let vs = v0 + 0.05;
+    for (; vs < 28.3; ) {
+      let e = Math.min(28.4, vs + 2.8 + r() * 0.8);
+      if (28.4 - e < 2) e = 28.4;
+      let t = e - vs,
+        i = (vs + e) / 2,
+        a = gmin(u0, u1, vs, e) - 0.35,
+        o = gmax(u0, u1, vs, e),
+        s = walls[Math.floor(r() * walls.length)],
+        l = roofs[Math.floor(r() * roofs.length)],
+        d = 2.45 + r() * 0.6,
+        p = o + d,
+        h = 0.52,
+        m = (t / 2 - 0.05) * Math.tan(h);
+      (B(uc, i, dep + 0.12, t - 0.06, a, o - a + 0.32, GR), B(uc, i, dep, t - 0.14, a, p - a, s));
+      for (let e of [-1, 1]) B(uc, i + (e * t) / 4, dep + 0.28, t / 2 / Math.cos(h) + 0.12, p + m / 2 - 0.08, 0.12, l, [e * h, 0, 0]);
+      gable(inner - side * 0.01, i, p, t / 2 - 0.07, m, s);
+      gable(inner + side * (dep + 0.01), i, p, t / 2 - 0.07, m, s);
+      // reja de hierro, marco de granito, lápida con el nombre y la cruz
+      (B(inner - side * 0.04, i, 0.08, 1.0, o + 0.32, 1.85, `#2f312f`),
+        B(inner - side * 0.06, i - 0.6, 0.12, 0.2, o + 0.32, 2.05, GL),
+        B(inner - side * 0.06, i + 0.6, 0.12, 0.2, o + 0.32, 2.05, GL),
+        B(inner - side * 0.06, i, 0.12, 1.4, o + 2.32, 0.2, GL));
+      n && (B(inner - side * 0.05, i, 0.05, 0.8, o + 2.62, 0.3, `#3b3b3a`), cross(inner - side * 0.05, i, p + m + 0.62, !0, 0.85));
+      n && r() < 0.6 && c.oval([inner - side * 0.35, o + 0.45, i + 0.75], [0.2, 0.22, 0.2], flowers[Math.floor(r() * flowers.length)], Z, 6);
+      vs = e;
+    }
+    // Nichos al sur: bloque corrido de granito claro con cuatro alturas de lápidas
+    if (v1 > 29.6) {
+      let e = 29.5,
+        t = v1,
+        i = gmin(u0, u1, e, t) - 0.4,
+        a = gmax(u0, u1, e, t),
+        o = a + 3.15,
+        s = (e + t) / 2;
+      (B(uc, s, dep, t - e, i, o - i, `#c4bdb0`), B(uc - side * 0.2, s, dep + 0.45, t - e + 0.2, o, 0.18, `#55585b`), B(inner - side * 0.05, s, 0.12, t - e, o - 0.16, 0.14, GL));
+      if (n)
+        for (let n = e + 0.5; n < t - 0.4; n += 0.86) {
+          let e = g(inner, n);
+          for (let t = 0; t < 4; t++) plaque(inner - side * 0.03, n, Math.max(e, a - 0.3) + 0.28 + t * 0.71, r);
+        }
+    }
+    if (side > 0) {
+      // Muro de nichos en medio, con paso en el centro
+      for (let [e, t] of [
+        [-4.99, -1.1],
+        [1.1, 4.98],
+      ]) {
+        let i = gmin(e, t, 28.6, 29.4) - 0.35,
+          a = gmax(e, t, 28.6, 29.4),
+          o = (e + t) / 2;
+        (B(o, 29, t - e, 0.8, i, a - i + 2.4, `#c4bdb0`), B(o, 29, t - e + 0.1, 1.05, a + 2.4, 0.16, `#55585b`));
+        if (n)
+          for (let n = e + 0.5; n < t - 0.3; n += 0.86)
+            for (let e = 0; e < 3; e++) for (let t of [-1, 1]) {
+              let i = r(),
+                s = i < 0.12 ? `#3b3b3a` : i < 0.6 ? `#eeebe4` : `#d6d1c8`;
+              B(n, 29 + t * 0.42, 0.74, 0.05, a + 0.25 + e * 0.7, 0.6, s);
+            }
+      }
+      // Muros de cierre: sur, ampliación y el hueco junto a la capilla
+      for (let [e, t, n, r, i] of LVCEM_WALLS.slice(4)) {
+        if (n === 28.6) continue;
+        let a = (e + t) / 2,
+          o = (n + r) / 2,
+          s = Math.max(t - e, r - n) > 12 ? 8 : 1;
+        for (let i = 0; i < s; i++) {
+          let s2 = t - e > r - n,
+            l = s2 ? e + ((t - e) * i) / s : e,
+            d = s2 ? e + ((t - e) * (i + 1)) / s : t,
+            p = s2 ? n : n + ((r - n) * i) / s,
+            h = s2 ? r : n + ((r - n) * (i + 1)) / s,
+            m = gmin(l, d, p, h) - 0.4,
+            _ = gmax(l, d, p, h),
+            v = o > 55.5 ? 1.25 : 1.85;
+          (B((l + d) / 2, (p + h) / 2, d - l, h - p, m, _ - m + v, `#a39c90`), B((l + d) / 2, (p + h) / 2, d - l + 0.12, h - p + 0.12, _ + v, 0.12, GL));
+        }
+      }
+      // Paseos de jabre: el central y los de los lados del césped
+      for (let e = -3.9; e < 72.3; e += 2) {
+        let t = Math.min(e + 2, 72.3);
+        B(0, (e + t) / 2, 2.3, t - e + 0.02, g(0, (e + t) / 2) - 0.07, 0.1, `#d9d3c5`);
+        if (e > 29.4)
+          for (let n of [-4.62, 4.62]) e < 54.6 && B(n, (e + t) / 2, 0.7, t - e + 0.02, g(n, (e + t) / 2) - 0.07, 0.1, `#e9e5dc`);
+      }
+    } else {
+      // Muro norte con la puerta: pilares con bola y la cancela abierta
+      for (let [e, t, n, r] of LVCEM_WALLS.slice(0, 2)) {
+        let i = gmin(e, t, n, r) - 0.4,
+          a = gmax(e, t, n, r);
+        (B((e + t) / 2, (n + r) / 2, t - e, r - n, i, a - i + 1.85, `#a39c90`), B((e + t) / 2, (n + r) / 2, t - e + 0.12, r - n + 0.12, a + 1.85, 0.12, GL));
+      }
+      for (let e of [-4.31, 0.91]) {
+        let t = gmin(e - 0.3, e + 0.3, -4, -3.45) - 0.4,
+          n = gmax(e - 0.3, e + 0.3, -4, -3.45);
+        (B(e, -3.72, 0.62, 0.62, t, n - t + 2.45, GL), c.oval([e, n + 2.68, -3.72], [0.22, 0.22, 0.22], GL, Z, 8));
+        let r = e < 0 ? 1 : -1,
+          i = 1.25;
+        B(e + r * 0.31 + r * Math.cos(1.1) * i * 0.5, -3.72 + Math.sin(1.1) * i * 0.5, i, 0.05, n + 0.1, 1.7, `#2f312f`, [0, -r * 1.1, 0]);
+      }
+    }
+    return lvCemDone(c, t, n, `Cemiterio da Burgueira`);
+  }
+  function lvCemDone(e, t, n, r) {
+    e.place([0, 0, 0]);
+    let i = e.build(t.lit, n);
+    return ((i.name = r), i);
+  }
   var lvHorreoList = null,
     LV_HL = 2.1,
     LV_HW = 0.62;
@@ -37839,6 +38063,7 @@ vec2 alongWind() {
     }
   }
   function cE(e, t, n) {
+    if (e.cem) return lvCemMesh(e, t, n);
     let { id: r, area: i, kind: a, edge: o } = e,
       s = f(r * 9929 + 17),
       c = new Y(),
