@@ -28,7 +28,7 @@
         // Si hay una ventana abierta (guía, ajustes…), esperar a que se cierre.
         if (globalThis.document?.querySelector?.(`dialog[open]`)) return void (intro = 3);
         ((seen.novedades = `2026-12-21`), E.storage.set(`pistas`, seen));
-        ((last = performance.now()), E.ui?.notify(`Novedad: pulsa «Charlar» para hablar con quien pasee cerca. Y en San Pedro puedes dejar una vela encendida.`));
+        ((last = performance.now()), E.ui?.notify(E.net?.available ? `Novedad: pulsa «Charlar» para hablar con quien pasee cerca. Y en San Pedro puedes dejar una vela encendida.` : `Novedad: en la iglesia de San Pedro puedes dejar una vela encendida, y sus campanas dan las horas.`));
       });
       E.bus.on(`frame`, ({ dt }) => {
         if (wait <= 0 || (wait -= dt) > 0) return;
