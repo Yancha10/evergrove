@@ -46790,6 +46790,7 @@ void main(){
             AdditiveBlending: 2,
           },
           ground: (e, t) => (f.space === `earth` && !f.inside ? z(e, t) : 0),
+          floor: () => (f.inside && f.lvFloor ? { stairs: !!f.lvFloor.stair, upstairs: !!R?.alto, attic: Ct === `alto`, church: Ct === `church` } : null),
           uniforms: () => u,
         },
         go: oo,
