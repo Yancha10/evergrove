@@ -218,6 +218,13 @@
       btn.title = `Charlar con quien esté cerca`;
       ui.railLeft.append(btn);
       // El juego ya ignora las teclas que se pulsan dentro de un campo de texto.
+      // Intro abre el chat para escribir; Escape lo cierra.
+      addEventListener(`keydown`, (e) => {
+        if (!on || e.repeat) return;
+        const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName ?? ``);
+        e.code === `Enter` && !typing && box.hidden && ((box.hidden = !1), input.focus(), e.preventDefault());
+        e.code === `Escape` && document.activeElement === input && (input.blur(), (box.hidden = !0));
+      });
 
       function line(html, cls = ``) {
         const d = ui.el(`div`, ``, `lv-chat-line ` + cls);
