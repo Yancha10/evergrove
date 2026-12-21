@@ -51,6 +51,7 @@
   // Cada cuánto se envía la posición al andar. Con un servicio real se espacia más para no
   // gastar la cuota de mensajes (los demás ven el movimiento suavizado igualmente).
   const posMs = E.config.chat?.posInterval ?? (E.net?.provider === `supabase` ? 650 : 280);
+  let needHi = 0;
   let sound = E.storage.get(`chat:sound`, !0),
     lastChime = -1e9,
     lastRel = -1e9;
@@ -357,6 +358,8 @@ body.cine .lv-chat{display:none!important}
         if (v) {
           E.net.acquire();
           lastSend = -1e9;
+          // Al entrar, pedir a quien ya esté cerca que diga dónde está (sin esperar a que se mueva).
+          needHi = performance.now() + 900;
           line(`Chat activado. Escribe a quien tengas cerca.`, `note`);
           openForm();
         } else {
@@ -450,6 +453,7 @@ body.cine .lv-chat{display:none!important}
         player = pl;
         if (!on) return;
         const now = performance.now();
+        needHi && now > needHi && ((needHi = 0), E.net.send(`hi`, { id: me.id, place: placeKey(pl) }, `near`));
         for (const p of peers.values()) {
           const k = 1 - Math.exp(-dt * 6);
           p.node.position.x += (p.tx - p.node.position.x) * k;
@@ -481,6 +485,7 @@ body.cine .lv-chat{display:none!important}
       });
       E.bus.on(`space`, () => {
         for (const id of [...peers.keys()]) drop(id);
+        on && (needHi = performance.now() + 900);
       });
       E.bus.on(`voice:talking`, ({ id, on: v }) => {
         const p = peers.get(id);
@@ -507,6 +512,12 @@ body.cine .lv-chat{display:none!important}
           E.api?.lv?.gesture?.(`wave`);
           line(`Has saludado a ${p.name}.`, `note`);
         },
+      });
+      let lastHi = -1e9;
+      E.net.on(`hi`, (d) => {
+        if (!on || !d || typeof d.id !== `string` || d.id === me.id || !player || d.place !== placeKey(player)) return;
+        const now = performance.now();
+        now - lastHi > 1500 && ((lastHi = now), (lastSend = -1e9));
       });
       E.net.on(`wave`, (d) => {
         if (!on || !d || d.to !== me.id || muted.has(d.id)) return;
