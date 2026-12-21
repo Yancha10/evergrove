@@ -49,6 +49,7 @@
    float a=smoothstep(.5,.1,d)*amount*(.35+.65*tw);
    if(a<.01)discard;
    gl_FragColor=vec4(1.,.88,.62,a*.55);
+   #include <colorspace_fragment>
   }`,
       });
       const pts = new T.Points(geo, mat);
