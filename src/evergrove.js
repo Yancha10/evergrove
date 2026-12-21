@@ -47719,7 +47719,7 @@ void main(){
       else if (e === `dunes`) ao(`earth`, TP([83, 51]), new U(0.88, 0, -0.47));
       else if (e === `lake`) ao(`earth`, TP([gt.x, 0.65]));
       else if (e === `portal`) ao(`earth`, TP([ht[0], ht[1] + 3.3]));
-      else if (e === `belesar`) ao(`earth`, TP([4506, 5200]), new U(-0.2, 0, -0.98));
+      else if (e === `belesar`) ao(`earth`, TP([4532, 5205]), new U(-0.95, 0, -0.3));
       else if (e === `eiras`) ao(`earth`, TP([1548, 4835]), new U(0, 0, -1));
       else if (e === `burgueira`) ao(`earth`, TP([800, 3000]), new U(0, 0, -1));
       else if (dt(e)) Sn(e);
