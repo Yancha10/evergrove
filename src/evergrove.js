@@ -36930,7 +36930,7 @@ vec2 alongWind() {
   // Lavado: aspecto real de casas de Burgueira (Street View y satélite, dic 2026).
   // w pared, st granito en todas las caras, b/bh zócalo de piedra, f plantas, r tejado,
   // d puerta, dt tipo (m metálica, g cristal, w madera), fr marcos, bal balcón, pt patín, ch chimenea.
-  var lvLook = {"154":{"r":"#8a8784"},"169":{"r":"#9e5f4c","w":"#8e877c","st":1,"f":2,"d":"#6a5642","dt":"w","fr":"#3e3a36"},"193":{"r":"#8a8784"},"210":{"r":"#c4603c","w":"#dcd8cf","f":2,"fr":"#5a4636"},"219":{"r":"#c8643a","w":"#ece8df","f":3,"fr":"#f2f2f0","d":"#e9e6df","dt":"g","bal":"#f2f2f0","shop":"Bar Rocha","hip":1,"balAll":1,"pitch":0.35},"221":{"r":"#8a8784"},"223":{"w":"#958f85","f":1,"d":"#6d777c","dt":"m","st":1},"225":{"r":"#a9573d","w":"#928b80","f":1,"d":"#6a5642","dt":"w","st":1},"242":{"r":"#8a8784"},"301":{"r":"#8e766c"},"311":{"r":"#9e5f4c","w":"#9a948a","f":1,"d":"#6d777c","dt":"m","ch":"#a8432e","st":1},"314":{"r":"#8e766c"},"336":{"r":"#8e766c"},"350":{"w":"#efede6","b":"#8f897f","bh":2.8,"f":3,"r":"#c4603c","d":"#e9e6df","fr":"#f2f2f0","bal":"#f2f2f0","hip":1},"361":{"r":"#8e766c"},"392":{"r":"#b85a3a","w":"#b3b2ae","cl":1,"f":3,"d":"#e3e3e0","fr":"#f2f2f0","bal":"#f2f2f0","hip":1,"pitch":0.35},"404":{"r":"#b05a3c","w":"#958f85","f":1,"st":1},"413":{"r":"#b85a3a","w":"#b3b2ae","cl":1,"f":3,"fr":"#f2f2f0","hip":1,"pitch":0.35},"424":{"r":"#9e5f4c","w":"#9c4644","fr":"#f2f2f0","b":"#6e6b66","bh":2.6,"f":2,"d":"#a8302c"},"430":{"r":"#8a8784"},"436":{"w":"#8e877c","f":2,"r":"#a8583e","d":"#6b5a4a","fr":"#f2f2f0","bal":"#6b4a33","st":1},"450":{"r":"#8a8784"},"451":{"r":"#c4643c","hip":1},"488":{"r":"#b05a3c","w":"#f2f1ec","pil":"#8f887d","f":2,"fr":"#f2f2f0","bal":"#f2f2f0","d":"#e9e6df","hip":1},"582":{"r":"#b05a3c"},"584":{"r":"#a9573d","w":"#8f887d","f":2,"d":"#5c4a3a","fr":"#3e3a36","pt":1,"st":1},"585":{"r":"#9e5f4c"},"233":{"w":"#b9ae9c","st":1,"f":2,"d":"#6a4a32","dt":"w","fr":"#5a4636","bal":"#ecebe6","hip":1,"r":"#b05a3c"},"234":{"w":"#a8a69f","blk":1,"f":1,"r":"#8a8784","d":"#6d777c","dt":"m"}};
+  var lvLook = {"154":{"r":"#8a8784"},"169":{"r":"#9e5f4c","w":"#8e877c","st":1,"f":2,"d":"#6a5642","dt":"w","fr":"#3e3a36"},"193":{"r":"#8a8784"},"210":{"r":"#c4603c","w":"#dcd8cf","f":2,"fr":"#5a4636"},"219":{"r":"#c8643a","w":"#f7f6f2","f":3,"fr":"#f2f2f0","d":"#e9e6df","dt":"g","bal":"#f2f2f0","shop":"Bar Rocha","hip":1,"balAll":1,"pitch":0.35,"face":250},"221":{"r":"#8a8784"},"223":{"w":"#958f85","f":1,"d":"#6d777c","dt":"m","st":1},"225":{"r":"#a9573d","w":"#928b80","f":1,"d":"#6a5642","dt":"w","st":1},"242":{"r":"#8a8784"},"301":{"r":"#8e766c"},"311":{"r":"#9e5f4c","w":"#9a948a","f":1,"d":"#6d777c","dt":"m","ch":"#a8432e","st":1},"314":{"r":"#8e766c"},"336":{"r":"#8e766c"},"350":{"w":"#f7f6f2","b":"#8f897f","bh":2.8,"f":3,"r":"#c4603c","d":"#e9e6df","fr":"#f2f2f0","bal":"#f2f2f0","hip":1},"361":{"r":"#8e766c"},"392":{"r":"#b85a3a","w":"#b3b2ae","cl":1,"f":3,"d":"#e3e3e0","fr":"#f2f2f0","bal":"#f2f2f0","hip":1,"pitch":0.35},"404":{"r":"#b05a3c","w":"#958f85","f":1,"st":1},"413":{"r":"#b85a3a","w":"#b3b2ae","cl":1,"f":3,"fr":"#f2f2f0","hip":1,"pitch":0.35},"424":{"r":"#9e5f4c","w":"#9c4644","fr":"#f2f2f0","b":"#6e6b66","bh":2.6,"f":2,"d":"#a8302c"},"430":{"r":"#8a8784"},"436":{"w":"#8e877c","f":2,"r":"#a8583e","d":"#6b5a4a","fr":"#f2f2f0","bal":"#6b4a33","st":1},"450":{"r":"#8a8784"},"451":{"r":"#c4643c","hip":1},"488":{"r":"#b05a3c","w":"#f7f6f2","pil":"#8f887d","f":2,"fr":"#f2f2f0","bal":"#f2f2f0","d":"#e9e6df","hip":1},"582":{"r":"#b05a3c"},"584":{"r":"#a9573d","w":"#8f887d","f":2,"d":"#5c4a3a","fr":"#3e3a36","pt":1,"st":1},"585":{"r":"#9e5f4c"},"233":{"w":"#b9ae9c","st":1,"f":2,"d":"#6a4a32","dt":"w","fr":"#5a4636","bal":"#ecebe6","hip":1,"r":"#b05a3c"},"234":{"w":"#a8a69f","blk":1,"f":1,"r":"#8a8784","d":"#6d777c","dt":"m"}};
   // Lavado: tejado a cuatro aguas, el de casi todas las casas modernas de la parroquia.
   function lvHip(e, t, m, f, p, i, r, o_, s_, n_, c) {
     let u = t.id,
@@ -37097,18 +37097,16 @@ vec2 alongWind() {
   }
   function oE(e, t, n, r) {
     let i = t - 0.62,
-      a = typeof r == `string` ? r : r ? `#f3e6cc` : ET;
-    e.box([0, n, 0.54], [i, 0.182, 1.28], eE)
+      lvW = typeof r == `string`,
+      a = lvW ? r : r ? `#f3e6cc` : ET;
+    e.box([0, n, 0.54], [i, 0.182, 1.28], lvW ? `#dcd9d2` : eE)
       .box([0, n + 1.019, 1.14], [i, 0.085, 0.083], a)
       .box([0, n + 0.32, 1.14], [i, 0.061, 0.061], a);
     let o = Math.ceil(i / 0.255);
     for (let t = 0; t <= o; t++) e.box([(t / o - 0.5) * i, n + 0.53, 1.14], [0.041, 1.02, 0.042], a);
     for (let t of tE)
-      e.box([t * i * 0.5, n + 1.019, 0.583], [0.077, 0.079, 1.18], a).box(
-        [t * (i * 0.5 - 0.23), n * 0.5 - 0.07, 0.98],
-        [0.243, n + 0.29, 0.241],
-        eE,
-      );
+      (e.box([t * i * 0.5, n + 1.019, 0.583], [0.077, 0.079, 1.18], a),
+        lvW || e.box([t * (i * 0.5 - 0.23), n * 0.5 - 0.07, 0.98], [0.243, n + 0.29, 0.241], eE));
   }
   function sE(e, t, n, r, lvT, lvS) {
     let i = r ? 2.93 : 1.361;
@@ -37308,7 +37306,22 @@ vec2 alongWind() {
           y: wn(t, n),
         };
       }),
-      E = r === 424 ? 2 : T.indexOf(T.reduce((e, t) => (e.score < t.score ? e : t)));
+      E =
+        LK.face != null
+          ? // Lavado: la fachada principal mira hacia donde mira la de verdad
+            T.indexOf(
+              T.reduce((e, t) => {
+                let n = (t) => {
+                  let [n, r] = g(0, 1, t.yaw),
+                    i = (LK.face * Math.PI) / 180;
+                  return (t.len > 3 ? 0 : -5) + n * Math.sin(i) - r * Math.cos(i);
+                };
+                return n(t) > n(e) ? t : e;
+              }),
+            )
+          : r === 424
+            ? 2
+            : T.indexOf(T.reduce((e, t) => (e.score < t.score ? e : t)));
     for (let [e, { x: t, z: i, yaw: a, len: o, y: l }] of T.entries()) {
       let d = e === E;
       c.place([t, l, i], [0, a, 0]);
