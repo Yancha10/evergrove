@@ -13,6 +13,11 @@ El juego se publica como un único `index.html` (GitHub Pages), pero se edita aq
 
 Construir: `npm i --no-save esbuild && node tools/build.mjs`.
 
+Al construir se ejecuta `tools/comprobar-arranque.mjs`: corre el juego sin navegador (con un
+WebGL de mentira) y falla si no llega a dibujar fotogramas. **No subas un `index.html` si esa
+comprobación falla**: la web saldría en blanco. No sustituye a probar en un navegador de verdad
+(los sombreadores solo se compilan de verdad allí).
+
 > **Importante para Opus/Astra:** a partir de ahora hay que editar estos archivos y construir
 > con `tools/build.mjs`. Si se sube un `index.html` compilado desde otra copia, se pierden
 > todos los cambios de aquí.

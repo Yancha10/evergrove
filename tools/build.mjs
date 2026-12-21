@@ -44,3 +44,15 @@ const out = read("src/shell.html")
   .replace("/*__EVERGROVE_SCRIPT__*/", () => js);
 writeFileSync(root + "index.html", out);
 console.log(`index.html: ${(out.length / 1024).toFixed(0)} KB, script ${(js.length / 1024).toFixed(0)} KB, ${files.length} archivos, connect-src ${connect}`);
+// Comprobación de arranque: ejecuta el juego sin navegador y avisa si no llega a dibujar.
+// (Para saltarla: EVERGROVE_SIN_COMPROBAR=1)
+if (!process.env.EVERGROVE_SIN_COMPROBAR) {
+  const { spawnSync } = await import("node:child_process");
+  const r = spawnSync(process.execPath, [root + "tools/comprobar-arranque.mjs", root + "index.html"], { encoding: "utf8" });
+  process.stdout.write(r.stdout ?? ``);
+  if (r.status !== 0) {
+    process.stderr.write(r.stderr ?? ``);
+    console.error(`\nNO SUBIR este index.html: el juego no arranca.`);
+    process.exit(1);
+  }
+}

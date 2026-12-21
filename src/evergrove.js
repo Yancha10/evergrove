@@ -45352,6 +45352,7 @@ void main(){
     ((c.shadowMap.enabled = !0), (c.shadowMap.type = 1));
     let l = nO(),
       u = bx(),
+      lvU = u, // Lavado: alias de los uniformes del mundo para el bucle de fotogramas (allí «u» es otra cosa)
       d = new ey(49, 1, 0.046, 1400),
       f = new dD(),
       p = xM(f),
@@ -46709,7 +46710,7 @@ void main(){
         fo(),
         po());
       let l = _D(ca, la(), o);
-      if (((ca = l), u.push && (f.space === `earth` && !f.inside && !p.active() ? u.push.value.copy(f.pos) : u.push.value.set(0, -1e4, 0)), u.cloudShade && (u.cloudShade.value = f.space === `earth` && !f.inside && lvQ > 0 ? (l.weather === 1 ? 0.3 : 0) * (l.light ?? 0) : 0), globalThis.Evergrove?._frame({ dt: o, t: ta, env: l }), be.update(l, ta, f.pos), et?.update(l, o, f.pos, n.motion), Se)) {
+      if (((ca = l), lvU.push && (f.space === `earth` && !f.inside && !p.active() ? lvU.push.value.copy(f.pos) : lvU.push.value.set(0, -1e4, 0)), lvU.cloudShade && (lvU.cloudShade.value = f.space === `earth` && !f.inside && lvQ > 0 ? (l.weather === 1 ? 0.3 : 0) * (l.light ?? 0) : 0), globalThis.Evergrove?._frame({ dt: o, t: ta, env: l }), be.update(l, ta, f.pos), et?.update(l, o, f.pos, n.motion), Se)) {
         let e = p.active() ? 0 : w(f.pos.x, f.pos.z);
         (et && (et.points.visible = e < 0.07),
           e > 0 && ((be.fill.intensity *= 1 - 0.37 * e), (be.sun.intensity *= 1 - 0.54 * e)),
