@@ -329,6 +329,17 @@ body.cine .lv-chat{display:none!important}
       function openForm() {
         ((box.hidden = !1), (form.hidden = !1), (count.hidden = !1), input.focus());
       }
+      // En el móvil, el teclado en pantalla puede tapar el campo: mientras se escribe, el
+      // chat sube justo por encima del teclado (visualViewport) y vuelve a su sitio al salir.
+      const vv = globalThis.visualViewport;
+      if (vv) {
+        const lift = () => {
+          const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop);
+          box.style.bottom = document.activeElement === input && kb > 80 ? `${kb + 10}px` : ``;
+        };
+        (vv.addEventListener(`resize`, lift), vv.addEventListener(`scroll`, lift));
+        (input.addEventListener(`focus`, () => setTimeout(lift, 250)), input.addEventListener(`blur`, () => (box.style.bottom = ``)));
+      }
       function consent() {
         box.hidden = !1;
         card(
