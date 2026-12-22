@@ -21,8 +21,8 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
   a objeto y llegan en unos 20 segundos.
 - **Enlace directo**: `#jardin=<id>`. Otras personas solo lo ven si el recuerdo es público.
 - Sin tareas, niveles ni objetos que fabricar, y nada se marchita.
-- Falta ejecutar `supabase/migrations/20261223000000_evergrove_jardin.sql`. Sin ella todo funciona, pero decorar
-  el jardín de un recuerdo público lo manda otra vez a revisión.
+- Decorar el jardín de un recuerdo público no lo manda a revisión: el servidor solo admite claves y números
+  (`supabase/migrations/20261223000000_evergrove_jardin.sql`, ya aplicada).
 
 ## Con otras personas
 - **Chat de cercanía** (botón «Charlar»): hablas por escrito con quien esté a menos de 40 m.
