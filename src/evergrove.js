@@ -342,6 +342,12 @@
       saturn: { name: `Saturno`, r: 40, base: `amber`, sky: 0xf4e4bc, desc: `Bandas de crema y los anillos en el cielo` },
       uranus: { name: `Urano`, r: 34, base: `nacre`, sky: 0xc8f0ef, desc: `Hielo azul verdoso que gira de lado` },
       neptune: { name: `Neptuno`, r: 33, base: `nacre`, sky: 0x9fbcf0, desc: `Azul profundo y vientos que no paran` },
+      // Esencial: los planetas enanos más conocidos
+      ceres: { name: `Ceres`, r: 14, base: `moon`, sky: 0xcfc8bd, desc: `Planeta enano del cinturón de asteroides, con manchas brillantes de sal` },
+      pluto: { name: `Plutón`, r: 16, base: `moon`, sky: 0xd8c7b8, desc: `Planeta enano helado, con un gran corazón de nieve` },
+      // Esencial: dos planetitas inventados para Evergrove
+      brio: { name: `Brío`, r: 12, base: `amber`, sky: 0xf3b98a, desc: `Planetita de entrenamiento: circuito de agilidad para correr con tu mascota` },
+      ocaso: { name: `Ocaso`, r: 9, base: `star`, sky: 0xf6b77c, desc: `Un planetita diminuto donde el sol siempre está a punto de ponerse` },
     };
   }
   function lvSol(e) {
@@ -360,6 +366,10 @@
       jupiter: [`ámbar de tormenta`, `ámbares`, 0xf0b67a, `En la Gran Mancha Roja cabría la Tierra entera.`, `Júpiter tiene más de noventa lunas.`, `Un día aquí dura menos de diez horas.`],
       saturn: [`trocito de anillo`, `trocitos`, 0xf2e2b8, `Los anillos de Saturno son hielo y roca, finos como un papel.`, `Saturno flotaría en una bañera lo bastante grande.`, `Titán, su luna mayor, tiene lagos y lluvia.`],
       uranus: [`cristal de hielo`, `cristales`, 0xbff1ee, `Urano gira tumbado, rodando por su órbita.`, `Cada polo pasa cuarenta y dos años de día y otros tantos de noche.`, `Su color viene del metano de sus nubes.`],
+      ceres: [`grano de sal brillante`, `granos`, 0xf2f0e6, `Ceres es el objeto más grande del cinturón de asteroides.`, `Sus manchas brillantes del cráter Occator son sal.`, `Fue el primer asteroide descubierto, en 1801.`],
+      brio: [`medalla de agilidad`, `medallas`, 0xffd36a, `Brío es un planetita para entrenar: corre el circuito con tu mascota.`, `Una vuelta entera a Brío son solo setenta y cinco pasos.`, `Los perros pastores son los campeones de agilidad.`],
+      ocaso: [`luz de atardecer`, `luces`, 0xffb36a, `En Ocaso, el sol siempre está a punto de ponerse.`, `Si mueves el banco unos pasos, vuelves a ver el atardecer.`, `Aquí cabe un solo árbol, y lo cuidamos entre todos.`],
+      pluto: [`copo de nitrógeno`, `copos`, 0xf3e3d0, `El corazón de Plutón es una llanura de hielo de nitrógeno.`, `Caronte, su luna, es casi la mitad de grande que él.`, `Un año en Plutón dura doscientos cuarenta y ocho años de la Tierra.`],
       neptune: [`gota azul`, `gotas`, 0x8fb4f0, `En Neptuno soplan los vientos más rápidos del sistema solar.`, `Un año aquí dura ciento sesenta y cinco años de la Tierra.`, `Fue el primer planeta encontrado con cálculos antes que con el telescopio.`],
     }[e];
     return { ...t, thing: n[0], plural: n[1], color: n[2], glow: n[2], lines: n.slice(3) };
@@ -35004,8 +35014,9 @@ vec2 alongWind() {
         (s.font = `600 34px Georgia, serif`),
         (s.textAlign = `center`),
         s.fillText(e === `reef` ? `↑ Volver arriba` : `↑ Salida`, 160, 52));
-      let c = new K(new u0(1.8, 0.45), new hg({ map: new a1(a), transparent: !0, side: 2 }));
-      (c.position.set(0, 2.4, t + 0.6), (c.rotation.y = Math.PI), i.add(n, r, c));
+      // Esencial: el cartel va a un lado de la salida y solo se ve desde dentro (antes tapaba la cámara al llegar, al revés).
+      let c = new K(new u0(1.8, 0.45), new hg({ map: new a1(a), transparent: !0, side: 0 }));
+      (c.position.set(2.3, 2.6, t + 0.3), (c.rotation.y = Math.PI), i.add(n, r, c));
     }
     let m = new ny(e === `cave` ? 0x9fd8ff : e === `reef` ? 0x9fe0ff : 0xffd27a, 18, 30);
     return (
@@ -35592,7 +35603,7 @@ vec2 alongWind() {
       z: t,
       yaw: n,
       memorial: {
-        id: `libre-` + Date.now().toString(36) + `-` + r,
+        id: `libre-` + Date.now().toString(36) + `-` + r + Math.random().toString(36).slice(2, 6), // Esencial: único también en la nube
         plot: c + `-libre-` + (r + 1),
         name: i,
         species: a,
@@ -39310,6 +39321,7 @@ vec2 alongWind() {
       light: dt(t) ? 0.04 + 0.035 * f : f,
       golden: dt(t) ? 0 : p,
       weather: h,
+      aurora: (r?.weather ?? e.weather) === 6, // Esencial: «Aurora» elegida en Ajustes, también fuera de los Altos
       seed: i,
       snow: g,
       wind: _,
@@ -45176,6 +45188,7 @@ void main(){
           rise: S(`Space`, `KeyQ`) - S(`KeyC`, `KeyX`),
           zoom: h + (S(`Minus`, `NumpadSubtract`) - S(`Equal`, `NumpadAdd`)) * e * 4.5,
         };
+        o || globalThis.Evergrove?._mando?.(t, e); // Esencial: el mando suma sus palancas (plugin mando.js)
         return ((p = m = h = 0), t);
       },
       clear: y,
@@ -46132,6 +46145,10 @@ void main(){
             saturn: J(`#9a7238`, `#e0bf7c`, 0.45 + n * 0.45 + l * 0.12),
             uranus: J(`#73bfc4`, `#d2f4f2`, 0.55 + l * 0.4 + n * 0.08),
             neptune: J(`#28549e`, `#7fa6ea`, 0.55 + l * 0.45 + n * 0.15),
+            ceres: J(`#5f5a55`, `#a8a299`, 0.55 + l * 0.5 + e * 0.35),
+            pluto: J(`#8a6a55`, `#efe2d2`, 0.5 + l * 0.5 + n * 0.2),
+            brio: J(`#4f8a3a`, `#a8d26a`, 0.5 + l * 0.5 + n * 0.15),
+            ocaso: J(`#7a5a8a`, `#e8b0a0`, 0.5 + l * 0.5 + e * 0.15),
           }[t];
         if (t === `jupiter`) {
           let e = Math.hypot(r.x - 0.35, r.y - 0.82, r.z - 0.42);
@@ -48698,6 +48715,10 @@ void main(){
             BufferGeometry: fh,
             BufferAttribute: eh,
             Points: r1,
+            PointsMaterial: T_, // Esencial
+            BoxGeometry: l1, // Esencial
+            TorusGeometry: p0, // Esencial
+            Box3: sm, // Esencial
             SRGB: nd,
             AdditiveBlending: 2,
           },
@@ -48794,6 +48815,31 @@ void main(){
         go: oo,
         takeOff: wa,
         memorials: {
+          // Esencial: dónde están los recuerdos propios, si un sitio está libre y añadir uno desde un plugin.
+          spots: () => Cn.map((e) => ({ id: e.memorial.id, x: e.x, z: e.z, yaw: e.yaw })),
+          free: (e, t) => f.space === `earth` && !f.inside && !mC(e, t, St.values(), Cn),
+          add(e, t = {}) {
+            if (f.space !== `earth` || f.inside) return null;
+            let n = t.x ?? f.pos.x + f.facing.x * 3,
+              r = t.z ?? f.pos.z + f.facing.z * 3,
+              i = null;
+            for (let a = 0; a < 60 && !i; a++) {
+              let o = a * 2.39996,
+                s = a === 0 ? 0 : 1.5 + Math.sqrt(a) * 2.2,
+                c = n + Math.cos(o) * s,
+                l = r + Math.sin(o) * s;
+              mC(c, l, St.values(), Cn) || (i = [c, l]);
+            }
+            if (!i) return null;
+            let a = Number.isFinite(t.yaw) ? t.yaw : Math.atan2(f.pos.x - i[0], f.pos.z - i[1]),
+              o = hC(i[0], i[1], a, Cn.length, e.name ?? `Mi compañero`, e.species ?? `Perro`, e.epitaph ?? ``, !!e.alive);
+            ((o.memorial = { ...o.memorial, ...e, id: e.id ?? o.memorial.id, plot: o.memorial.plot }), (Cn = [...Cn, o]), pC(Cn), ar());
+            if (t.star && !e.alive) {
+              let s = new U(i[0], z(i[0], i[1]), i[1]);
+              (k.chime(), gE(o.memorial.name, null).then((e) => Ti.launch(o.memorial.id, new U(s.x, s.y + 1.2, s.z), f.facing.clone(), e)));
+            }
+            return o.memorial.id;
+          },
           mine: () => Cn.map((e) => e.memorial),
           get: (e) => Cn.find((t) => t.memorial.id === e)?.memorial,
           restyle(e) {
@@ -49063,6 +49109,10 @@ void main(){
         saturn: [158, -56],
         uranus: [164, -42],
         neptune: [170, -28],
+        ceres: [149, -77],
+        pluto: [176, -14],
+        brio: [126, -60],
+        ocaso: [100, -112],
         ridge: [-78, -79],
         dunes: [83, 51],
       },
@@ -51690,6 +51740,8 @@ void main(){
       r.append(a(`p`, iF(e.plot), `muted`)),
       Q.append(r),
       n && n.role === `owner` && Q.append(o(`Personalizar su memorial`, () => yL(n), `leaf`, `primary`)),
+      // Esencial: los plugins añaden aquí su parte de la ficha (enlace, su voz, su vida...).
+      globalThis.Evergrove?.bus.emit(`card`, { memorial: e, mine: n ?? null, content: Q, near: t, close: fL, taller: n ? () => yL(n) : null }),
       (e.photos ?? []).length > 1 && (Q.append(a(`h3`, `Álbum`)), xF(Q, e.photos ?? [], e.name)),
       e.likes && Q.append(a(`p`, `Le encantaba: ` + e.likes, `likes`)),
       e.story)
@@ -51828,7 +51880,7 @@ void main(){
         s(`Burgueira`, `pin`, () => $?.go(`burgueira`), `San Pedro, O Viso y el cementerio`),
         s(`Belesar`, `pin`, () => $?.go(`belesar`), `Ribeira Sacra, presa y socalcos`),
         s(`As Eiras`, `pin`, () => $?.go(`eiras`), `Baixo Miño, al sur`),
-        s(`Planetas`, `moon`, () => $?.go(`mars`), `De Mercurio a Neptuno`),
+        s(`Planetas`, `moon`, () => $?.go(`mars`), `De Mercurio a Plutón`),
         s(`Estación Espacial`, `moon`, () => $?.go(`iss`), `La Estación Espacial Internacional, por dentro`),
         s(`Tren de estrellas`, `moon`, () => $?.go(`portal`), `Vega, la Luna, Nácar y Ámbar`),
       ),
@@ -52172,7 +52224,7 @@ void main(){
           e === `Escape` && EL());
       },
     });
-    globalThis.Evergrove?.ready($, { el: a, button: o, icon: i, select: s, toggle: c, slider: l, railLeft: oR, railRight: sR, notify: dL, app: wF, close: fL });
+    globalThis.Evergrove?.ready($, { el: a, button: o, icon: i, select: s, toggle: c, slider: l, railLeft: oR, railRight: sR, notify: dL, app: wF, close: fL, show: pL, card: bL }); // Esencial: show(título) abre la ventana y devuelve su contenido; card(recuerdo) abre su ficha
     let e = 0,
       t = () => (++e >= 3 ? lR() : requestAnimationFrame(t));
     requestAnimationFrame(t);

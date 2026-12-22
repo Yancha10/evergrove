@@ -65,3 +65,29 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
   lluvias de estrellas (Gemínidas, Perseidas).
 - **Sonido de ambiente** (`sonido-ambiente.js`, gancho `lv.audio`): agua del Miño, ranas y grillos,
   mirlo y cuco, gaviotas en As Eiras y viento distinto en cada planeta, todo por el canal Ambiente.
+
+## Rama `memorial-esencial` (22 de diciembre)
+- **Crear su recuerdo en dos minutos** desde el móvil: foto, nombre, forma y piedra; se coloca
+  solo y sube su estrella.
+- **Su enlace, su QR y una placa para imprimir** desde su ficha.
+- **Su sonido**: un ladrido o maullido que suena suave al acercarte.
+- **Su vida**: línea del tiempo con fechas, palabras y fotos.
+- **Sus fechas**: su rincón florece el día que llegó y en el aniversario; se pueden añadir al
+  calendario.
+- **Un momento de calma**: un rincón para el duelo, con carta que no se envía y ayuda.
+- **Nube** (preparada, apagada hasta aplicar la migración): guardar de verdad, público con
+  revisión, familia, visitas, velas y flores de otros, avisos y borrar mis datos.
+- **Más ligero**: lo lejano de los plugins no se dibuja y el chat envía menos mensajes.
+- **Pantalla más clara** (plugin `interfaz-clara`): nombres bajo los iconos, «Crear su recuerdo»
+  siempre visible con texto, «A tu ritmo» por apartados plegables y mapa con buscador,
+  «Tus recuerdos» y destinos en tarjetas con su descripción. No se ha quitado ninguna opción.
+- **Planetas enanos**: Ceres y Plutón (con Caronte en el cielo), en el menú Planetas.
+- **Arreglos**: llegada a Burgueira en el prado (antes dentro de una casa), cartel de salida
+  del fondo del mar que ya no tapa la cámara y rótulo correcto en la Estación Espacial.
+- **Dos planetitas inventados**: **Brío**, con un circuito de agilidad (salida, slalom, aros, rampa,
+  túnel, podio y cuenco de agua) para correr con tu mascota, y **Ocaso**, un planeta diminuto con
+  el sol siempre bajo, un árbol de farolillos con columpio, un banco, un catalejo, un pozo y lavanda.
+- Ceres y Plutón con cráteres propios; Plutón con su corazón de hielo y Ceres con sus manchas de sal.
+- **Mando** (plugin `mando`): se juega con mando de Xbox, PlayStation, Switch, Steam Deck o genérico.
+  Andar, mirar, correr, volar, bici, acciones y todos los menús. La palanca táctil se esconde al
+  usarlo y vuelve al tocar la pantalla. Ayuda y ajustes en «A tu ritmo».

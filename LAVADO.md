@@ -150,3 +150,55 @@ está al lado, paseos en grupo...) puede usarla igual que el chat.
   enlaces, máximo 15 mensajes por minuto, 300 caracteres).
 - Limpieza de identidades anónimas viejas (no es automática en Supabase):
   `delete from auth.users where is_anonymous and created_at < now() - interval '90 days';`
+
+## Rama `memorial-esencial`: el recuerdo en el centro
+
+Todo va en plugins y en dos archivos de `src/ext/`; en `src/evergrove.js` solo hay cuatro
+ganchos pequeños marcados con `// Esencial:`.
+
+Ganchos nuevos del juego:
+- `E.api.memorials.spots()` → `[{ id, x, z, yaw }]` de los recuerdos propios.
+- `E.api.memorials.free(x, z)` → si se puede poner un recuerdo ahí.
+- `E.api.memorials.add(recuerdo, { x, z, yaw, star })` → lo coloca en el sitio libre más
+  cercano a `x, z` (o delante del paseante) y devuelve su id; con `star` sube su estrella.
+- Evento del bus `card` → `{ memorial, mine, content, near, close, taller }` al abrir una
+  ficha: los plugins añaden sus secciones a `content`.
+- `E.ui.show(título)` abre la ventana y devuelve su contenido; `E.ui.card(recuerdo)` abre su ficha.
+- `E.three()` incluye ahora `PointsMaterial` y `Box3`.
+
+| Archivo | Qué hace |
+| --- | --- |
+| `src/ext/recuerdos.js` | Utilidades: fotos y sonidos reducidos en el móvil, fechas, enlaces, QR y cliente de Supabase con identidad anónima (la misma que «amigos»). |
+| `src/ext/qr.js` | Generador de códigos QR (qrcode-generator, MIT), sin conexión. |
+| `src/ext/recuerdos-ficha.js` | `…/#ficha=<id>`: ficha 2D al instante, sin esperar al 3D (necesita la nube). |
+| `crear-rapido` | «Crear su recuerdo» en tres pasos (foto y nombre, forma y piedra, palabras); se coloca solo en un sitio libre cerca. |
+| `recuerdo-enlace` | En la ficha: copiar su enlace, código QR y placa de 10 × 15 cm con QR para imprimir; abre `#recuerdo=<id>`. |
+| `voz-mascota` | Subir su sonido (ladrido, maullido; < 15 s); suena suave al acercarte a 5 m. |
+| `linea-vida` | «Su vida»: momentos con fecha, texto y foto, en orden. |
+| `fechas-especiales` | Su rincón florece el día que llegó y el aniversario; sus fechas al calendario (.ics). |
+| `rincon-calma` | «Un momento de calma»: luz para respirar, palabras para el duelo, carta que no se envía y dónde pedir ayuda. |
+| `nube-recuerdos` | Guardado en la nube, público con revisión, familia con código, visitas, velas y flores de otros, avisos y «Borrar mis datos». Apagado por defecto. |
+| `aligerar` | Deja de dibujar lo que ponen los plugins cuando está a más de 380 m (capas de Three; no toca su visibilidad). |
+
+### Activar la nube de recuerdos
+
+1. Aplicar `supabase/migrations/20261222000000_evergrove_recuerdos.sql` en el proyecto (solo
+   añade tablas `eg_mem*`, funciones y el depósito privado `recuerdos`).
+2. Comprobar que las altas anónimas están permitidas (*Authentication → Sign In / Providers*),
+   igual que para «amigos». Recomendado: activar el captcha de altas.
+3. Poner `"recuerdos": { "nube": true }` en `evergrove.config.json` y construir.
+4. Revisar recuerdos públicos desde el panel (consultas al final de la migración).
+
+### Para mucha gente a la vez
+
+- Con Supabase la posición se envía cada 1,2 s al andar (más espaciado con mucha gente
+  cerca) y un latido cada 15 s parado, en vez de 0,65 s y 6 s.
+- `"chat": { "shards": 4 }` reparte a la gente en 4 copias de cada zona; cada navegador cae
+  siempre en la misma. Para 1.000 personas: plan de pago de Supabase sin tope de gasto o un
+  servidor de presencia propio (ver la auditoría).
+
+## Rama memorial-esencial: estación, auroras, botones y planetitas
+
+- `auroras.js`: cortinas más altas, resplandor ancho y `gain`. En la Tierra se ven en todo el mapa las noches despejadas; `env.aurora` indica que se ha elegido el tiempo «Aurora».
+- `interfaz-clara.js`: botones de cristal con el nombre dentro y los tres de arriba en una sola pastilla.
+- `planetas-detalle.js`: Brío (sendero con lomas, vallas y refugio) y Ocaso (cielo de atardecer y farolillos por visita, guardados en `ocaso-farolillos`).
