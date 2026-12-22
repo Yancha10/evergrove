@@ -23,8 +23,11 @@ async function andar(d, ms, { rapido = false } = {}) {
 }
 // Botón de acción («Entrar · …», «Salir a la calle»): tecla E en escritorio, tocarlo en el móvil.
 async function accion(d) {
-  if (d.movil) await d.clic(`.action`);
-  else await d.tecla(`KeyE`);
+  if (d.movil) {
+    const m = await d.evaluar(() => __pr.tocable(document.querySelector(`.action`)));
+    ok(!m, `el botón de acción no se puede tocar: ${m}`);
+    await d.clic(`.action`);
+  } else await d.tecla(`KeyE`);
 }
 const textoAccion = (d) => d.evaluar(() => { const a = document.querySelector(`.action`); return a && !a.hidden ? a.textContent.trim() : ``; });
 
@@ -128,24 +131,26 @@ export const escenarios = [
       await apartado(d, `Imagen y sonido`);
       const cal = await d.evaluar(() => __pr.campo(`Calidad`));
       ok(cal, `no encuentro «Calidad»`);
-      await d.elegir(cal, `low`);
+      // Se elige una calidad distinta de la que hay (Baja, o Media si ya estaba en Baja)
+      const [valor, nivel] = (await d.evaluar((s) => __pr.valor(s), cal)) === `low` ? [`medium`, 1] : [`low`, 0];
+      await d.elegir(cal, valor);
       const mov = await d.evaluar(() => __pr.campo(`Reducir movimiento`));
       ok(mov && (await d.evaluar((s) => __pr.valor(s), mov)) === false, `«Reducir movimiento» no empieza apagado`);
       await d.clic(mov);
       await d.esperar(300);
-      ok((await d.evaluar(() => Evergrove.api.lv.quality())) === 0, `la calidad no baja`);
+      ok((await d.evaluar(() => Evergrove.api.lv.quality())) === nivel, `la calidad no cambia a «${valor}»`);
       ok(await d.evaluar(() => Evergrove.api.lv.calm()), `no se activa «Reducir movimiento»`);
       await d.pulsar(`Cerrar`, { dentro: `dialog` });
       ok(!(await d.evaluar(() => __pr.ventana())), `«A tu ritmo» no se cierra`);
       await d.recargar();
       await d.hasta(() => !!globalThis.Evergrove?.api?.lv, { ms: 60000, que: `que vuelva a cargar` });
-      ok((await d.evaluar(() => Evergrove.api.lv.quality())) === 0, `al volver no se recuerda la calidad baja`);
+      ok((await d.evaluar(() => Evergrove.api.lv.quality())) === nivel, `al volver no se recuerda la calidad «${valor}»`);
       ok(await d.evaluar(() => Evergrove.api.lv.calm()), `al volver no se recuerda «Reducir movimiento»`);
       await d.pulsar(`Ajustes`, { exacto: true });
       await apartado(d, `Imagen y sonido`);
-      ok((await d.evaluar(() => __pr.valor(__pr.campo(`Calidad`)))) === `low`, `el desplegable no muestra «Baja»`);
+      ok((await d.evaluar(() => __pr.valor(__pr.campo(`Calidad`)))) === valor, `el desplegable no muestra «${valor}»`);
       ok((await d.evaluar(() => __pr.valor(__pr.campo(`Reducir movimiento`)))) === true, `la casilla no sale marcada`);
-      return `calidad baja y movimiento reducido recordados`;
+      return `calidad «${valor}» y movimiento reducido recordados`;
     },
   },
   {

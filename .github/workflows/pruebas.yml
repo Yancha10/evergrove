@@ -31,9 +31,16 @@ jobs:
           name: resultados-sin-navegador
           path: pruebas/resultados/
   navegador:
-    name: Navegador (Chromium, móvil y escritorio)
+    name: Navegador (Chromium, ${{ matrix.tamano }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        tamano: [movil, escritorio]
+    env:
+      # WebGL por software: con la calidad baja va bastante más rápido
+      EVERGROVE_CALIDAD: low
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,9 +49,9 @@ jobs:
       - run: npm i --no-save --no-package-lock esbuild playwright
       - run: npx playwright install --with-deps chromium
       - run: node tools/build.mjs
-      - run: node pruebas/navegador.mjs
+      - run: node pruebas/navegador.mjs --${{ matrix.tamano }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: resultados-navegador
+          name: resultados-navegador-${{ matrix.tamano }}
           path: pruebas/resultados/

@@ -41,8 +41,10 @@ node pruebas/navegador.mjs
 ```
 
 Se puede pedir solo una parte: `node pruebas/navegador.mjs casa puente --movil`.
-Con `EVERGROVE_VER=1` se abre la ventana del navegador para mirar. Si el equipo es lento y
-alguna espera se queda corta: `EVERGROVE_ESPERA=6` (por defecto 3).
+Con `EVERGROVE_VER=1` se abre la ventana del navegador para mirar. Las esperas se miden en
+tiempo de juego, así que valen aunque el equipo vaya a pocos fotogramas por segundo; para que
+vaya más rápido se puede empezar con la calidad baja: `EVERGROVE_CALIDAD=low` (así se hace en
+GitHub, donde el WebGL es por software).
 
 El resultado sale en pantalla con ✓ o ✗ y el motivo, y se guarda en `pruebas/resultados/`
 (un `.json` por motor y, en el navegador, una captura por escenario). Esa carpeta no se sube.

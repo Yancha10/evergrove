@@ -131,6 +131,7 @@ export async function abrir(opciones) {
       }
       throw new Error(`pasados ${ms / 1000} s de juego no se cumple: ${que}`);
     },
+    diagnostico: () => evaluar(() => __pr.estado()),
     async recargar() {
       const almacen = {};
       const ls = st.win.localStorage;

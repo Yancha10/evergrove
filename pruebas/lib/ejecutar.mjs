@@ -7,6 +7,9 @@ export const TAMANOS = {
   escritorio: { nombre: `escritorio`, ancho: 1280, alto: 800, movil: false },
 };
 
+// EVERGROVE_CALIDAD=low (o medium, high) empieza las pruebas con esa calidad gráfica.
+const partida = () => (process.env.EVERGROVE_CALIDAD ? { "evergrove:ajustes": JSON.stringify({ quality: process.env.EVERGROVE_CALIDAD }) } : {});
+
 export async function ejecutar({ motor, abrir, args = process.argv.slice(2) }) {
   const raiz = new URL(`../../`, import.meta.url);
   const indice = new URL(`index.html`, raiz);
@@ -26,13 +29,16 @@ export async function ejecutar({ motor, abrir, args = process.argv.slice(2) }) {
       const t0 = Date.now();
       let d, ok = false, nota = ``;
       try {
-        d = await abrir({ html, ...t, nombreArchivo: `${clave}-${e.id}`, dirResultados: dirRes });
+        d = await abrir({ html, ...t, dirResultados: dirRes, almacen: partida() });
         nota = (await e.run(d)) ?? ``;
         const errores = d.errores.filter((m) => !/sin red en las pruebas|net::ERR_|Failed to load resource/.test(m));
         if (errores.length) throw new Error(`errores en la página:\n      ` + [...new Set(errores)].slice(0, 6).join(`\n      `));
         ok = true;
       } catch (err) {
-        nota = String(err?.message ?? err);
+        nota = String(err?.message ?? err).split(`\n`).slice(0, 4).join(`\n      `);
+        try {
+          nota += `\n      estado: ` + JSON.stringify(await d?.diagnostico?.());
+        } catch {}
       }
       try {
         await d?.captura?.(`${clave}-${e.id}`);

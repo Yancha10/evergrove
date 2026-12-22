@@ -9,8 +9,11 @@ import { createServer } from "node:http";
 import { join, normalize, extname } from "node:path";
 const AYUDAS = readFileSync(new URL("./ayudas-pagina.js", import.meta.url), "utf8");
 const RAIZ = new URL("../../", import.meta.url).pathname;
-// El juego va más lento con WebGL por software: los plazos de espera se multiplican por esto.
-const ESCALA = Number(process.env.EVERGROVE_ESPERA || 3);
+// Las esperas se miden en tiempo de juego (con WebGL por software el juego puede ir a pocos
+// fotogramas por segundo). Para no quedarse colgado, cada espera tiene además un tope en tiempo
+// real: lo pedido multiplicado por esto, más 30 s.
+const ESCALA = Number(process.env.EVERGROVE_ESPERA || 30);
+const tope = (ms) => Date.now() + ms * ESCALA + 30000;
 
 let navegador = null, servidor = null, base = ``;
 async function preparar() {
@@ -37,7 +40,7 @@ export async function terminar() {
   navegador = servidor = null;
 }
 
-export async function abrir({ ancho, alto, movil, hash = ``, dirResultados }) {
+export async function abrir({ ancho, alto, movil, hash = ``, dirResultados, almacen = {} }) {
   await preparar();
   const ctx = await navegador.newContext({
     viewport: { width: ancho, height: alto },
@@ -51,6 +54,11 @@ export async function abrir({ ancho, alto, movil, hash = ``, dirResultados }) {
   // Sin red: solo se deja pasar lo que sirve este equipo.
   await ctx.route(`**/*`, (r) => (r.request().url().startsWith(base) ? r.continue() : r.abort(`blockedbyclient`)));
   await ctx.addInitScript(AYUDAS);
+  // Ajustes de partida (por ejemplo, calidad baja para que vaya más rápido): solo la primera vez,
+  // para no pisar lo que la prueba guarde antes de recargar.
+  await ctx.addInitScript((a) => {
+    for (const [k, v] of Object.entries(a)) localStorage.getItem(k) == null && localStorage.setItem(k, v);
+  }, almacen);
   const page = await ctx.newPage();
   const errores = [], avisos = [];
   page.on(`pageerror`, (e) => errores.push(String(e?.stack || e).split(`\n`).slice(0, 3).join(` | `)));
@@ -59,10 +67,18 @@ export async function abrir({ ancho, alto, movil, hash = ``, dirResultados }) {
     if (m.type() === `error`) errores.push(`console.error: ` + t.slice(0, 400));
     else if (m.type() === `warning`) avisos.push(t.slice(0, 400));
   });
-  page.setDefaultTimeout(15000 * ESCALA);
+  page.setDefaultTimeout(60000);
   const cdp = movil ? await ctx.newCDPSession(page) : null;
   const evaluar = (fn, ...args) => page.evaluate(`(${fn.toString()})(...${JSON.stringify(args)})`);
-  const esperarJuego = () => page.waitForFunction(() => !!globalThis.Evergrove?.api?.lv, null, { timeout: 90000 * ESCALA });
+  const esperarJuego = async () => {
+    await page.waitForFunction(() => !!globalThis.Evergrove?.api?.lv, null, { timeout: 300000 });
+    await evaluar(() => (__pr.tiempo(), __pr.contarFotogramas()));
+  };
+  const juego = () => evaluar(() => __pr.tiempo());
+  const esperar = async (ms) => {
+    const t0 = await juego(), fin = tope(ms);
+    while (Date.now() < fin && (await juego()) - t0 < ms) await page.waitForTimeout(Math.min(250, Math.max(40, ms / 4)));
+  };
   await page.goto(base + `index.html` + hash, { waitUntil: `load` });
   await esperarJuego();
   const soltarFoco = () => page.evaluate(() => document.activeElement?.blur?.());
@@ -80,11 +96,11 @@ export async function abrir({ ancho, alto, movil, hash = ``, dirResultados }) {
       const sel = await evaluar((q, e, d) => __pr.marcar(q, e, d), q, exacto, dentro);
       if (!sel) throw new Error(`No veo ningún botón «${q}». Hay: ${(await evaluar(() => __pr.botones())).slice(0, 60).join(` · `)}`);
       await tocar(sel);
-      await page.waitForTimeout(250);
+      await esperar(150);
     },
     async clic(sel) {
       await tocar(sel);
-      await page.waitForTimeout(250);
+      await esperar(150);
     },
     async elegir(sel, valor) {
       await page.locator(sel).selectOption(valor);
@@ -97,16 +113,16 @@ export async function abrir({ ancho, alto, movil, hash = ``, dirResultados }) {
     async tecla(code) {
       await soltarFoco();
       await page.keyboard.down(code);
-      await page.waitForTimeout(80);
+      await esperar(1000 / 30);
       await page.keyboard.up(code);
-      await page.waitForTimeout(200);
+      await esperar(100);
     },
     async mantener(codes, ms) {
       await soltarFoco();
       for (const c of codes) await page.keyboard.down(c);
-      await page.waitForTimeout(ms);
+      await esperar(ms);
       for (const c of [...codes].reverse()) await page.keyboard.up(c);
-      await page.waitForTimeout(80);
+      await esperar(50);
     },
     // Un dedo de verdad sobre la palanca táctil (eventos táctiles de Chromium).
     async palanca(dx, dy, ms) {
@@ -116,21 +132,21 @@ export async function abrir({ ancho, alto, movil, hash = ``, dirResultados }) {
       const toque = (type, px, py) => cdp.send(`Input.dispatchTouchEvent`, { type, touchPoints: type === `touchEnd` ? [] : [{ x: px, y: py, id: 1 }] });
       await toque(`touchStart`, x, y);
       for (let i = 1; i <= 4; i++) await toque(`touchMove`, x + (dx * 60 * i) / 4, y + (dy * 60 * i) / 4);
-      await page.waitForTimeout(ms);
+      await esperar(ms);
       await toque(`touchEnd`);
-      await page.waitForTimeout(80);
+      await esperar(50);
     },
-    async esperar(ms) {
-      await page.waitForTimeout(ms);
-    },
+    esperar,
     async hasta(fn, { ms = 8000, que = `la condición` } = {}, ...args) {
-      const limite = Date.now() + ms * ESCALA;
-      while (Date.now() < limite) {
+      const t0 = await juego(), fin = tope(ms);
+      while (Date.now() < fin && (await juego()) - t0 <= ms) {
         if (await evaluar(fn, ...args)) return true;
-        await page.waitForTimeout(250);
+        await page.waitForTimeout(200);
       }
-      throw new Error(`pasados ${((ms * ESCALA) / 1000).toFixed(0)} s no se cumple: ${que}`);
+      if (await evaluar(fn, ...args)) return true;
+      throw new Error(`pasados ${(((await juego()) - t0) / 1000).toFixed(1)} s de juego no se cumple: ${que}`);
     },
+    diagnostico: () => evaluar(() => __pr.estado()),
     async recargar() {
       await page.evaluate(() => dispatchEvent(new Event(`pagehide`)));
       await page.reload({ waitUntil: `load` });

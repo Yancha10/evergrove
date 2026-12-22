@@ -71,6 +71,7 @@
       if (r.width < 1 || r.height < 1) return `mide 0`;
       if (r.right < 1 || r.bottom < 1 || r.left > innerWidth - 1 || r.top > innerHeight - 1) return `fuera de la pantalla`;
       const x = Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 1), y = Math.min(Math.max(r.top + r.height / 2, 1), innerHeight - 1);
+      if (this.sinCss || !document.elementFromPoint) return ``; // sin navegador no hay maquetación
       const top = document.elementFromPoint(x, y);
       if (top && top !== el && !el.contains(top) && !top.contains(el)) return `tapado por ${top.tagName.toLowerCase()}.${String(top.className).split(` `)[0]}`;
       return ``;
@@ -82,6 +83,28 @@
         Evergrove.bus.on(`frame`, () => this._fotos.n++);
       }
       return this._fotos?.n ?? 0;
+    },
+    // Segundos de juego transcurridos (suma de los dt de cada fotograma). Con WebGL por software
+    // el juego puede ir a 2 fotogramas por segundo; las esperas se miden en tiempo de juego.
+    tiempo() {
+      if (!this._reloj && globalThis.Evergrove?.bus) {
+        this._reloj = { ms: 0 };
+        Evergrove.bus.on(`frame`, (i) => (this._reloj.ms += (i?.dt ?? 0) * 1000));
+      }
+      return this._reloj?.ms ?? 0;
+    },
+    // Cómo está la pantalla, para explicar un fallo.
+    estado() {
+      const lv = globalThis.Evergrove?.api?.lv, p = lv?.player?.();
+      const a = document.querySelector(`.action`), cs = a && getComputedStyle(a), r = a?.getBoundingClientRect();
+      return {
+        jugador: p && { lugar: p.space, dentro: p.inside, x: +p.x.toFixed(1), y: +p.y.toFixed(1), z: +p.z.toFixed(1), volando: p.flying },
+        ventana: this.ventana(),
+        body: document.body.className,
+        accion: a && { texto: a.textContent.trim(), hidden: a.hidden, display: cs.display, visibility: cs.visibility, opacity: cs.opacity, caja: r && [r.left, r.top, r.width, r.height].map(Math.round), tocable: this.tocable(a) },
+        botones: this.botones().slice(0, 25),
+        fotogramas: this._fotos?.n,
+      };
     },
     // Palanca táctil del móvil: pone un dedo en ella y lo desplaza (dy < 0 = hacia delante).
     palanca(dx, dy) {
