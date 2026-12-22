@@ -138,3 +138,24 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - **Menos parones** al llegar a los pueblos y al andar (medidas en `RENDIMIENTO.md`).
 - **Accesibilidad**: letra grande, contraste, lector de pantalla y uso con una sola mano.
 - **Pruebas automáticas** en `pruebas/` (móvil y escritorio).
+  limitados y limpieza diaria (`20261222140000_evergrove_seguridad.sql`; hay que aplicarla antes de publicar).
+
+## Rama `duet/cuevas`: cuevas y fondos bajo el agua
+- **Cova da Moura**, junto al sendeiro de As Eiras a Belesar: la boca con luz de día, la sala de las
+  gotas (estalactitas y charcas que tiemblan), el lago de la moura con su pasarela de tablas, la sala
+  de los gusanos de luz (se puede sentar a mirar el techo) y el hilo de oro, donde se pueden dejar
+  hasta doce velas encendidas (se guardan en el navegador).
+- **Cova das Fontes**, junto al atajo de Burgueira al cruce del Miño: helechos y musgo en la boca,
+  un regato que corre por dentro con murciélagos dormidos, la dolina (entra el sol de verdad según la
+  hora, o la luz de la luna) y una fuente vieja que brota en una pila de piedra.
+- **A aldea asolagada**, en el fondo del encoro de Belesar (se baja por una cuerda desde la presa):
+  una aldea inventada con su calle de casas sin tejado, hórreo, plaza con cruceiro y lavadero,
+  atrio e iglesia con campanario, y el puente viejo sobre el cauce del río de antes.
+- **O bosque somerxido**, delante de la Praia das Eiras: un souto de castaños y robles bajo el agua,
+  muros de finca, algas que cuelgan, un castaño viejo hueco, un carro medio enterrado y una anguila
+  dormida en un tronco.
+- Cada sitio con su luz (faroles que tiemblan, luz del agua, haces de sol que se mecen, cáusticas y
+  un farolillo suave que lleva el paseante) y su sonido (rumor, eco, gotas, agua, burbujas, alguna
+  campana lejana, crujidos de madera y pájaros por la dolina de día). Respeta «Reducir movimiento».
+- Se entra con el botón junto a cada boca (salen en el mapa) y se sale por donde se entró o con
+  «Volver a casa». Dentro no se vuela.

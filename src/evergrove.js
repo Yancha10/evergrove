@@ -48210,7 +48210,7 @@ void main(){
     function wa() {
       if (ho() || V || f.space !== `earth`) return;
       if (f.perch) return i.warn(`Desde el campanario no se puede volar. Baja primero a la iglesia.`);
-      if (f.lvDeck) return i.warn(globalThis.Evergrove?._alt?.() ? `En la estación no se vuela: aquí se camina agarrado a los pasamanos.` : `Baja del catamarán para volar.`);
+      if (f.lvDeck) return i.warn(globalThis.Evergrove?._noFly?.() ?? (globalThis.Evergrove?._alt?.() ? `En la estación no se vuela: aquí se camina agarrado a los pasamanos.` : `Baja del catamarán para volar.`)); // Cuevas: el plugin da su propio aviso
       if (f.boat) return i.warn(`Baja de la barca para volar.`);
       let e = !p.active(),
         t = p.toggle();

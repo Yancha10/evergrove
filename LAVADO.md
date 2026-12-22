@@ -72,6 +72,8 @@ Un plugin se puede apagar sin borrarlo con `"plugins": { "mi-funcion": false }` 
 | `guardar-lapidas` | Opción en «A tu ritmo» para guardar tus lápidas (con fotos si caben) en el navegador. Apagada por defecto. |
 | `pistas` | Avisos breves la primera vez que entras en una casa con escalera o en la iglesia. |
 | `panel-dev` | Panel técnico con `?dev` al final de la dirección (F3 lo oculta). |
+| `cuevas` | Cova da Moura y Cova das Fontes, y el motor de lugares cerrados `E.lugares` (ver abajo). |
+| `fondos-agua` | A aldea asolagada y O bosque somerxido, bajo el agua (usa `E.lugares`). |
 
 ## Chat de cercanía
 
@@ -202,3 +204,21 @@ Ganchos nuevos del juego:
 - `auroras.js`: cortinas más altas, resplandor ancho y `gain`. En la Tierra se ven en todo el mapa las noches despejadas; `env.aurora` indica que se ha elegido el tiempo «Aurora».
 - `interfaz-clara.js`: botones de cristal con el nombre dentro y los tres de arriba en una sola pastilla.
 - `planetas-detalle.js`: Brío (sendero con lomas, vallas y refugio) y Ocaso (cielo de atardecer y farolillos por visita, guardados en `ocaso-farolillos`).
+
+## Rama `duet/cuevas`: lugares para explorar (`E.lugares`)
+
+`src/plugins/cuevas.js` lleva un pequeño motor para sitios cerrados que se recorren a pie, igual que
+la Estación Espacial: el paseante sigue en la Tierra, en el aire y lejos de todo, sobre una cubierta
+(`lv.deck` con techo), y el juego dibuja la escena del plugin (`E._alt`, encadenado con el de la
+estación) con el nombre de la sala (`E._place`).
+
+- `E.lugares.add({ id, nombre, origen, entrada, salas, tuneles, luces, ambiente, sonido, acciones, construir })`:
+  cada sala es una cúpula de roca con su rectángulo pisable y cada túnel un medio tubo entre dos
+  salas; con `abierto: true` no hay paredes (bajo el agua la niebla hace de pared). Al llegar al
+  borde de un rectángulo se pasa al de al lado si se camina hacia él.
+- `E.lugares.go(id)`, `leave()`, `on`, `id`, `sala`, `tris`, `local()`, `rects()` y `pisar(rect, [x, z], cara)`
+  (para pruebas automáticas).
+- Evento del bus `cuevas` → `{ id, dentro }` al entrar y salir.
+- Guarda en el navegador `cuevas:visitas` y `cuevas:velas-moura`.
+- Único cambio en `src/evergrove.js` (marcado `// Cuevas:`): el aviso de «no se vuela» pregunta antes a
+  `Evergrove._noFly?.()`, para que dentro de una cueva no diga que se está en la estación.
