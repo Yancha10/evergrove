@@ -19,7 +19,7 @@
   const cfg = { provider: `none`, radius: 40, ...(E.config.chat ?? {}) };
   const R = Math.max(10, Math.min(120, +cfg.radius || 40)),
     C = R * 2;
-  const place = (p) => (p.inside ? `${p.space}~${p.interior ?? ``}` : p.space);
+  const place = (p) => (p.inside ? `${p.space}~${p.interior ?? ``}${p.templo ? `-` + p.templo : ``}` : p.space);
   const key = (p) => place(p).replace(/[^\w~-]/g, `_`);
   const cellsFor = (p) => {
     const s = new Set();

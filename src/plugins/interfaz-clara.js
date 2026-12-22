@@ -82,8 +82,8 @@ header nav .tool.lv-etq:hover{background:rgba(255,255,255,.1)!important}
       // ---------- A tu ritmo por apartados ----------
       const GRUPOS = [
         [`Día y tiempo`, /^(Hora|Estación|Tiempo|Fiestas)/],
-        [`Imagen y sonido`, /^(Calidad|Activar sonido|Reducir movimiento|Minimapa|Atenuar|Volumen|Música|Ambiente|Sensibilidad|Invertir)/i],
-        [`Gente`, /^(Chat de cercanía|Voz de cercanía)/],
+        [`Imagen y sonido`, /^(Calidad|Activar sonido|Reducir movimiento|Minimapa|Atenuar|Volumen|Música|Ambiente|Sensibilidad|Invertir|Girar la cámara)/i],
+        [`Gente`, /^(Chat de cercanía|Voz de cercanía|Traducir los|Idioma en el)/],
         [`Tus recuerdos`, /^(Guardar mis|Un momento de calma|Unirme|Borrar mis datos|Privacidad|Mi llave|Tengo una llave|Descargar una copia|Recuperar de una copia|Ver los recuerdos)/],
       ];
       function ordenarAjustes(dlg) {

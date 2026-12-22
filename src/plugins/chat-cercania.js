@@ -378,15 +378,20 @@ body.cine .lv-chat{display:none!important}
           btn.caption && (btn.caption.textContent = `Charlar`);
         }
       }
-      form.onsubmit = (e) => {
+      form.onsubmit = async (e) => {
         e.preventDefault();
         const text = clean(input.value, cfg.maxLength);
         if (!text || !player) return;
         const wait = allowed();
         if (wait) return line(wait, `note`);
         input.value = ``;
-        E.net.send(`msg`, { id: me.id, name: me.name, text, x: Math.round(player.x), z: Math.round(player.z), place: placeKey(player) });
+        // Quien no puede traducir en su navegador recibe el mensaje ya traducido, si el mío sabe
+        const tx = E.traductor;
         line([nameTag({ id: me.id, name: me.name, hue: hue(me.id) }), document.createTextNode(text)]);
+        const faltan = tx ? [...peers.values()].filter((p) => p.l && !p.tl && p.l !== tx.idioma()).map((p) => p.l) : [];
+        const tr = faltan.length ? await tx.paraOtros(text, faltan).catch(() => ({})) : {};
+        if (!on || !player) return;
+        E.net.send(`msg`, { id: me.id, name: me.name, text, ...(tx ? { l: tx.idioma() } : {}), ...(Object.keys(tr).length ? { tr } : {}), x: Math.round(player.x), z: Math.round(player.z), place: placeKey(player) });
         E.bus.emit(`chat:sent`, { text });
       };
 
@@ -416,6 +421,7 @@ body.cine .lv-chat{display:none!important}
           ((l.position.y = 1.62), p.node.add(l), (p.label = l));
         }
         ((p.tx = x), (p.tz = z), Number.isFinite(+d.y) && (p.ty = +d.y), (p.seen = performance.now()));
+        ev === `pos` && E.traductor && ((p.l = E.traductor.base(d.l)), (p.tl = !!d.tl));
         typeof d.fc === `string` && /^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(d.fc) && (p.fc = d.fc);
         if (avatars && ev === `pos`) {
           const st = readState(d.st),
@@ -430,7 +436,14 @@ body.cine .lv-chat{display:none!important}
         }
         if (ev === `msg` && dist <= R * 1.15) {
           const text = clean(d.text, cfg.maxLength);
-          text && (line([nameTag(p), document.createTextNode(text)]), say(p, text), ding(), E.bus.emit(`chat:message`, { from: p.name, text }));
+          if (text) {
+            const cuerpo = ui.el(`span`, text);
+            (line([nameTag(p), cuerpo]), say(p, text), ding(), E.bus.emit(`chat:message`, { from: p.name, text }));
+            // Se lee al momento y, si está en otro idioma, se cambia por su traducción
+            const tx = E.traductor,
+              limpiar = (t) => clean(t, cfg.maxLength * 2);
+            tx?.escribir?.(cuerpo, text, { de: tx.base(d.l), traido: typeof d.tr?.[tx.idioma()] === `string` ? limpiar(d.tr[tx.idioma()]) : null }, limpiar).then((t) => t !== text && peers.get(p.id) === p && say(p, t), () => 0);
+          }
         }
       }
       function drop(id) {
@@ -486,6 +499,7 @@ body.cine .lv-chat{display:none!important}
             z: Math.round(pl.z * 10) / 10,
             place: placeKey(pl),
             ...(E.amigos?.code ? { fc: E.amigos.code } : {}),
+            ...(E.traductor ? { l: E.traductor.idioma(), tl: E.traductor.puede() && E.traductor.activo() ? 1 : 0 } : {}),
             ...(avatars ? { st: myState() } : {}),
           });
         }

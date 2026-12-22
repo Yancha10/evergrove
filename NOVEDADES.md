@@ -12,6 +12,10 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
   Se ven sus figuras andando, o un farolillo si están en otra zona. Filtro de enlaces,
   teléfonos y tacos, límite de mensajes, silenciar a alguien, frases rápidas, campanita
   opcional y el botón indica cuánta gente hay cerca.
+- **Cada cual lee en su idioma** (`src/plugins/traductor.js`): los mensajes del chat y de «Amigos» se
+  traducen con el traductor que llevan dentro Chrome y Edge, sin mandar el texto a ningún servicio.
+  Si el navegador de quien lee no sabe (iPhone, Firefox), en el chat traduce el de quien escribe. Las
+  frases rápidas van traducidas de serie a ocho idiomas. Siempre se puede «Ver original».
 - **Saludar** a quien tienes al lado (tu paseante hace el gesto).
 - **Voz de cercanía** (experimental, en «A tu ritmo»): mantén pulsado para hablar con quien
   esté a menos de 20 m; la música baja mientras alguien habla.
@@ -28,6 +32,10 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
   responde y cómo escribirle: `"privacidad"` en `evergrove.config.json`.
 
 ## Pueblos reales
+- **Iglesias por dentro**: San Bartolomé das Eiras y San Bartolomeu de Belesar (antes se dibujaba como
+  una casa más). Interiores de diseño propio; cada una guarda sus velas.
+- **Cementerios de As Eiras y de Belesar**, en su sitio de verdad (situación: © colaboradores de
+  OpenStreetMap). El arco del fondo es un santuario con sus pisos y su panteón, como los otros cuatro.
 - **Belesar** y **As Eiras** siguen el plano del Catastro: edificios de las dos orillas con su
   planta y su número de pisos, y las calles por donde van. Se puede entrar en todos. Las
   fachadas, los colores y los interiores son diseño propio.
@@ -192,3 +200,5 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
   pone en el hueco libre más cercano y se avisa.
 - Migración `20261222190000_evergrove_mundo.sql`: hay que aplicarla **antes** de publicar.
 - `aligerar`: lo que queda más allá del alcance de la cámara ya no se repasa en cada fotograma.
+- **Ratón libre** (plugin `raton-libre`): en el ordenador, la tecla P gira la cámara al mover el
+  ratón, sin pinchar. Clic = acción; Esc suelta el ratón. Apagado por defecto; se recuerda.

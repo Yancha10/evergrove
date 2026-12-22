@@ -326,7 +326,7 @@
         ]));
     });
   function se(e) {
-    let t = /^(oak|ice|pool|burg)-s-([1-9]\d{0,15})$/.exec(e);
+    let t = /^(oak|ice|pool|burg|eiras|belesar)-s-([1-9]\d{0,15})$/.exec(e);
     if (!t || !he(t[1])) return;
     let n = Number(t[2]);
     if (Number.isSafeInteger(n))
@@ -395,7 +395,7 @@
   }
   function de(e) {
     if (!e.startsWith(`garden-`)) return;
-    let t = /^garden-(oak|ice|pool|burg)-([1-9]\d{0,14})$/.exec(e);
+    let t = /^garden-(oak|ice|pool|burg|eiras|belesar)-([1-9]\d{0,14})$/.exec(e);
     if (t && he(t[1]) && Number.isSafeInteger(Number(t[2]) * 24)) return { land: t[1], level: Number(t[2]) };
   }
   function fe(e, t) {
@@ -411,7 +411,7 @@
     ve,
     ye,
     be = t(() => {
-      ((pe = { oak: `Claro del Roble`, ice: `Refugio de la Aurora`, pool: `Patio del Agua`, burg: `Xardín de Pedra` }),
+      ((pe = { oak: `Claro del Roble`, ice: `Refugio de la Aurora`, pool: `Patio del Agua`, burg: `Xardín de Pedra`, eiras: `Cemiterio das Eiras`, belesar: `Cemiterio de Belesar` }),
         (me = Object.keys(pe)),
         (he = (e) => !!e && Object.hasOwn(pe, e)),
         (I = (e) => e.toLowerCase().normalize(`NFD`).replace(/\p{M}/gu, ``).trim()),
@@ -722,6 +722,8 @@
           ice: Et(`ice`, -6.4, 5.25),
           pool: Et(`pool`, -7, 5.4),
           burg: Et(`burg`, 2.18, 10.9, Math.PI),
+          eiras: lvCampoArco(`eiras`),
+          belesar: lvCampoArco(`belesar`),
         }),
         (tn = me.map((e) => en[e])));
     }),
@@ -5290,6 +5292,73 @@
   }
   // Iglesia de San Bartolomé de Eiras: nave de granito con espadaña (la dibuja el plugin eiras)
   var LVEIRAS_CH = { x: 1559.8, z: 4800, ax: 0.919, az: -0.3932, L: 31, W: 9.5 };
+  // Iglesias con interior además de San Pedro: puerta (x, z) y hacia dónde sale quien la cruza.
+  // La de Belesar ocupa la planta que el Catastro da a San Bartolomeu (edificio 3103).
+  var lvTemplo = ``,
+    LVTEMPLOS = {
+      eiras: { nome: `San Bartolomé das Eiras`, santo: `San Bartolomé`, x: 1545.2, z: 4806.2, yaw: Math.atan2(-0.919, 0.3932) },
+      belesar: { nome: `San Bartolomeu de Belesar`, santo: `San Bartolomeu`, x: 4381.7, z: 5337.7, yaw: Math.atan2(-0.955, 0.296) },
+    },
+    LVBEL_CH = 3103;
+  // Cementerios de As Eiras y de Belesar, en su sitio de verdad (situación: OpenStreetMap).
+  // A: la puerta; D: hacia dentro; w: media anchura; pisos: rellanos [desde, hasta, altura].
+  // El arco del fondo es la entrada a su santuario.
+  var LVCAMPOS = {
+    eiras: { nome: `Cemiterio das Eiras`, A: [1944.6, 4032], D: [-0.563, -0.8265], w: 10.5, L: 32, pisos: [[0, 9, -250.4], [12, 20, -246.4], [23, 32, -242.4]] },
+    belesar: { nome: `Cemiterio de Belesar`, A: [4304.6, 5044.2], D: [0.984, -0.178], w: 9.5, L: 13, pisos: [[0, 13, -286.4]] },
+  };
+  function lvCampoUV(c, x, z) {
+    let a = x - c.A[0],
+      b = z - c.A[1];
+    return [-a * c.D[1] + b * c.D[0], a * c.D[0] + b * c.D[1]];
+  }
+  function lvCampoXZ(c, u, v) {
+    return [c.A[0] - u * c.D[1] + v * c.D[0], c.A[1] + u * c.D[0] + v * c.D[1]];
+  }
+  function lvCampoDe(x, z, n = 0) {
+    if (z < 3985 || z > 5075) return null;
+    for (let k in LVCAMPOS) {
+      let c = LVCAMPOS[k];
+      if (Math.abs(x - c.A[0]) > 48 || Math.abs(z - c.A[1]) > 48) continue;
+      let [u, v] = lvCampoUV(c, x, z);
+      if (Math.abs(u) < c.w + n && v > -n && v < c.L + n) return c;
+    }
+    return null;
+  }
+  function lvCampoPiso(c, v) {
+    let p = c.pisos;
+    for (let i = 0; i < p.length; i++) {
+      if (v <= p[i][1]) return p[i][2];
+      if (p[i + 1] && v < p[i + 1][0]) return p[i][2] + ((p[i + 1][2] - p[i][2]) * (v - p[i][1])) / (p[i + 1][0] - p[i][1]);
+    }
+    return p[p.length - 1][2];
+  }
+  // el terreno se allana dentro y se une con la ladera en un par de metros
+  function lvCampoH(x, z, h) {
+    let c = lvCampoDe(x, z, 4);
+    if (!c) return h;
+    let [u, v] = lvCampoUV(c, x, z),
+      f = Math.max(Math.abs(u) - c.w - 0.6, -v, v - c.L - 0.6);
+    return y(lvCampoPiso(c, v), h, d(0, 3.4, f));
+  }
+  function lvCampoHit(x, z) {
+    let c = lvCampoDe(x, z, 0.7);
+    if (!c) return !1;
+    let [u, v] = lvCampoUV(c, x, z),
+      a = Math.abs(u);
+    // muros (con la puerta abierta), los nichos de los lados y las barandas de las escaleras
+    return a > c.w - 1.5 || v > c.L - 0.5 || (v < 0.45 && a > 1.5) || (a > 1.5 && lvCampoRampa(c, v));
+  }
+  function lvCampoRampa(c, v) {
+    return c.pisos.some((p, i) => c.pisos[i + 1] && v > p[1] - 0.3 && v < c.pisos[i + 1][0] + 0.3);
+  }
+  function lvCampoArco(k) {
+    let c = LVCAMPOS[k],
+      yaw = Math.atan2(-c.D[0], -c.D[1]),
+      at = (u, v) => lvCampoXZ(c, u, v),
+      [x, z] = at(0, c.L - 2.2);
+    return { land: k, x, z, yaw, to: (a, b) => { let [n, r] = g(a, b, yaw); return [x + n, z + r]; }, visit: at(0, c.L - 4.8), exit: at(0, c.L - 4.6), puerta: at(0, -2.2) };
+  }
   function lvEirasHit(e, t) {
     let n = LVEIRAS_CH;
     if (!n || Math.abs(e - n.x) > 18 || Math.abs(t - n.z) > 18) return !1;
@@ -5307,6 +5376,8 @@
     [`Río Miño`, 0, 0, 0],
   ];
   function lvValPlace(x, z) {
+    let c = lvCampoDe(x, z, 14);
+    if (c) return c.nome;
     for (let [e, t, n, r] of lvValPlaces) if (r && Math.hypot(x - t, z - n) < r) return e;
     let r = lvValRiver(x, z);
     return r.d < r.hw + 120 ? `Río Miño` : z < 4400 ? `Camiño do Miño` : `Baixo Miño`;
@@ -5397,6 +5468,8 @@
     return g < 0.5 ? lvVineC[e > 0 ? 1 : 3] : lvVineC[2];
   }
   function lvRSPlace(x, z) {
+    let c = lvCampoDe(x, z, 10);
+    if (c) return c.nome;
     let r = ``,
       n = 1 / 0;
     for (let [e, a, o] of lvRSPlaces) {
@@ -5406,6 +5479,9 @@
     return r;
   }
   function wn(e, t) {
+    return t > 3985 && t < 5075 ? lvCampoH(e, t, lvWn(e, t)) : lvWn(e, t);
+  }
+  function lvWn(e, t) {
     if (t > 3545 && lvValIn(e, t)) return lvValH(e, t);
     // Auditoría: dentro del modelo de Belesar no hace falta el relieve genérico (lvRSH no lo usa)
     if (e >= LVRS_X) return lvRSH(e, t, 0);
@@ -5465,6 +5541,7 @@
         !bn(i, a, s * 2.15) &&
         !lvHorreoHit(i, a, 2.5) &&
         !lvCemIn(i, a, 3) &&
+        !lvCampoDe(i, a, 3.5) &&
         !(i > LVRS_X && lvRSVine(i, a) > 0.2) &&
         !pr.some((e) => b(i, a, e.x, e.z) < 31) &&
         (o = {
@@ -5791,7 +5868,7 @@
         (t > 3545 && ((lvValWet(e, t) && !(lvP && globalThis.__LV_BUCEO)) || lvEirasHit(e, t))) ||
         li(e, t) ||
         k(e, t) ||
-        (t > 144 && (bn(e, t) || tr(e, t) || rr(e, t) || b(e, t, ...Se) < 1.03 || lvHorreoHit(e, t) || lvCemWall(e, t))) ||
+        (t > 144 && (bn(e, t) || tr(e, t) || rr(e, t) || b(e, t, ...Se) < 1.03 || lvHorreoHit(e, t) || lvCemWall(e, t) || lvCampoHit(e, t))) ||
         (Math.abs(t + 15) < 14 && Math.abs(e - 18) > 1.45 && Math.abs(e - 18) < 2)
       )
         return !0;
@@ -38292,6 +38369,314 @@ vec2 alongWind() {
     }
     return lvCemDone(c, t, n, `Cemiterio da Burgueira`);
   }
+  // Iglesias de San Bartolomé (As Eiras) y San Bartolomeu (Belesar) por dentro. Diseño propio,
+  // del mismo tamaño que San Pedro: la primera, encalada y con retablo; la segunda, de piedra
+  // desnuda, con arco de medio punto y ventanas estrechas.
+  function lvTemploInt(e, t, k) {
+    let n = new W();
+    n.name = `Interior de ` + LVTEMPLOS[k].nome;
+    let ro = k === `belesar`,
+      r = f(ro ? 3103 : 1559),
+      i = new Y(),
+      a = new Y(),
+      o = [],
+      GR = `#a7a397`,
+      GL = `#d6d1c4`,
+      CAL = `#f3efe6`,
+      MAD = `#6b4a33`,
+      H = 5.1;
+    for (let e = -5; e < 5; e++) for (let t = -15; t < 10; t++) i.box([e + 0.5, -0.09, t + 0.5], [0.97, 0.18, 0.97], J(`#8f8877`, `#bdb5a2`, r()));
+    // muros
+    let hastial = (e, t) => t > H + (4.95 - Math.abs(e)) * 0.52;
+    if (ro) {
+      for (let e of [-1, 1]) Tw(i, r, e * 4.95, -10.9, 9.4, H);
+      Ew(i, r, 9.35, -4.95, 4.95, 7.8, (e, t) => (Math.abs(e) < 1.05 && t < 2.9) || hastial(e, t));
+      Ew(i, r, -11, -4.95, 4.95, 7.8, (e, t) => hastial(e, t) || (Math.abs(e) < 2.2 && t < 3) || Math.hypot(e, t - 3) < 2.2);
+    } else {
+      for (let e of [-1, 1]) (i.box([e * 5, H / 2, -0.8], [0.16, H, 20.4], CAL), i.box([e * 4.9, 0.55, -0.8], [0.12, 1.1, 20.4], GR), i.box([e * 4.84, H - 0.12, -0.8], [0.3, 0.24, 20.4], GL));
+      for (let [z, h] of [[9.4, 0], [-11, 1]])
+        for (let e = 0; e < 33; e++) {
+          let x = -4.8 + e * 0.3,
+            y1 = H + (4.95 - Math.abs(x)) * 0.52,
+            y0 = h ? (Math.abs(x) < 2.6 ? 3.1 + Math.sqrt(Math.max(0, 6.76 - x * x)) * 0.72 : 0) : Math.abs(x) < 1 ? 2.9 : 0;
+          y1 > y0 && i.box([x, (y0 + y1) / 2, z], [0.31, y1 - y0, 0.16], CAL);
+        }
+    }
+    // fondo de los hastiales y del suelo, para que no se vea la calle por las juntas
+    i.box([0, -0.16, -2.8], [10.2, 0.1, 25.4], `#7d7668`);
+    for (let [z, w] of [[-11.12, 1], [9.5, 0]]) {
+      let l = [[-5.05, H - 0.12, z], [5.05, H - 0.12, z], [0, H + 2.62, z]];
+      (i.panel(l, ro ? `#aaa394` : CAL), i.panel([l[1], l[0], l[2]], ro ? `#aaa394` : CAL));
+      if (ro) for (let e of [-1, 1]) i.box([e * (w ? 3.65 : 3.05), H / 2, z], [w ? 2.8 : 4, H, 0.06], `#aaa394`);
+    }
+    // techo de madera a dos aguas con sus cerchas
+    for (let e of [-1, 1])
+      for (let t = 0; t < 9; t++) {
+        let n = 0.3 + t * 0.6;
+        i.box([e * n, H + (4.95 - n) * 0.52 + 0.12, -0.8], [0.68, 0.08, 20.6], J(`#5d4330`, `#8a6546`, r()), [0, 0, -e * 0.48]);
+      }
+    for (let z of [-8.4, -4.2, 0, 4.2, 7.6]) {
+      i.box([0, H - 0.05, z], [9.9, 0.24, 0.22], MAD).box([0, H + 1.25, z], [0.2, 2.4, 0.2], MAD);
+      for (let e of [-1, 1]) (i.box([e * 2.48, H + 1.18, z], [5.62, 0.2, 0.2], MAD, [0, 0, -e * 0.48]), i.box([e * 4.75, H - 0.4, z], [0.3, 0.5, 0.34], GL));
+    }
+    // presbiterio
+    let R = ro ? 2.2 : 2.6,
+      CY = ro ? 3 : 3.1,
+      KY = ro ? 1 : 0.72;
+    for (let e = 0; e < 17; e++) {
+      let t = ((e + 0.5) / 17) * Math.PI;
+      for (let n of ro ? [0, 0.34] : [0]) i.box([Math.cos(t) * (R + 0.12 + n), CY + Math.sin(t) * (R + 0.12 + n) * KY, -10.9 + n * 0.3], [0.46, 0.34, 0.62], J(`#bdb7a8`, `#e1dccf`, e % 2 ? 0.2 : 0.75), [0, 0, t]);
+    }
+    for (let e of [-1, 1]) {
+      i.box([e * (R + 0.2), CY / 2, -10.9], [0.5, CY, 0.62], GL).box([e * (R + 0.2), CY, -10.9], [0.72, 0.26, 0.8], `#e2ddd1`);
+      i.box([e * 3.05, 2.9, -13.2], [0.16, 5.8, 4.5], ro ? `#b7b1a3` : CAL);
+      ro && i.pole([e * (R - 0.12), 0, -10.75], [e * (R - 0.12), CY - 0.1, -10.75], 0.15, 0.13, `#c9c3b5`, 10);
+    }
+    i.box([0, 5.85, -13.2], [6.2, 0.16, 4.5], ro ? `#a9a294` : `#efe9da`).box([0, 2.9, -15.4], [6.2, 5.8, 0.16], ro ? `#aaa496` : CAL).box([0, 0.1, -13.1], [6, 0.2, 4.4], `#9d998e`);
+    for (let e = 0; e < 2; e++) i.box([0, 0.05 + e * 0.1, -10.75 + e * 0.25], [4.2, 0.1, 0.5], GL);
+    if (ro) {
+      // hiladas del ábside, tres ventanas de aspillera y el altar de piedra
+      for (let e = 0; e < 12; e++) for (let t = 0; t < 7; t++) i.box([-2.75 + t * 0.92 + (e % 2) * 0.2, 0.3 + e * 0.46, -15.28], [0.86, 0.43, 0.1], J(`#97917f`, `#c9c3b3`, r()));
+      for (let e of [-1.7, 0, 1.7]) (i.box([e, 3, -15.2], [0.72, 2, 0.12], GL), a.box([e, 3, -15.12], [0.26, 1.5, 0.05], `#ffe7b0`), a.oval([e, 3.75, -15.12], [0.13, 0.16, 0.03], `#ffe7b0`, void 0, 10));
+      (i.box([0, 0.65, -13.7], [1.7, 0.9, 0.8], GL), i.box([0, 1.16, -13.7], [2.1, 0.16, 1.05], `#e2ddd1`), i.box([0, 1.25, -13.7], [1.3, 0.02, 1.08], `#f7f4ec`));
+      (i.box([0, 1.75, -13.9], [0.07, 0.9, 0.07], MAD), i.box([0, 1.95, -13.9], [0.5, 0.07, 0.07], MAD));
+      eT(i, a, -2.2, 1.1, -14.6, `#8a4a35`, `#e8dcc0`, 0.8);
+      i.box([-2.2, 0.6, -14.6], [0.6, 1, 0.5], GL);
+    } else {
+      // retablo de columnas doradas sobre azul, con el santo en la hornacina
+      (i.box([0, 2.5, -15.2], [4.9, 4.6, 0.2], `#36597c`), i.box([0, 0.65, -14.95], [5, 0.9, 0.5], `#d8cba6`));
+      for (let e of [-2.2, -1.05, 1.05, 2.2]) tT(i, e, 1.1, 2.7, -14.95, 0.13);
+      (i.box([0, 3.95, -15], [5, 0.24, 0.5], xw), i.box([0, 4.6, -15.08], [2.4, 1.05, 0.24], `#36597c`), i.box([0, 5.15, -15.05], [2.7, 0.14, 0.34], xw));
+      a.oval([0, 4.6, -14.94], [0.24, 0.24, 0.04], `#ffe08a`, void 0, 14);
+      for (let e = 0; e < 16; e++) i.box([Math.cos((e / 16) * _) * 0.42, 4.6 + Math.sin((e / 16) * _) * 0.42, -14.93], [0.035, 0.26, 0.03], xw, [0, 0, (e / 16) * _ - Math.PI / 2]);
+      (i.box([0, 2.3, -15.06], [1.35, 2.2, 0.06], `#7e1d27`), i.oval([0, 3.4, -15.06], [0.67, 0.4, 0.05], `#7e1d27`, void 0, 14), i.ring([0, 3.3, -14.98], 0.72, 0.05, xw, void 0, 18));
+      eT(i, a, 0, 1.35, -14.9, `#8a4a35`, `#efe4c8`, 1.05);
+      for (let e of [-1.62, 1.62]) (i.box([e, 2.3, -15.05], [0.72, 1.7, 0.05], `#a8d2c8`), eT(i, a, e, 1.55, -14.9, e < 0 ? `#e8dcc0` : `#5a3b28`, e < 0 ? Cw : `#8a5a36`, 0.72));
+      (i.box([0, 0.65, -13.4], [2.1, 0.9, 0.8], `#efeadd`), i.box([0, 1.13, -13.4], [2.35, 0.08, 0.95], `#ffffff`));
+    }
+    for (let e of [-0.8, -0.5, 0.5, 0.8]) (i.pole([e, 1.2, -13.5], [e, 1.55, -13.5], 0.03, 0.03, `#f6efe2`, 6), a.oval([e, 1.62, -13.5], [0.02, 0.055, 0.02], `#ffcf6a`, void 0, 6));
+    // barandilla (ahí se encienden las velas), alfombra y bancos
+    for (let e = 0; e < 26; e++) {
+      let t = -4.3 + e * 0.34;
+      Math.abs(t) < 0.55 || i.pole([t, 0, -10.65], [t, 0.85, -10.65], 0.06, 0.045, ro ? MAD : `#f2efe8`, 7);
+    }
+    for (let e of [-1, 1]) i.box([e * 2.5, 0.9, -10.65], [3.8, 0.1, 0.22], ro ? MAD : `#f2efe8`);
+    for (let e = 0; e < 8; e++) ww(t, -4 + e * 1.14, -10.5, 0.4, 1);
+    ro || i.box([0, 0.015, -1], [1.2, 0.02, 19], `#274a6d`).box([0, 0.022, -1], [0.95, 0.02, 18.8], `#3b6690`);
+    for (let e = 0; e < 9; e++) {
+      let n = -8.6 + e * 1.45;
+      for (let e of [-1, 1]) {
+        let r = e * 2.55;
+        i.box([r, 0.45, n], [3, 0.07, 0.42], ro ? `#7a5a3d` : `#4a3426`).box([r, 0.84, n + 0.22], [3, ro ? 0.14 : 0.44, 0.06], ro ? `#6b4a33` : `#3d2b20`);
+        for (let e of [-1, 1]) i.box([r + e * 1.46, 0.45, n + 0.05], [0.08, 0.9, 0.5], MAD);
+        for (let e of [-1, 0, 1]) ww(t, r + e, n, 0.42, 1);
+      }
+    }
+    // ventanas
+    for (let e of [-1, 1])
+      for (let z of [-6.3, -2.1, 2.1]) {
+        let w = ro ? 0.42 : 0.95,
+          h = ro ? 1.6 : 2;
+        i.box([e * 4.88, 3.2, z], [0.22, h + 0.5, w + 0.5], GL);
+        let c = new K(new u0(w, h), new hg({ map: lvStainedTex(z * 3 + e + (ro ? 40 : 20)) }));
+        ((c.name = `Ventana`), c.position.set(e * 4.75, 3.2, z), (c.rotation.y = (-e * Math.PI) / 2), n.add(c), o.push(c));
+      }
+    // pila bautismal, mesa de lamparillas, puerta y lámparas
+    (i.pole([-3.5, 0, 7.4], [-3.5, 0.75, 7.4], 0.2, 0.16, yw, 10), i.pole([-3.5, 0.75, 7.4], [-3.5, 1.08, 7.4], 0.34, 0.5, bw, 14), i.oval([-3.5, 1.07, 7.4], [0.4, 0.03, 0.4], `#7fa6a3`, void 0, 14), ww(t, -3.5, 7.4, 0.6));
+    i.box([0, 1.45, 9.32], [2.1, 2.9, 0.1], ro ? `#5a3b28` : `#2f5a4a`).box([-3.3, 0.5, -9.6], [1.1, 1, 0.45], `#3b2a22`);
+    for (let e = 0; e < 12; e++) {
+      let t = -3.7 + (e % 6) * 0.16,
+        n = -9.7 + Math.floor(e / 6) * 0.2;
+      (i.pole([t, 1, n], [t, 1.1, n], 0.03, 0.03, `#d8302f`, 6), a.oval([t, 1.16, n], [0.02, 0.04, 0.02], `#ffcf6a`, void 0, 5));
+    }
+    ww(t, -3.3, -9.6, 0.6);
+    for (let z of [-2.1, 4.2]) {
+      (i.pole([0, H, z], [0, 3.9, z], 0.015, 0.015, `#2f2a2a`), i.ring([0, 3.75, z], 0.7, 0.035, ro ? `#2f2a2a` : xw, [Math.PI / 2, 0, 0], 22));
+      for (let e = 0; e < 8; e++) {
+        let t = (e / 8) * _;
+        (i.pole([Math.cos(t) * 0.7, 3.76, z + Math.sin(t) * 0.7], [Math.cos(t) * 0.7, 3.92, z + Math.sin(t) * 0.7], 0.022, 0.022, `#f6efe2`, 5), a.oval([Math.cos(t) * 0.7, 3.98, z + Math.sin(t) * 0.7], [0.025, 0.05, 0.025], `#ffe3a0`, void 0, 5));
+      }
+      let c = new ny(0xffd8a0, 22, 15);
+      (c.position.set(0, 3.7, z), n.add(c));
+    }
+    let u = new ny(0xffd59a, 24, 11),
+      c = new ny(0xff9a48, 6, 6);
+    (u.position.set(0, 3.6, -12.4), c.position.set(-3.3, 1.6, -9.2), n.add(u, c), n.add(i.build(e.lit), a.build(e.glow, !1)));
+    return { root: n, flame: c, views: o, beams: [], floor: null };
+  }
+  // San Bartolomeu de Belesar por fuera: nave y cabecera de granito sobre su planta del Catastro
+  function lvBelChurch(e, t, n) {
+    let c = new Y(),
+      r = f(3103),
+      yaw = Math.atan2(0.296, 0.955),
+      hs = e.points.map(([e, t]) => wn(e, t)),
+      b0 = Math.min(...hs) - 0.6,
+      y0 = wn(4380.6, 5338),
+      GR = `#a39b8b`,
+      GL = `#cbc4b4`,
+      TE = `#a9573d`;
+    c.place([4381.9, 0, 5337.6], [0, yaw, 0]);
+    // eje x local: de la puerta (oeste) a la cabecera (este)
+    let nave = (x0, x1, w, h) => {
+      let p = y0 + h,
+        q = w * 0.27,
+        s = Math.atan2(q, w / 2);
+      c.box([(x0 + x1) / 2, (b0 + p) / 2, 0], [x1 - x0, p - b0, w], GR);
+      n && (c.box([(x0 + x1) / 2, y0 + 0.15, 0], [x1 - x0 + 0.3, 0.3, w + 0.3], GL), c.box([(x0 + x1) / 2, p - 0.12, 0], [x1 - x0 + 0.24, 0.24, w + 0.24], GL));
+      for (let e of [-1, 1]) c.box([(x0 + x1) / 2, p + q / 2 + 0.06, (e * w) / 4], [x1 - x0 + 0.5, 0.2, Math.hypot(q, w / 2) + 0.35], TE, [e * s, 0, 0]);
+      for (let x of [x0 + 0.01, x1 - 0.01]) for (let o of [0, 1]) c.panel([[x, p, o ? w / 2 : -w / 2], [x, p, o ? -w / 2 : w / 2], [x, p + q, 0]], GR);
+      if (n) for (let e = 0; e < 90; e++) {
+        let x = x0 + 0.5 + r() * (x1 - x0 - 1), z = r() < 0.5 ? -1 : 1;
+        c.box([x, y0 + 0.5 + r() * (h - 1.2), z * (w / 2 + 0.02)], [0.5 + r() * 0.6, 0.34, 0.05], J(`#8f8777`, `#c4bcab`, r()));
+      }
+      return p + q;
+    };
+    let top = nave(0, 10, 11, 5.6);
+    nave(9.9, 18, 7.4, 4.7);
+    // puerta de medio punto, óculo, espadaña con campana y cruz
+    c.box([-0.05, y0 + 1.25, 0], [0.16, 2.5, 1.7], `#5a3b28`);
+    for (let e = 0; e < 13; e++) {
+      let t = ((e + 0.5) / 13) * Math.PI;
+      for (let n of [0, 0.36]) c.box([-0.1 - n * 0.2, y0 + 2.5 + Math.sin(t) * (1 + n), Math.cos(t) * (1 + n)], [0.26, 0.34, 0.4], e % 2 ? GL : `#b9b1a0`, [Math.PI / 2 - t, 0, 0]);
+    }
+    c.oval([-0.02, y0 + 2.5, 0], [0.09, 0.86, 0.86], `#6b4a33`, void 0, 14);
+    for (let e of [-1, 1]) c.box([-0.12, y0 + 1.25, e * 1.05], [0.3, 2.5, 0.36], GL);
+    (c.oval([-0.04, y0 + 5.1, 0], [0.1, 0.5, 0.5], `#2f3a3d`, void 0, 14), c.ring([-0.08, y0 + 5.1, 0], 0.58, 0.1, GL, [0, Math.PI / 2, 0], 18));
+    (c.box([0.35, top + 0.2, 0], [0.9, 2, 3.2], GL), c.box([0.35, top + 2.9, 0], [0.9, 0.5, 2.5], GL));
+    for (let e of [-1.05, 1.05]) c.box([0.35, top + 2, e], [0.9, 1.7, 0.5], GL);
+    (c.oval([0.35, top + 1.95, 0], [0.34, 0.45, 0.34], `#b08d3c`, void 0, 10), c.pole([0.35, top + 1.5, 0], [0.35, top + 1.75, 0], 0.4, 0.32, `#b08d3c`, 10));
+    (c.box([0.35, top + 3.75, 0], [0.18, 1.2, 0.18], GL), c.box([0.35, top + 3.9, 0], [0.18, 0.18, 0.8], GL));
+    // ventanas de aspillera y contrafuertes
+    for (let e of [-1, 1]) {
+      for (let x of [2.6, 7.2]) (c.box([x, y0 + 3.5, e * 5.52], [0.7, 1.9, 0.1], GL), c.box([x, y0 + 3.5, e * 5.56], [0.26, 1.5, 0.1], `#2f3a3d`));
+      for (let x of [0.5, 4.9, 9.5]) c.box([x, (b0 + y0 + 4) / 2, e * 5.7], [0.8, y0 + 4 - b0, 0.6], GL);
+      (c.box([14, y0 + 2.9, e * 3.72], [0.7, 1.7, 0.1], GL), c.box([14, y0 + 2.9, e * 3.76], [0.24, 1.3, 0.1], `#2f3a3d`));
+    }
+    for (let e of [-1.7, 0, 1.7]) (c.box([18.03, y0 + 2.9, e], [0.1, 1.7, 0.7], GL), c.box([18.07, y0 + 2.9, e], [0.1, 1.3, 0.24], `#2f3a3d`));
+    return lvCemDone(c, t, n, `San Bartolomeu de Belesar`);
+  }
+  // Cementerios de As Eiras y Belesar: rellanos con sepulturas y nichos, muro de piedra, puerta
+  // con pilares y, al fondo, el arco del santuario. Sin nombres: ninguno es de nadie.
+  function lvCampoMesh(e, k, objs) {
+    let q = LVCAMPOS[k],
+      c = new Y(),
+      r = f(k === `eiras` ? 4014 : 5044),
+      GR = `#a39c90`,
+      GL = `#cdc6b8`,
+      FL = [`#d83b4a`, `#f2c94c`, `#f6f2ea`, `#c86bd6`, `#ff8a3d`, `#e85d8a`],
+      nat = (u, v) => lvWn(...lvCampoXZ(q, u, v)),
+      B = (u, v, w, l, y, h, col) => c.box([u, y + h / 2, v], [w, h, l], col),
+      obj = (u, v, r, h) => { let [x, z] = lvCampoXZ(q, u, v); objs.push({ x, z, r, h }); };
+    // local: x = u (derecha al entrar), z = v (hacia dentro)
+    c.place([q.A[0], 0, q.A[1]], [0, Math.atan2(q.D[0], q.D[1]), 0]);
+    let S = -1, // el giro deja la derecha en −x
+      W0 = q.w;
+    // muro perimetral: por fuera baja hasta la ladera
+    let muro = (u0, v0, u1, v1) => {
+      let l = Math.max(Math.abs(u1 - u0), Math.abs(v1 - v0)),
+        n = Math.max(1, Math.round(l / 2));
+      for (let i = 0; i < n; i++) {
+        let a = (i + 0.5) / n,
+          u = u0 + (u1 - u0) * a,
+          v = v0 + (v1 - v0) * a,
+          h = lvCampoPiso(q, v),
+          out = nat(u + Math.sign(u) * (Math.abs(u) > W0 - 1 ? 4 : 0), v + (v > q.L - 1 ? 4 : v < 1 ? -4 : 0)),
+          y0 = Math.min(h, out) - 1.2,
+          y1 = Math.max(h, Math.min(out, h + 3)) + 1.5,
+          du = Math.abs(u1 - u0) / n || 0.55,
+          dv = Math.abs(v1 - v0) / n || 0.55;
+        (B(S * u, v, du + 0.02, dv + 0.02, y0, y1 - y0, J(`#948d80`, `#aca596`, r())), B(S * u, v, du + 0.16, dv + 0.16, y1, 0.14, GL));
+        // donde el rellano sale de la ladera, un contrafuerte de mampostería lo sostiene por fuera
+        if (out < h - 1.2) {
+          let g = 3.7,
+            su = Math.abs(u) > W0 - 1 && du < 0.6 ? Math.sign(u) : 0,
+            sv = su ? 0 : v > q.L - 1 ? 1 : -1,
+            lej = Math.min(out, nat(u + su * 5, v + sv * 5)) - 1.5;
+          if (sv >= 0) {
+            B(S * (u + (su * g) / 2), v + (sv * g) / 2, su ? g : du + 0.02, su ? dv + 0.02 : g, lej, h - 0.25 - lej, J(`#857e70`, `#a39b8b`, r()));
+            for (let j = 0; j < (h - lej) * 1.6; j++) {
+              let y = lej + r() * (h - 0.8 - lej), o = (r() - 0.5) * 1.3;
+              B(S * (u + su * (g + 0.02) + (su ? 0 : o)), v + sv * (g + 0.02) + (su ? o : 0), su ? 0.08 : 0.8, su ? 0.8 : 0.08, y, 0.36, J(`#7d7668`, `#b9b2a2`, r()));
+            }
+          }
+        }
+        for (let j = 0; j < 5; j++) {
+          let y = h + 0.1 + r() * (y1 - h - 0.5);
+          B(S * u + (du > 0.6 ? (r() - 0.5) * (du - 0.7) : 0), v + (dv > 0.6 ? (r() - 0.5) * (dv - 0.7) : 0), du > 0.6 ? 0.7 : 0.62, dv > 0.6 ? 0.7 : 0.62, y, 0.32, J(`#8c8577`, `#c0b9a9`, r()));
+        }
+      }
+    };
+    (muro(-W0, 0, -W0, q.L), muro(W0, 0, W0, q.L), muro(-W0, q.L, W0, q.L), muro(-W0, 0.1, -1.9, 0.1), muro(1.9, 0.1, W0, 0.1));
+    // esquinas de los contrafuertes
+    for (let e of [-1, 1]) {
+      let h = q.pisos[q.pisos.length - 1][2],
+        g = 3.72,
+        o = Math.min(nat(e * W0, q.L), nat(e * (W0 + 5), q.L + 5), nat(e * (W0 + 5), q.L), nat(e * W0, q.L + 5));
+      nat(e * (W0 + 4), q.L + 4) < h - 1.2 && B(S * e * (W0 + g / 2), q.L + g / 2, g, g, o - 1.5, h - 0.25 - o + 1.5, `#948d7e`);
+    }
+    // puerta: dos pilares con bola, cruz y cancela abierta
+    let h0 = q.pisos[0][2];
+    for (let e of [-1, 1]) {
+      (B(e * 1.75, 0.1, 0.66, 0.66, h0 - 1, 3.7, GL), B(e * 1.75, 0.1, 0.82, 0.82, h0 + 2.7, 0.16, GL), c.oval([e * 1.75, h0 + 3.12, 0.1], [0.24, 0.26, 0.24], GL, void 0, 9));
+      for (let i = 0; i < 7; i++) c.pole([e * 1.42, h0 + 0.1, 0.45 + i * 0.19], [e * 1.42, h0 + 1.7 + (i % 2) * 0.12, 0.45 + i * 0.19], 0.02, 0.02, `#2f312f`, 5);
+      for (let y of [0.25, 1.5]) c.box([e * 1.42, h0 + y, 1.02], [0.04, 0.05, 1.2], `#2f312f`);
+    }
+    q.pisos.forEach(([v0, v1, h], pi) => {
+      let l = v1 - v0,
+        m = (v0 + v1) / 2,
+        fin = pi === q.pisos.length - 1;
+      // suelo: césped y paseo de jabre
+      (B(0, m, W0 * 2, l, h - 0.5, 0.52, `#76894f`), B(0, m, 2.5, l, h - 0.4, 0.45, `#d5cebf`));
+      for (let e = 0; e < 60; e++) {
+        let u = (r() - 0.5) * 2 * (W0 - 2), v = v0 + r() * l;
+        Math.abs(u) > 1.6 && c.oval([u, h + 0.04, v], [0.16 + r() * 0.2, 0.05 + r() * 0.05, 0.16 + r() * 0.2], J(`#60753f`, `#93a75c`, r()), void 0, 6);
+      }
+      // nichos contra los muros de los lados, tres alturas
+      for (let e of [-1, 1]) {
+        let u = e * (W0 - 0.85);
+        (B(u, m, 1.1, l - 0.9, h - 0.2, 2.75, `#c4bdb0`), B(u - e * 0.1, m, 1.4, l - 0.7, h + 2.55, 0.16, `#9a5a45`));
+        for (let v = v0 + 0.95; v < v1 - 0.7; v += 0.92)
+          for (let j = 0; j < 3; j++) {
+            let y = h + 0.2 + j * 0.78;
+            B(u - e * 0.57, v, 0.05, 0.78, y, 0.64, J(`#d9d3c8`, `#f2efe8`, r()));
+            r() < 0.4 && c.oval([u - e * 0.68, y + 0.2, v + (r() - 0.5) * 0.4], [0.09, 0.1, 0.09], FL[Math.floor(r() * FL.length)], void 0, 6);
+          }
+      }
+      // sepulturas de granito a los lados del paseo; en el césped queda sitio libre
+      for (let v = v0 + 1.6; v < v1 - (fin ? 4.2 : 1.2); v += 2.3)
+        for (let e of [-1, 1]) {
+          if (r() < 0.22) continue;
+          let u = e * 3.5,
+            col = J(`#8f8b84`, `#cfcac0`, r());
+          (B(u, v, 2, 0.95, h, 0.36, col), B(u, v, 1.8, 0.78, h + 0.36, 0.08, J(`#5b5b5a`, `#e2ded5`, r())));
+          (B(u + e * 0.92, v, 0.14, 0.85, h + 0.3, 0.75, col), B(u + e * 0.92, v, 0.12, 0.12, h + 1.05, 0.62, GL), B(u + e * 0.92, v, 0.12, 0.42, h + 1.38, 0.12, GL));
+          for (let i = 0; i < 4; i++) c.oval([u - e * 0.6 + r() * 0.3, h + 0.54, v + (r() - 0.5) * 0.5], [0.11, 0.1, 0.11], FL[Math.floor(r() * FL.length)], void 0, 6);
+          (obj(S * (u - 0.55), v, 0.5, 0.6), obj(S * (u + 0.55), v, 0.5, 0.6));
+        }
+      // escalera al rellano siguiente, con su muro de contención
+      let nx = q.pisos[pi + 1];
+      if (nx) {
+        let dv = nx[0] - v1,
+          dh = nx[2] - h,
+          n = 12;
+        for (let i = 0; i < n; i++) B(0, v1 + ((i + 0.5) * dv) / n, 3.5, dv / n + 0.02, h - 0.4, 0.4 + ((i + 1) * dh) / n, i % 2 ? GL : `#bcb5a6`);
+        for (let e of [-1, 1]) {
+          B(e * (W0 / 2 + 0.8), v1 + dv / 2, W0 - 1.7, dv, h - 0.4, dh + 0.42, J(`#8f887b`, `#a49d8f`, r()));
+          (B(e * (W0 / 2 + 0.8), v1 + dv / 2, W0 - 1.6, dv + 0.1, nx[2] + 0.02, 0.12, `#76894f`), B(e * (W0 / 2 + 0.8), v1 + 0.12, W0 - 1.6, 0.4, nx[2] + 0.02, 0.6, GL));
+          for (let i = 0; i < 26; i++) B(e * (1.9 + r() * (W0 - 3)), v1 - 0.02, 0.7, 0.08, h + 0.15 + r() * (dh - 0.6), 0.34, J(`#857e70`, `#bdb6a6`, r()));
+        }
+      }
+    });
+    // cipreses junto al arco
+    let [, , hl] = q.pisos[q.pisos.length - 1];
+    for (let e of [-1, 1]) {
+      let u = e * 4.6,
+        v = q.L - 2;
+      (c.pole([u, hl, v], [u, hl + 0.9, v], 0.13, 0.12, `#5a4634`, 7), obj(S * u, v, 0.45, 4));
+      for (let i = 0; i < 6; i++) c.oval([u, hl + 1.2 + i * 0.85, v], [0.72 - i * 0.1, 0.75, 0.72 - i * 0.1], J(`#2f4a33`, `#47663f`, r()), [0, i, 0], 8, 0.18);
+    }
+    return lvCemDone(c, e, !0, q.nome);
+  }
   function lvCemDone(e, t, n, r) {
     e.place([0, 0, 0]);
     let i = e.build(t.lit, n);
@@ -38821,6 +39206,7 @@ vec2 alongWind() {
   }
   function cE(e, t, n) {
     if (e.cem) return lvCemMesh(e, t, n);
+    if (e.id === LVBEL_CH) return lvBelChurch(e, t, n);
     let { id: r, area: i, kind: a, edge: o } = e,
       s = f(r * 9929 + 17),
       c = new Y(),
@@ -39283,7 +39669,8 @@ vec2 alongWind() {
     let n = new W();
     for (let r of tn) {
       let { land: i, x: a, z: o, yaw: s } = r,
-        c = eD(e, i);
+        c = eD(e, LVCAMPOS[i] ? `burg` : i);
+      LVCAMPOS[i] && n.add(lvCampoMesh(e, i, t));
       (c.position.set(a, z(a, o), o), (c.rotation.y = s), n.add(c));
       for (let e of [-1, 1]) {
         let [n, i] = r.to(1.45 * e, 0);
@@ -41277,7 +41664,8 @@ void main(){
         (r > 160 && r < 290 && C(n, r, 0.4)) ||
         (n > LVRS_X && lvRSWet(n, r)) ||
         (r > 3545 && (lvValWet(n, r) || lvPraia(n, r))) ||
-        (r > 2990 && r < 3090 && n > 520 && n < 575 && lvCemPath(n, r))
+        (r > 2990 && r < 3090 && n > 520 && n < 575 && lvCemPath(n, r)) ||
+        lvCampoDe(n, r, 1)
       )
         continue;
       // Lavado: en los socalcos la hierba se vuelve cepas, en hileras siguiendo las curvas de nivel
@@ -45511,6 +45899,7 @@ void main(){
         `pointerdown`,
         (t) => {
           o ||
+            document.pointerLockElement || // con el ratón libre no hay nada que arrastrar
             (e.setPointerCapture(t.pointerId),
             (s = t.pointerId),
             g.set(s, { x: t.clientX, y: t.clientY }),
@@ -45583,6 +45972,7 @@ void main(){
           rise: S(`Space`, `KeyQ`) - S(`KeyC`, `KeyX`),
           zoom: h + (S(`Minus`, `NumpadSubtract`) - S(`Equal`, `NumpadAdd`)) * e * 4.5,
         };
+        o || globalThis.Evergrove?._raton?.(t); // Ratón libre: gira la cámara sin pinchar (plugin raton-libre.js)
         o || globalThis.Evergrove?._mando?.(t, e); // Esencial: el mando suma sus palancas (plugin mando.js)
         return ((p = m = h = 0), t);
       },
@@ -47356,6 +47746,7 @@ void main(){
       o = f(n.level * 11657 + 12),
       { land: s } = n;
     r.name = pe[s];
+    LVCAMPOS[s] && (s = `burg`);
     let c = { b: i, g: a, r: o, root: r, objects: t };
     (hP(c, s), gP(c, s), r.add(i.build(e.lit, !1)));
     let l = { ...c, b: new Y() };
@@ -47526,7 +47917,7 @@ void main(){
       bt,
       xt = () =>
         (bt ??= ur
-          .filter((e) => e.kind !== 1 && e.id !== 516 && e.id !== 585)
+          .filter((e) => e.kind !== 1 && e.id !== 516 && e.id !== 585 && e.id !== LVBEL_CH)
           .map((e) => {
             let t = lE(e);
             return { h: e, x: t.x + Math.sin(t.yaw) * 0.9, z: t.z + Math.cos(t.yaw) * 0.9, yaw: t.yaw };
@@ -47618,7 +48009,8 @@ void main(){
       let e = Et;
       ((Et = void 0), e && e.space === `earth` ? ao(`earth`, e.p, e.d) : oo(`home`));
     }
-    function hn(e) {
+    function hn(e, lvT) {
+      lvTemplo = (e === `door` && LVTEMPLOS[lvT] && lvT) || ``;
       (++ee,
         (me = ``),
         f.bike && wi(!1),
@@ -48377,7 +48769,7 @@ void main(){
                 : Ct === `columbario` && rn
                   ? rn
                   : Ct === `church`
-                    ? iT(u, f.objects)
+                    ? (lvTemplo ? lvTemploInt(u, f.objects, lvTemplo) : iT(u, f.objects))
                     : Ct === `alto`
                       ? lvAlto(u, f.objects, lvAltoInfo ?? {})
                       : yt
@@ -48438,7 +48830,7 @@ void main(){
         (Ct = a),
         (f.hall =
           a === `church`
-            ? gw
+            ? (lvTemplo ? { ...gw, top: 5.9 } : gw)
             : a === `alto`
               ? LV_ALTO_HALL
               : a === `columbario`
@@ -48503,6 +48895,7 @@ void main(){
       else if (e === `belesar`) (ao(`earth`, TP([4526, 5213]), new U(-0.87, 0, 0.49)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
       else if (e === `embalse`) (ao(`earth`, TP([5644, 1046]), new U(-0.2, 0, -0.98)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
       else if (e === `eiras`) (ao(`earth`, TP([1579, 4831]), new U(-0.77, 0, -0.64)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
+      else if (LVCAMPOS[e.slice(4)] && e.startsWith(`cem-`)) (ao(`earth`, TP(en[e.slice(4)].puerta), new U(LVCAMPOS[e.slice(4)].D[0], 0, LVCAMPOS[e.slice(4)].D[1])), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6]));
       // Auditoría: la llegada a Burgueira caía sobre un punto bloqueado y no se podía andar.
       else if (e === `burgueira`) (ao(`earth`, TP([800, 3000]), new U(0, 0, -1)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
       // Estación Espacial: el paseante queda en tierra bajo la estación y el plugin
@@ -48561,7 +48954,7 @@ void main(){
       ao(`earth`, TP(pt(e, 6.52)), new U(Math.sin(e.yaw), 0, Math.cos(e.yaw)));
     }
     function fo() {
-      ot = F?.land ?? (f.inside ? f.room : (f.body ?? ii(f.pos.x, f.pos.z)));
+      ot = (F && (LVCAMPOS[F.land] ? `burg` : F.land)) ?? (f.inside ? f.room : (f.body ?? ii(f.pos.x, f.pos.z)));
       let t = !F && ot === `burg` ? xe(f.pos.x, f.pos.z) : ``,
         n = f.space === `earth` ? D(f.pos.x, f.pos.z) : ``,
         r =
@@ -48577,7 +48970,7 @@ void main(){
                 : Ct === `columbario` && nn
                   ? pe[nn.land] + ` · Panteón · Piso ` + nn.level
                   : Ct === `church`
-                    ? `San Pedro de Burgueira`
+                    ? (LVTEMPLOS[lvTemplo]?.nome ?? `San Pedro de Burgueira`)
                     : Ct === `alto`
                       ? (yt ? mw(yt).title.split(` · `)[0] : ft[f.room]?.name) + ` · Piso de arriba`
                       : yt
@@ -48725,7 +49118,16 @@ void main(){
             },
           );
       } else if (f.inside && Ct === `alto`) lvStairs(a, n, r);
-      else if (f.inside && Ct === `church`)
+      else if (f.inside && Ct === `church` && lvTemplo) {
+        let e = LVTEMPLOS[lvTemplo],
+          t = new U(Math.sin(e.yaw), 0, Math.cos(e.yaw));
+        (a(Math.hypot(n - _w.x, r - 9), 2.2, `Salir al atrio`, () => {
+          (ao(`earth`, TP([e.x + t.x * 6.4, e.z + t.z * 6.4]), lvTemplo === `belesar` ? new U(-t.z, 0, t.x) : t), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6]));
+        }),
+          a(Math.hypot(n, r + 9.6), 2.2, `Encender una vela a ` + e.santo, () => {
+            (Ca(`flower`), k.chime(), globalThis.Evergrove?.bus?.emit(`vela`, { templo: lvTemplo }));
+          }));
+      } else if (f.inside && Ct === `church`)
         (f.pos.y < 1.5 && a(Math.hypot(n - _w.x, r - 9), 2.2, `Salir al atrio`, () => ao(`earth`, un(0, 18.2), dn())),
           lvStairs(a, n, r),
           a(Math.hypot(n - vw.x, r - vw.z), 1.9, `Subir al campanario`, gn),
@@ -48796,6 +49198,11 @@ void main(){
               Math.abs(e.z - r) < 4 &&
               a(Math.hypot(e.x - n, e.z - r), 2.8, `Entrar · San Pedro de Burgueira`, () => hn(`door`));
           }
+          if (r > 4000)
+            for (let e in LVTEMPLOS) {
+              let t = LVTEMPLOS[e];
+              Math.abs(t.x - n) < 5 && Math.abs(t.z - r) < 5 && a(Math.hypot(t.x - n, t.z - r), 3.2, `Entrar · ` + t.nome, () => hn(`door`, e));
+            }
           if (ot === `burg` || r > 110)
             for (let e of xt())
               Math.abs(e.x - n) > 3 ||
@@ -48823,7 +49230,7 @@ void main(){
           for (let [e, t] of _t)
             a(Math.hypot(e - n, t - r), 2.12, ut === `sit` ? `Levantarse` : `Sentarse`, () => Ca(`sit`));
       }
-      globalThis.Evergrove?._actions(a, { space: f.space, inside: f.inside, interior: f.inside ? Ct : null, x: n, y: f.pos.y, z: r });
+      globalThis.Evergrove?._actions(a, { space: f.space, inside: f.inside, interior: f.inside ? Ct : null, templo: lvTemplo, x: n, y: f.pos.y, z: r });
       let o = t;
       if (me) {
         let e = re.find((e) => e.id === me),
@@ -49109,6 +49516,7 @@ void main(){
             space: f.space,
             inside: !!f.inside,
             interior: f.inside ? (Ct ?? null) : null,
+            templo: f.inside && Ct === `church` ? lvTemplo : ``,
             x: f.pos.x,
             y: f.pos.y,
             z: f.pos.z,
@@ -49383,7 +49791,7 @@ void main(){
           }),
             xr(`aqui`));
         },
-        places: { church: () => hn(`door`), realm: (e) => pn(e), leaveRealm: () => Ct === `realm` && mn() },
+        places: { church: (e) => hn(`door`, e), realm: (e) => pn(e), leaveRealm: () => Ct === `realm` && mn() },
         starsToday: () => [...Ei],
         mapState: function () {
           if (f.space !== `earth` || f.inside) return;
@@ -49391,6 +49799,7 @@ void main(){
           for (let t of Object.values(ft)) e.push({ x: t.x, z: t.z, kind: `house`, label: t.name });
           let t = un(0, 0);
           (e.push({ x: t.x, z: t.z, kind: `church`, label: `San Pedro de Burgueira` }),
+            Object.values(LVTEMPLOS).forEach((t) => e.push({ x: t.x, z: t.z, kind: `church`, label: t.nome })),
             e.push({ x: ht[0], z: ht[1], kind: `train`, label: `Tren de estrellas` }),
             e.push({ x: gt.x, z: gt.z, kind: `bridge`, label: `Puente del lago` }),
             e.push({ x: fn.x, z: fn.z, kind: `special`, label: `Cuevas del hormiguero` }),
@@ -49595,7 +50004,7 @@ void main(){
       v = a(`p`, ``, `muted`),
       y = a(
         `small`,
-        `Base Topográfica cedida por © Instituto de Estudios del Territorio - Xunta de Galicia · CC BY 4.0. Relieve y volúmenes adaptados. Plantas, alturas y calles: © D. G. del Catastro.`,
+        `Base Topográfica cedida por © Instituto de Estudios del Territorio - Xunta de Galicia · CC BY 4.0. Relieve y volúmenes adaptados. Plantas, alturas y calles: © D. G. del Catastro. Cementerios de As Eiras y Belesar: © colaboradores de OpenStreetMap.`,
         `muted credit-map`,
       ),
       // Mapa: tres vistas (general, Burgueira y la comarca con Belesar, el Miño y As Eiras)
@@ -50135,6 +50544,9 @@ void main(){
         lvgPin(vx, vz, `view`, `Miradoiro`, { left: !0, minz: 1 }) +
         lvgPin(cx, cz, `church`, `San Pedro`, { minz: 3 }) +
         lvgPin(ex, ez, `church`, `San Bartolomé`, { minz: 2 }) +
+        lvgPin(...P([LVTEMPLOS.belesar.x, LVTEMPLOS.belesar.z]), `church`, `San Bartolomeu`, { minz: 3, left: !0 }) +
+        lvgPin(...P(LVCAMPOS.eiras.A), `church`, `Cemiterio das Eiras`, { minz: 2 }) +
+        lvgPin(...P(LVCAMPOS.belesar.A), `church`, `Cemiterio de Belesar`, { minz: 3, left: !0 }) +
         lvgPin(bx, bz, `beach`, `Praia das Eiras`, { minz: 2, left: !0 }) +
         lvgShops(tf, inV, { minz: 4 }) +
         lvgStops(tf, { minz: 2 });
@@ -50173,11 +50585,13 @@ void main(){
           live: lvgLive,
           mark: (st) =>
             st.space === `inside-burg`
-              ? [we.x, we.z, null]
+              ? (lvTemplo ? [LVTEMPLOS[lvTemplo].x, LVTEMPLOS[lvTemplo].z, null] : [we.x, we.z, null])
               : st.space.startsWith(`garden-`)
                 ? st.region === `burg` && k === 1
                   ? [en.burg.visit[0], en.burg.visit[1], null]
-                  : null
+                  : LVCAMPOS[de(st.space)?.land]
+                    ? [...en[de(st.space).land].visit, null]
+                    : null
                 : st.space === `earth`
                   ? [st.p[0], st.p[2], lvgHeading(st)]
                   : null,
@@ -50377,7 +50791,7 @@ void main(){
     let n = a(`div`, ``, `maplist`);
     for (let e of me) {
       let r = o(pe[e], () => t({ land: e, level: 1 }), `leaf`);
-      (r.caption.append(a(`small`, ct[e])), n.append(r));
+      (r.caption.append(a(`small`, ct[e] ?? { eiras: `As Eiras · O Rosal`, belesar: `Belesar · Ribeira Sacra` }[e])), n.append(r));
     }
     e.append(a(`h3`, `Santuarios`), n);
   }
@@ -52357,6 +52771,10 @@ void main(){
     let l = a(`div`, ``, `maplist`);
     (l.append(
       s(`Iglesia de San Pedro`, `pin`, () => $?.places.church()),
+      s(`San Bartolomé das Eiras`, `pin`, () => $?.places.church(`eiras`)),
+      s(`San Bartolomeu de Belesar`, `pin`, () => $?.places.church(`belesar`)),
+      s(`Cemiterio das Eiras`, `leaf`, () => $?.go(`cem-eiras`)),
+      s(`Cemiterio de Belesar`, `leaf`, () => $?.go(`cem-belesar`)),
       s(`Cuevas del hormiguero`, `leaf`, () => $?.places.realm(`anthill`)),
       s(`Cueva de cristal`, `leaf`, () => $?.places.realm(`cave`)),
       s(`Bajo el agua`, `leaf`, () => $?.places.realm(`reef`)),
@@ -52380,7 +52798,7 @@ void main(){
       Q.append(
         a(
           `p`,
-          `Camina con el mando táctil, las flechas o WASD. Mayús permite correr. Arrastra para mirar, usa dos dedos o la rueda para acercarte.`,
+          `Camina con el mando táctil, las flechas o WASD. Mayús permite correr. Arrastra para mirar (en el ordenador, la tecla P gira la cámara sin pinchar), usa dos dedos o la rueda para acercarte.`,
         ),
         a(`p`, u),
         a(

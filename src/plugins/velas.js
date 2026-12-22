@@ -38,9 +38,20 @@
       const light = T.PointLight ? new T.PointLight(0xffb45a, 0, 6.5, 1.6) : null;
       light && (light.position.set(0, 1.45, -10.25), group.add(light));
       const candles = [];
-      const stored = E.storage.get(`velas`, null);
-      let mine = stored?.day === today() ? Math.min(MAX, stored.n | 0) : 0,
+      // Cada iglesia (San Pedro, San Bartolomé, San Bartolomeu) tiene sus propias velas
+      let templo = ``,
+        mine = 0,
         others = 0;
+      const clave = () => (templo ? `velas:` + templo : `velas`);
+      function cargar() {
+        const stored = E.storage.get(clave(), null);
+        ((mine = stored?.day === today() ? Math.min(MAX, stored.n | 0) : 0), (others = 0));
+        while (candles.length) {
+          const { c, f } = candles.pop();
+          group.remove(c, f);
+        }
+        rebuild();
+      }
       function rebuild() {
         const want = Math.min(MAX, mine + others);
         while (candles.length < want) {
@@ -53,10 +64,10 @@
         }
         light && (light.intensity = want ? Math.min(2.2, 0.5 + want * 0.09) : 0);
       }
-      rebuild();
+      cargar();
       function light1(remote) {
         if (remote) others++;
-        else ((mine = Math.min(MAX, mine + 1)), E.storage.set(`velas`, { day: today(), n: mine }));
+        else ((mine = Math.min(MAX, mine + 1)), E.storage.set(clave(), { day: today(), n: mine }));
         rebuild();
         return !0;
       }
@@ -77,6 +88,7 @@
         const show = p.inside && p.interior === `church`;
         group.visible = show;
         if (!show) return;
+        (p.templo ?? ``) !== templo && ((templo = p.templo ?? ``), cargar());
         lv.calm?.() || (t += dt);
         for (const { f } of candles) {
           const k = 1 + Math.sin(t * 9.3 + f.userData.ph) * 0.07 + Math.sin(t * 23.1 + f.userData.ph * 2) * 0.04;

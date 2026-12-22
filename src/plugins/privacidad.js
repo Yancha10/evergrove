@@ -24,7 +24,7 @@
         nube && [`Para evitar abusos`, `Hay un tope de recuerdos por persona y por conexión. Para contarlo, y para que nadie retire un recuerdo ajeno a base de avisos, guardamos una huella cifrada de tu conexión, no su dirección; cambia cada día y se borra a los pocos días.`],
         [
           `Hablar con otras personas`,
-          `El chat de cercanía lo lee quien esté cerca en ese momento y no lo guardamos. La voz de cercanía conecta tu dispositivo directamente con el de quien te oye: esa persona, y un servicio de Google que ayuda a establecer la llamada, pueden ver tu dirección de internet. Está apagada hasta que la enciendes. Los mensajes entre «Amigos» se guardan hasta que borras tus datos.`,
+          `El chat de cercanía lo lee quien esté cerca en ese momento y no lo guardamos. Para traducirlo usamos el traductor de tu propio navegador o el de la otra persona: el texto no se manda a ningún servicio de traducción. La voz de cercanía conecta tu dispositivo directamente con el de quien te oye: esa persona, y un servicio de Google que ayuda a establecer la llamada, pueden ver tu dirección de internet. Está apagada hasta que la enciendes. Los mensajes entre «Amigos» se guardan hasta que borras tus datos.`,
         ],
         [`Tus derechos`, `En «A tu ritmo → Tus recuerdos» puedes borrar todo lo tuyo de la nube al momento, incluidos amigos y mensajes. También puedes pedir verlo, corregirlo o borrarlo escribiéndonos, y reclamar ante la Agencia Española de Protección de Datos.`],
         [`Menores`, `Si tienes menos de 14 años, activa la nube o el chat con tu madre, tu padre o quien te cuide.`],

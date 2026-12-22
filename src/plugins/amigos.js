@@ -292,7 +292,14 @@ body.cine .lv-am{display:none!important}
           const top = rows.at(-1)?.id ?? 0;
           if (top === lastId) return;
           lastId = top;
-          msgs.replaceChildren(...rows.map((m) => el(`div`, clean(m.body, 300), `msg` + (m.mine ? ` mine` : ``))));
+          msgs.replaceChildren(
+            ...rows.map((m) => {
+              const t = clean(m.body, 300),
+                d = el(`div`, t, `msg` + (m.mine ? ` mine` : ``));
+              m.mine || E.traductor?.escribir?.(d, t, {}, (x) => clean(x, 600))?.catch(() => 0);
+              return d;
+            }),
+          );
           rows.length || msgs.append(el(`p`, `Todavía no os habéis escrito.`, `muted`));
           (b.contains(more) || b.append(more), (b.scrollTop = b.scrollHeight), poll());
         }
