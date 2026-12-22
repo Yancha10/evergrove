@@ -64,10 +64,10 @@ body.lv-movil.lv-calma .stick{opacity:.45}
 
       // ---------- «Más»: Bici, Lápida y Foto ----------
       const panel = ui.railRight.querySelector(`.flight-panel`),
-        extra = panel ? [...panel.children].filter((b) => b.tagName === `BUTTON` && /bici|lápida/i.test(b.title || b.textContent || ``)) : [],
+        extra = panel ? [...panel.children].filter((b) => b.tagName === `BUTTON` && /bici|lápida/i.test(E.esAtributo(b, `title`) || E.es(b))) : [],
         links = [...document.querySelectorAll(`footer .links button`)],
-        foto = links.find((b) => /foto/i.test(b.textContent || ``)),
-        teclas = links.find((b) => /controles/i.test(b.textContent || ``));
+        foto = links.find((b) => /foto/i.test(E.es(b))),
+        teclas = links.find((b) => /controles/i.test(E.es(b)));
       teclas?.classList.add(`lv-solo-teclado`);
       let masBtn = null;
       if (panel && extra.length) {

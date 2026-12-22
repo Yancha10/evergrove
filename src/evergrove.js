@@ -32448,6 +32448,7 @@ float lvCN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lvC
     return ((u.userData.owned = !0), new K(new u0(t, n), u));
   }
   function wx(e, t, n, r = `#5d462b`) {
+    e = globalThis.Evergrove?.t?.(e) ?? e;
     let i = o5(768, 192),
       a = i.createLinearGradient(0, 0, 44, 192);
     (a.addColorStop(0, `#fff2c9`),

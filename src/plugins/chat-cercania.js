@@ -229,7 +229,7 @@ body.cine .lv-chat{display:none!important}
       const quick = ui.el(`div`, ``, `lv-chat-quick`);
       for (const t of cfg.quick ?? [`Hola`, `Qué bonito`, `Un abrazo`, `Te acompaño`, `Buen paseo`]) {
         const b = ui.el(`button`, t);
-        ((b.type = `button`), (b.onclick = () => ((input.value = t), form.requestSubmit ? form.requestSubmit() : form.onsubmit({ preventDefault() {} }))));
+        ((b.type = `button`), (b.onclick = () => ((input.value = E.t?.(t) ?? t), form.requestSubmit ? form.requestSubmit() : form.onsubmit({ preventDefault() {} }))));
         quick.append(b);
       }
       form.append(quick, input, send, more);

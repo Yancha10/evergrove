@@ -47,6 +47,7 @@ export async function abrir(opciones) {
       pretendToBeVisual: true, // si no, document.hidden es true y el juego se queda en pausa
       virtualConsole: vc,
       beforeParse(win) {
+        Object.defineProperty(win.navigator, `languages`, { value: [`es-ES`], configurable: !0 }); // las pruebas buscan los botones en español
         for (const [k, v] of Object.entries(almacen ?? {})) win.localStorage.setItem(k, v);
         instalarFalsos(win, W, H, movil);
       },

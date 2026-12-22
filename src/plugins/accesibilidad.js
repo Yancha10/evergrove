@@ -173,13 +173,13 @@
         new MutationObserver(() => {
           clearTimeout(lugarT);
           lugarT = setTimeout(() => {
-            const t = loc.textContent.trim();
+            const t = E.es(loc).trim();
             if (!t || t === lugarAntes) return;
             lugarAntes = t;
             S.anunciar && !document.querySelector(`dialog[open]`) && decir(`Estás en ` + t + `.`);
           }, 900);
         }).observe(loc, { childList: !0, characterData: !0, subtree: !0 });
-        lugarAntes = loc.textContent.trim();
+        lugarAntes = E.es(loc).trim();
         return !0;
       }
       vigilarLugar() || E.bus.on(`ready`, vigilarLugar);
@@ -189,7 +189,7 @@
       const accionTexto = () => {
         const b = accionBtn();
         if (!b || b.hidden || document.body.classList.contains(`cine`)) return ``;
-        return (b.querySelector(`span`)?.textContent ?? b.textContent ?? ``).trim();
+        return E.es(b.querySelector(`span`) ?? b).trim();
       };
       let accionVista = ``,
         accionDesde = 0,
@@ -253,7 +253,7 @@
       function describir() {
         const p = E.player();
         const partes = [];
-        const lugar = document.querySelector(`.brand .location`)?.textContent.trim();
+        const lugar = E.es(document.querySelector(`.brand .location`)).trim();
         partes.push(lugar ? `Estás en ${lugar}${p?.inside ? `, dentro` : ``}.` : `Estás paseando.`);
         let rumbo = null;
         if (p && Number.isFinite(p.yaw)) {

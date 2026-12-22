@@ -24,6 +24,15 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - **Enlace a un sitio**: «···» del chat → «Copiar enlace a este sitio» para quedar en un punto.
 - Para que funcione entre personas de verdad hace falta conectar Supabase (ver `LAVADO.md`).
 
+## Idiomas
+- La app sale en **20 idiomas** (`src/i18n/*.txt`, motor en `src/ext/idiomas.js`): español, inglés, chino,
+  hindi, árabe, francés, bengalí, portugués, ruso, urdu, indonesio, alemán, japonés, maratí, telugu, turco,
+  tamil, vietnamita, filipino y coreano. Se elige solo según el navegador y se cambia en Ajustes sin recargar.
+- `es.txt` manda: cada idioma lleva las mismas filas y casillas (si no cuadran, `build.mjs` se para). Los textos
+  menos usados están en `resto-en.tsv` y salen en inglés en todo idioma que no sea español.
+- Para decidir algo por el texto de un botón, usa `E.es(elemento)`, no `textContent`: en pantalla puede estar
+  traducido. Lo que no deba traducirse lleva `data-sin-traducir`.
+
 ## Topes y privacidad
 - Tope de recuerdos: 12 por persona y 5 al día, 12 al día por conexión y 400 al día en total. Lo
   comprueba el servidor (`supabase/migrations/20261222120000_evergrove_topes.sql`); se cambia con

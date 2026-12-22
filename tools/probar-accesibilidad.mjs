@@ -39,6 +39,7 @@ async function probar(nombre, ancho, alto, tactil) {
   const ok = (c, msg) => (c ? bien.push(msg) : fallos.push(msg));
   const dom = new JSDOM(sinScript, { url: "https://evergrove.test/", pretendToBeVisual: true, runScripts: "outside-only" });
   const w = dom.window;
+  Object.defineProperty(w.navigator, "languages", { value: ["es-ES"], configurable: true }); // los botones se buscan en español
   Object.defineProperty(w, "innerWidth", { value: ancho, configurable: true });
   Object.defineProperty(w, "innerHeight", { value: alto, configurable: true });
   w.matchMedia = (q) => ({

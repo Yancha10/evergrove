@@ -6,7 +6,7 @@
 //  * Quien recibe traduce, si su navegador sabe.
 //  * Si no sabe (iPhone, Firefox), traduce quien envía, si el suyo sabe: el mensaje viaja con su
 //    traducción. Basta con que uno de los dos lo tenga.
-//  * Las frases rápidas van traducidas de serie a ocho idiomas: funcionan siempre.
+//  * Las frases rápidas van traducidas de serie a los idiomas de la app: funcionan siempre.
 //  * Si nadie puede, se lee el original. Siempre se puede ver el original.
 // La primera vez que hace falta un idioma, el navegador tiene que descargarlo y exige una
 // pulsación: por eso aparece el botón «Traducir».
@@ -14,7 +14,7 @@
 (function () {
   const E = globalThis.Evergrove;
   if (!E) return;
-  const IDIOMAS = { es: `Español`, gl: `Galego`, ca: `Català`, en: `English`, pt: `Português`, fr: `Français`, de: `Deutsch`, it: `Italiano`, nl: `Nederlands`, no: `Norsk`, sv: `Svenska`, da: `Dansk`, pl: `Polski`, ro: `Română`, uk: `Українська`, ru: `Русский`, ar: `العربية`, zh: `中文`, ja: `日本語`, ko: `한국어` };
+  const IDIOMAS = { es: `Español`, gl: `Galego`, ca: `Català`, en: `English`, pt: `Português`, fr: `Français`, de: `Deutsch`, it: `Italiano`, hi: `हिन्दी`, bn: `বাংলা`, ur: `اردو`, id: `Bahasa Indonesia`, mr: `मराठी`, te: `తెలుగు`, tr: `Türkçe`, ta: `தமிழ்`, vi: `Tiếng Việt`, tl: `Filipino`, nl: `Nederlands`, no: `Norsk`, sv: `Svenska`, da: `Dansk`, pl: `Polski`, ro: `Română`, uk: `Українська`, ru: `Русский`, ar: `العربية`, zh: `中文`, ja: `日本語`, ko: `한국어` };
   // es, gl, ca, en, pt, fr, de, it
   const ORDEN = [`es`, `gl`, `ca`, `en`, `pt`, `fr`, `de`, `it`];
   const FRASES = [
@@ -28,16 +28,19 @@
   ];
   const base = (l) => {
     const b = String(l ?? ``).toLowerCase().split(/[-_]/)[0];
+    if (b === `fil`) return `tl`;
     return b === `nb` || b === `nn` ? `no` : /^[a-z]{2,3}$/.test(b) ? b : ``;
   };
   const llano = (t) => t.toLowerCase().normalize(`NFD`).replace(/[^\p{L}\p{N} ]/gu, ``).replace(/\s+/g, ` `).trim();
-  let mio = base(E.storage.get(`idioma`, ``)) || base(globalThis.navigator?.language) || `es`;
+  let mio = base(E.storage.get(`idioma`, ``)) || (E.storage.get(`idioma-app`, null) ?? base(globalThis.navigator?.language)) || `es`;
   let on = E.storage.get(`traducir`, !0) !== !1;
   const T = () => globalThis.Translator,
     D = () => globalThis.LanguageDetector;
   const puede = () => typeof T()?.create === `function`;
 
   function frase(texto, de, a) {
+    const x = E.idiomas?.frase(texto, de, a);
+    if (x) return x;
     const k = llano(texto),
       j = ORDEN.indexOf(a);
     if (j < 0) return null;
@@ -98,7 +101,7 @@
     return { ...out };
   }
 
-  E.traductor = { traducir, paraOtros, puede, base, IDIOMAS, idioma: () => mio, activo: () => on };
+  E.traductor = { traducir, paraOtros, puede, base, IDIOMAS, idioma: () => mio, poner: (l) => ((mio = base(l)), E.storage.set(`idioma`, mio)), activo: () => on };
   E.use({
     id: `traductor`,
     setup(E, ui = E.ui) {
@@ -138,6 +141,7 @@
       E.settings.add(() => {
         const l = ui.el(`label`, `Idioma en el que leo los mensajes`),
           s = ui.el(`select`);
+        s.dataset.sinTraducir = `1`;
         const op = IDIOMAS[mio] ? IDIOMAS : { [mio]: mio, ...IDIOMAS };
         for (const [k, v] of Object.entries(op)) s.add(new Option(v, k, !1, k === mio));
         s.onchange = () => ((mio = s.value), E.storage.set(`idioma`, mio), E.bus.emit(`idioma`, { idioma: mio }));

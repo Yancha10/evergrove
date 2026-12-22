@@ -96,7 +96,7 @@ html:not(.lv-mano-d):not(.lv-mano-i) body.lv-movil .rail-left{flex-flow:row wrap
         if (puedeEsconderse) return (e.classList.add(`lv-sin-hueco`), null);
         return visible(e);
       }
-      const avisoCarga = () => [...main.children].find((e) => e.tagName === `DIV` && !e.className && /paisaje/i.test(e.textContent));
+      const avisoCarga = () => [...main.children].find((e) => e.tagName === `DIV` && !e.className && /paisaje/i.test(E.es(e)));
       const q = (s) => document.querySelector(s);
       let firma = ``;
       function repartir(forzar) {

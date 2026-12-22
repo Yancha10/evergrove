@@ -26,7 +26,27 @@ const config = existsSync(root + "evergrove.config.json") ? JSON.parse(read("eve
 // Para probar el chat sin servicio: EVERGROVE_CHAT=local node tools/build.mjs
 if (process.env.EVERGROVE_CHAT) config.chat = { ...(config.chat ?? {}), provider: process.env.EVERGROVE_CHAT };
 const files = [...list("src/ext"), "src/evergrove.js", ...list("src/plugins")];
+// Textos en otros idiomas: src/i18n/*.txt, con las mismas filas y casillas que es.txt
+const tabla = (l) => read(`src/i18n/${l}.txt`).trim().split("\n").map((f) => f.split("|"));
+const i18n = {},
+  ref = tabla("es");
+for (const f of readdirSync(root + "src/i18n").filter((f) => f.endsWith(".txt"))) {
+  const l = f.slice(0, -4),
+    t = tabla(l);
+  ref.forEach((fila, i) => {
+    if (t[i]?.length !== fila.length) throw new Error(`i18n ${f}: la fila ${i + 1} tiene ${t[i]?.length ?? 0} casillas y debería tener ${fila.length}`);
+    fila.forEach((x, j) => {
+      if (x.split("{}").length !== t[i][j].split("{}").length) throw new Error(`i18n ${f}: huecos distintos en «${x}»`);
+    });
+  });
+  i18n[l] = t.flat();
+}
+// Lo demás (letra pequeña): español => inglés, para todos los idiomas que no sean español
+const resto = read("src/i18n/resto-en.tsv").trim().split("\n").map((f) => f.split("=>"));
+for (const [a, b, c] of resto) if (!b || c !== undefined || a.split("{}").length !== b.split("{}").length) throw new Error(`i18n resto-en: revisa «${a}»`);
 const src =
+  `globalThis.__EVERGROVE_I18N_RESTO__ = ${JSON.stringify(Object.fromEntries(resto))};\n` +
+  `globalThis.__EVERGROVE_I18N__ = ${JSON.stringify(i18n)};\n` +
   `globalThis.__EVERGROVE_CONFIG__ = ${JSON.stringify(config)};\n` +
   files.map((f) => `// ${f}\n;${read(f)}\n`).join("\n");
 const { code } = transformSync(src, { minify: true, target: "es2022", legalComments: "none", charset: "utf8" });

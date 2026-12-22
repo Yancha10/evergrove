@@ -70,7 +70,7 @@ header nav .tool.lv-etq:hover{background:rgba(255,255,255,.1)!important}
       function etiquetar() {
         for (const b of document.querySelectorAll(`header nav .tool, .rail .tool, .flight-panel .tool, footer .tool`)) {
           if (b.classList.contains(`lv-crear`) || b.closest(`.adjust-flight`) || /\b(return|company|ritual|onward|sky-chart)\b/.test(b.className)) continue;
-          const name = (b.getAttribute(`aria-label`) || b.querySelector(`span`)?.textContent || ``).trim();
+          const name = (E.esAtributo(b, `aria-label`) || E.es(b.querySelector(`span`)) || ``).trim();
           const panel = b.closest(`.flight-panel`);
           const busy = panel && (panel.classList.contains(`flight-ready`) || panel.dataset.stage === `land`);
           b.classList.toggle(`lv-etq`, NOMBRES.test(name) && !busy);
@@ -88,7 +88,7 @@ header nav .tool.lv-etq:hover{background:rgba(255,255,255,.1)!important}
       ];
       function ordenarAjustes(dlg) {
         const h = dlg.querySelector(`h2`);
-        if (!h || h.textContent.trim() !== `A tu ritmo` || dlg.querySelector(`.lv-grupo`)) return;
+        if (!h || E.es(h).trim() !== `A tu ritmo` || dlg.querySelector(`.lv-grupo`)) return;
         const root = h.parentElement;
         const items = [...root.children].filter((c) => c !== h && !c.matches(`.close`));
         const rapidos = ui.el(`div`, ``, `lv-rapidos`);
@@ -99,9 +99,14 @@ header nav .tool.lv-etq:hover{background:rgba(255,255,255,.1)!important}
         });
         const otros = ui.el(`details`, ``, `lv-grupo`);
         otros.append(ui.el(`summary`, `Más opciones`), ui.el(`div`, ``, `lv-grupo-body`));
-        let movidos = 0;
+        let movidos = 0,
+          idioma = null;
         for (const c of items) {
-          const text = c.textContent.trim();
+          if (c.matches?.(`.lv-idioma`)) {
+            idioma = c;
+            continue;
+          }
+          const text = E.es(c).trim();
           if (c.tagName === `BUTTON` && /^(Despedir|Modo cine|Cancionero|Personalizar viajero|Pasear con)/.test(text)) {
             (rapidos.append(c), movidos++);
             continue;
@@ -112,11 +117,11 @@ header nav .tool.lv-etq:hover{background:rgba(255,255,255,.1)!important}
           else if (c.tagName === `LABEL` || c.matches?.(`.row, .slider-pick, button`)) (otros.lastChild.append(c), movidos++);
         }
         if (!movidos) return;
-        const fin = items.find((c) => c.tagName === `BUTTON` && /^Continuar|^Volver al paseo/.test(c.textContent.trim()));
+        const fin = items.find((c) => c.tagName === `BUTTON` && /^Continuar|^Volver al paseo/.test(E.es(c).trim()));
         const lista = grupos.filter((g) => g.lastChild.children.length);
         otros.lastChild.children.length && lista.push(otros);
         lista[0] && (lista[0].open = !0);
-        h.after(rapidos, ...lista);
+        h.after(...(idioma ? [idioma] : []), rapidos, ...lista);
         fin && root.append(fin);
       }
 
@@ -165,7 +170,7 @@ header nav .tool.lv-etq:hover{background:rgba(255,255,255,.1)!important}
             .replace(/[\u0300-\u036f]/g, ``);
           let n = 0;
           for (const b of right.querySelectorAll(`.maplist button`)) {
-            const t = b.textContent.toLowerCase().normalize(`NFD`).replace(/[\u0300-\u036f]/g, ``);
+            const t = (b.textContent + ` ` + E.es(b)).toLowerCase().normalize(`NFD`).replace(/[\u0300-\u036f]/g, ``);
             const ok = q ? t.includes(q) : !b.dataset.soloBuscar;
             (b.classList.toggle(`lv-oculto-buscar`, !ok), ok && n++);
           }

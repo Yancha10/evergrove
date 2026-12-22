@@ -156,7 +156,7 @@ body.lv-mando .action:before{content:var(--lv-boton);display:inline-grid;place-c
         foco.click();
       }
       function boton(nombre) {
-        [...document.querySelectorAll(`header nav button`)].find((b) => (b.getAttribute(`aria-label`) || b.textContent).trim() === nombre)?.click();
+        [...document.querySelectorAll(`header nav button`)].find((b) => (E.esAtributo(b, `aria-label`) || E.es(b)).trim() === nombre)?.click();
       }
       const despertar = () => dispatchEvent(new Event(`wheel`)); // devuelve los botones atenuados
 
