@@ -14,7 +14,7 @@
 (function () {
   const E = globalThis.Evergrove;
   if (!E) return;
-  const IDIOMAS = { es: `Español`, gl: `Galego`, ca: `Català`, en: `English`, pt: `Português`, fr: `Français`, de: `Deutsch`, it: `Italiano`, hi: `हिन्दी`, bn: `বাংলা`, ur: `اردو`, id: `Bahasa Indonesia`, mr: `मराठी`, te: `తెలుగు`, tr: `Türkçe`, ta: `தமிழ்`, vi: `Tiếng Việt`, tl: `Filipino`, nl: `Nederlands`, no: `Norsk`, sv: `Svenska`, da: `Dansk`, pl: `Polski`, ro: `Română`, uk: `Українська`, ru: `Русский`, ar: `العربية`, zh: `中文`, ja: `日本語`, ko: `한국어` };
+  const IDIOMAS = { es: `Español`, gl: `Galego`, ca: `Català`, eu: `Euskara`, en: `English`, pt: `Português`, fr: `Français`, de: `Deutsch`, it: `Italiano`, hi: `हिन्दी`, bn: `বাংলা`, ur: `اردو`, id: `Bahasa Indonesia`, mr: `मराठी`, te: `తెలుగు`, tr: `Türkçe`, ta: `தமிழ்`, vi: `Tiếng Việt`, tl: `Filipino`, nl: `Nederlands`, no: `Norsk`, sv: `Svenska`, da: `Dansk`, pl: `Polski`, ro: `Română`, uk: `Українська`, ru: `Русский`, ar: `العربية`, zh: `中文`, ja: `日本語`, ko: `한국어` };
   // es, gl, ca, en, pt, fr, de, it
   const ORDEN = [`es`, `gl`, `ca`, `en`, `pt`, `fr`, `de`, `it`];
   const FRASES = [

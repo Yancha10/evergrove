@@ -13,10 +13,10 @@
   const E = globalThis.Evergrove,
     T = globalThis.__EVERGROVE_I18N__;
   if (!E || !T?.es) return;
-  const NOMBRES = { es: `Español`, en: `English`, zh: `中文`, hi: `हिन्दी`, ar: `العربية`, fr: `Français`, bn: `বাংলা`, pt: `Português`, ru: `Русский`, ur: `اردو`, id: `Bahasa Indonesia`, de: `Deutsch`, ja: `日本語`, mr: `मराठी`, te: `తెలుగు`, tr: `Türkçe`, ta: `தமிழ்`, vi: `Tiếng Việt`, tl: `Filipino`, ko: `한국어` };
+  const NOMBRES = { es: `Español`, en: `English`, zh: `中文`, hi: `हिन्दी`, ar: `العربية`, fr: `Français`, it: `Italiano`, gl: `Galego`, ca: `Català`, eu: `Euskara`, nl: `Nederlands`, pl: `Polski`, uk: `Українська`, ro: `Română`, sv: `Svenska`, no: `Norsk`, bn: `বাংলা`, pt: `Português`, ru: `Русский`, ur: `اردو`, id: `Bahasa Indonesia`, de: `Deutsch`, ja: `日本語`, mr: `मराठी`, te: `తెలుగు`, tr: `Türkçe`, ta: `தமிழ்`, vi: `Tiếng Việt`, tl: `Filipino`, ko: `한국어` };
   const base = (l) => {
     const b = String(l ?? ``).toLowerCase().split(/[-_]/)[0];
-    return b === `fil` ? `tl` : b === `in` ? `id` : b === `gl` || b === `ca` || b === `eu` || b === `ast` ? `es` : b;
+    return b === `fil` ? `tl` : b === `in` ? `id` : b === `nb` || b === `nn` ? `no` : b === `ast` || b === `an` ? `es` : b;
   };
   const quiere = () => {
     const g = E.storage.get(`idioma-app`, null);
@@ -32,6 +32,8 @@
   // En estos, el hueco es un nombre propio y no se traduce
   const PROPIO = /^(Recordar a|Encender una vela a|Saludar a|Sigue las luces|Charla por escrito|Ilustración|Un momento con|Paseante|Añadir como|Haz que|Has saludado|Ahora eres|Se crea|Escribe a|\{\} te saluda|Le encantaba|Mensaje de la)/;
   // La letra pequeña que solo está en inglés
+  // (en gallego, catalán y euskera se deja en español: quien los habla lo entiende mejor)
+  const DE_AQUI = /^(gl|ca|eu)$/;
   const R = globalThis.__EVERGROVE_I18N_RESTO__ ?? {};
   const hueco = (t, x) => ({ ...x, propio: PROPIO.test(t), re: new RegExp(`^` + t.split(`{}`).map(esc).join(`(.+?)`) + `$`) });
   const patrones = T.es.flatMap((t, i) => (t.includes(`{}`) ? [hueco(t, { i })] : [])).concat(
@@ -41,8 +43,9 @@
   function uno(s) {
     const i = indice.get(s);
     if (i !== undefined) return T[lang][i];
-    if (Object.hasOwn(R, s)) return R[s];
+    if (!DE_AQUI.test(lang) && Object.hasOwn(R, s)) return R[s];
     for (const p of patrones) {
+      if (p.en && DE_AQUI.test(lang)) continue;
       const m = p.re.exec(s);
       if (!m) continue;
       let k = 0;
@@ -114,7 +117,7 @@
     for (let n = raiz; n; n = w.nextNode()) if (n.nodeType === 3) texto(n);
       else for (const a of ATR) n.hasAttribute(a) && atributo(n, a);
   }
-  const SISTEMA = /^(zh|ja|ko|ru|ar|ur|hi|mr|bn|te|ta|vi|tr)$/;
+  const SISTEMA = /^(uk|pl|ro|zh|ja|ko|ru|ar|ur|hi|mr|bn|te|ta|vi|tr)$/;
   function marcar() {
     const h = document.documentElement;
     h.lang = lang;
