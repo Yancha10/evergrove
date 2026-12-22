@@ -4,8 +4,8 @@
 // finos, verde abajo y violeta o magenta arriba, un borde inferior brillante con un
 // filo rosado, pliegues que ondulan despacio y pulsos de luz que corren a lo largo.
 // Se ven:
-//   · En la Tierra, sobre los Altos de la Aurora: de noche y con el cielo despejado,
-//     suaves; a toda potencia cuando el tiempo es «Aurora».
+//   · En la Tierra: de noche y con el cielo despejado, en todo el mapa; más fuertes en
+//     los Altos de la Aurora y a toda potencia cuando se elige el tiempo «Aurora».
 //   · En el espacio: Vega, la Luna, Nácar y Ámbar (el Tren de estrellas), cada una con
 //     su color.
 //   · En los gigantes: óvalos polares sobre Júpiter, Saturno, Urano y Neptuno, con las
@@ -38,12 +38,13 @@
       // vuelta entera (2π) es un anillo, sin cortes en los extremos.
       const DISPOSICION = {
         // Tierra: un arco grande al norte, otros detrás y uno casi encima.
+        // Esencial: cortinas más bajas, más altas y más abiertas para que llenen el cielo.
         norte: [
-          [-1.9, 0.9, 0.15, 0.62],
-          [-0.7, 1.9, 0.27, 0.55],
-          [-2.5, -0.5, 0.09, 0.48],
-          [0.3, 2.7, 0.19, 0.66],
-          [-1.3, 1.3, 0.86, 0.5],
+          [-2.3, 1.2, 0.07, 0.95],
+          [-0.9, 2.3, 0.2, 0.85],
+          [-3.0, -0.3, 0.04, 0.8],
+          [0.1, 3.1, 0.12, 0.98],
+          [0, TAU, 0.7, 0.7],
         ],
         // Gigantes: el óvalo polar alrededor del cénit y cortinas colgando de él.
         oval: [
@@ -92,7 +93,7 @@ void main(){
  vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*d,1.);
  gl_Position=p.xyww;
 }`;
-      const FRAG = `uniform float clock,amount,flash;uniform vec3 cLow,cHigh,cEdge;
+      const FRAG = `uniform float clock,amount,flash,gain;uniform vec3 cLow,cHigh,cEdge;
 varying vec2 vUV;varying float vPh,vSeed,vRing,vHz;
 void main(){
  float u=vUV.x,v=vUV.y,ph=vPh,s=vSeed,t=clock;
@@ -113,9 +114,12 @@ void main(){
  vec3 c=mix(cLow,cHigh,smoothstep(.18,.8,v));
  c=mix(c,cEdge,exp(-v*38.)*.65);
  c+=vec3(.22)*edge*r1;
- float a=(prof*rays+edge*.55*(.5+r1*.8))*pul*ends*hz*amount*1.35;
+ // Esencial: además de los rayos, un resplandor ancho que se ve aunque el cielo no esté negro.
+ float glow=smoothstep(0.,.08,v)*(1.-smoothstep(top*.55,top*1.05,v))*.55;
+ float a=(prof*rays*1.4+glow+edge*.8*(.5+r1*.8))*pul*ends*hz*amount*1.35*gain;
  if(a<.002)discard;
- gl_FragColor=vec4(c*a,1.);
+ c=mix(c,vec3(1.),.12*edge);
+ gl_FragColor=vec4(c*min(a,2.6),1.);
 }`;
 
       // Constructor compartido: una malla de auroras con su disposición y sus colores.
@@ -151,6 +155,7 @@ void main(){
           clock: { value: 0 },
           amount: { value: 0 },
           flash: { value: 1 },
+          gain: { value: 2.6 },
           orient: { value: new T.Matrix4() },
           cLow: { value: C(PALETA.tierra[0]) },
           cHigh: { value: C(PALETA.tierra[1]) },
@@ -214,9 +219,9 @@ void main(){
 
       // Qué aurora toca en cada sitio: [disposición, paleta, intensidad].
       const ESPACIO = {
-        vega: [`cosmos`, `vega`, 1.1],
-        star: [`cosmos`, `vega`, 1.1],
-        moon: [`cosmos`, `luna`, 0.6],
+        vega: [`cosmos`, `vega`, 1.4],
+        star: [`cosmos`, `vega`, 1.4],
+        moon: [`cosmos`, `luna`, 0.9],
         nacre: [`cosmos`, `nacre`, 0.95],
         amber: [`cosmos`, `amber`, 0.8],
         jupiter: [`oval`, `jupiter`, 1.05],
@@ -239,13 +244,14 @@ void main(){
           sitio = null;
         if (p && !p.inside) {
           if (p.space === `earth`) {
-            if (env?.biome === `ice`) {
-              const light = env.light ?? 1,
-                oscuro = Math.max(0, Math.min(1, (0.4 - light) / 0.28)),
-                claro = env.weather === 6 ? 1 : (1 - Math.min(1, env.cloud ?? 0)) * (env.weather === 3 || env.weather === 2 ? 0 : 1);
-              want = oscuro * oscuro * (3 - 2 * oscuro) * claro * (env.weather === 6 ? 1.15 : 0.5);
-              sitio = [`norte`, `tierra`];
-            }
+            // Esencial: se ven en todo el mapa las noches despejadas; más en los Altos de la
+            // Aurora, y a toda potencia (ya al anochecer) si se elige el tiempo «Aurora».
+            const aurora = !!env?.aurora || env?.weather === 6,
+              light = env?.light ?? 1,
+              oscuro = Math.max(0, Math.min(1, ((aurora ? 0.62 : 0.45) - light) / 0.3)),
+              claro = aurora ? 1 : 1 - Math.min(1, env?.cloud ?? 0) * 0.85;
+            want = oscuro * oscuro * (3 - 2 * oscuro) * claro * (aurora ? 1.6 : env?.biome === `ice` ? 1.1 : 0.55);
+            sitio = [`norte`, `tierra`];
           } else if (ESPACIO[p.space]) {
             const e = ESPACIO[p.space];
             sitio = e;

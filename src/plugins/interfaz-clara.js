@@ -22,15 +22,24 @@
 /* Iconos de los planetas enanos en el menú Planetas */
 .small-world.ceres{background:radial-gradient(circle at 40% 42%,#fffbe8 0 6%,#0000 9%),radial-gradient(circle at 64% 62%,#6d6760 0 10%,#0000 13%),linear-gradient(150deg,#cfc9bf 6%,#8f8a83 50%,#55504a)}
 .small-world.pluto{background:radial-gradient(ellipse 30% 26% at 55% 58%,#fbf3e6 0 92%,#0000 100%),linear-gradient(150deg,#f0dcc6 6%,#b9927a 48%,#6b4a3a)}
-/* Nombres bajo los iconos */
-.tool.lv-etq{flex-direction:column!important;justify-content:center;gap:2px;width:58px!important;min-width:58px;height:54px!important;min-height:54px;padding:3px 2px!important;border-radius:18px!important}
-.tool.lv-etq>svg{width:19px;height:19px;flex:none}
-.tool.lv-etq>span:first-of-type{display:block!important;position:static!important;clip-path:none!important;width:auto!important;height:auto!important;overflow:visible!important;font-size:10.5px!important;line-height:1.05;letter-spacing:.01em;white-space:nowrap;max-width:56px;text-overflow:ellipsis;overflow:hidden!important}
-header nav .tool.lv-etq{width:56px!important;min-width:56px}
+/* Nombres dentro de los iconos: botones de cristal, más finos, con el texto siempre dentro */
+.tool.lv-etq{flex-direction:column!important;justify-content:center;align-items:center;gap:3px;width:auto!important;min-width:50px;height:50px!important;min-height:50px;padding:0 9px!important;border-radius:16px!important;background:rgba(18,40,37,.46)!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 18px rgba(10,24,22,.18)!important;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);transition:background .2s,transform .15s}
+.tool.lv-etq:hover{background:rgba(26,62,55,.62)!important}
+.tool.lv-etq:active{transform:scale(.96)}
+.tool.lv-etq>svg{width:18px;height:18px;flex:none;opacity:.95}
+.tool.lv-etq>span:first-of-type{display:block!important;position:static!important;clip-path:none!important;width:auto!important;height:auto!important;overflow:visible!important;font-size:10px!important;font-weight:600;line-height:1;letter-spacing:.02em;white-space:nowrap;opacity:.92}
+.tool.lv-etq[data-on="true"]{background:rgba(233,196,106,.92)!important;color:#1c2b27}
+/* Los tres de arriba, juntos en una sola pastilla */
+header nav:has(.tool.lv-etq){gap:2px!important;padding:3px;border-radius:19px;background:rgba(18,40,37,.46);border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 18px rgba(10,24,22,.18);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3)}
+header nav .tool.lv-etq{background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;height:46px!important;min-height:46px;border-radius:15px!important}
+header nav .tool.lv-etq:hover{background:rgba(255,255,255,.1)!important}
+/* Las columnas de los lados empiezan por debajo de la pastilla de arriba */
+.rail-left,.rail-right{top:calc(max(26px,var(--inset-top,0px)) + 68px)!important;gap:9px!important}
 /* Crear su recuerdo: siempre con texto */
-.tool.lv-crear{width:auto!important;padding:6px 15px 6px 12px!important;gap:7px;background:#2f6b5fee!important;border-color:#fff7d2aa!important;box-shadow:0 4px 18px #102f2d40}
-.tool.lv-crear>span:first-of-type{display:inline!important;position:static!important;clip-path:none!important;width:auto!important;height:auto!important;overflow:visible!important;font-size:13.5px!important;font-weight:600;white-space:nowrap}
-@media (max-width:380px){.tool.lv-crear>span:first-of-type{font-size:12.5px!important}}
+.tool.lv-crear{width:auto!important;height:46px!important;min-height:46px;padding:0 16px 0 12px!important;gap:8px;background:rgba(47,107,95,.86)!important;border:1px solid rgba(255,247,210,.42)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 18px rgba(16,47,45,.22)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.tool.lv-crear>svg{width:18px;height:18px}
+.tool.lv-crear>span:first-of-type{display:inline!important;position:static!important;clip-path:none!important;width:auto!important;height:auto!important;overflow:visible!important;font-size:13.5px!important;font-weight:600;letter-spacing:.01em;white-space:nowrap}
+@media (max-width:380px){.tool.lv-crear>span:first-of-type{font-size:12.5px!important}.tool.lv-etq{min-width:46px;padding:0 7px!important}}
 /* A tu ritmo por apartados */
 .lv-grupo{border-top:1px solid rgba(47,42,38,.12);padding:4px 0}
 .lv-grupo>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:12px 2px;font-weight:700;font-size:1rem}

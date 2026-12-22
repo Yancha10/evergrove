@@ -46,8 +46,8 @@
         neptune: [`Desde 1846, Neptuno solo ha`, `dado una vuelta al Sol.`],
         ceres: [`Ceres es tan pequeño que`, `cabría dentro de España.`],
         pluto: [`Plutón tiene un corazón`, `de hielo de mil kilómetros.`],
-        brio: [`Circuito de agilidad:`, `aros, slalom, rampa y túnel.`],
-        ocaso: [`En Ocaso el sol siempre`, `está a punto de ponerse.`],
+        brio: [`Circuito de agilidad:`, `aros, cuestas y saltos.`],
+        ocaso: [`Cada visita a Ocaso`, `enciende un farolillo.`],
       };
       const UP = new T.Vector3(0, 1, 0);
       const DOUBLE = 2,
@@ -486,6 +486,174 @@
           const bowl = cyl(0.22, 0.16, 0.12, `#5a8ac0`, 14);
           plant(P, R, F.at(-1.4, 0.6), g(bowl));
         }
+        // Esencial: la segunda parte del circuito, un sendero que sube y baja por tres
+        // lomas, con vallas para saltar, y un refugio de montaña de madera al lado.
+        {
+          const HILLS = [
+            [0.8, 13.2, 1.5, 0.8],
+            [-1.3, 16.4, 1.6, 1.05],
+            [1.3, 20.2, 1.5, 0.75],
+          ];
+          // Altura de la loma sobre el suelo en (a, b): corta la recta que sale del centro
+          // del planeta con cada elipsoide, para que sendero y vallas se posen encima.
+          const lomas = HILLS.map(([x, y, r, k]) => {
+            const u = F.at(x, y);
+            return { u, c: surf(R, u, -0.05), r, k };
+          });
+          const alto = (a, b) => {
+            const d = F.at(a, b),
+              suelo = surf(R, d, -0.05).length();
+            let h = 0;
+            for (const { u, c, r, k } of lomas) {
+              const du = d.dot(u),
+                cu = c.dot(u),
+                A = (1 - du * du) / (r * r) + (du * du) / (k * k),
+                B = (-2 * du * cu) / (k * k),
+                C = (cu * cu) / (k * k) - 1,
+                D = B * B - 4 * A * C;
+              D > 0 && (h = Math.max(h, (-B + Math.sqrt(D)) / (2 * A) - suelo));
+            }
+            return h;
+          };
+          for (const [x, y, r, k] of HILLS) {
+            const hill = new T.Mesh(new T.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), lam(`#8fbf62`));
+            hill.scale.set(r, k, r);
+            plant(P, R, F.at(x, y), g(hill));
+            // matas y piedras en las faldas
+            for (let i = 0; i < 5; i++) {
+              const a = (i / 5) * Math.PI * 2 + x;
+              const tuft = new T.Mesh(new T.CylinderGeometry(0, 0.12, 0.34, 5), lam(i % 2 ? `#5e9a4a` : `#76b05a`));
+              tuft.position.y = 0.15;
+              plant(P, R, F.at(x + Math.cos(a) * r * 0.92, y + Math.sin(a) * r * 0.92), g(tuft));
+            }
+          }
+          // El sendero: losetas de tierra que van haciendo eses (no da la vuelta al planeta).
+          const paso = (b) => 2.2 * Math.sin((b - 11) * 0.55);
+          for (let b = 10.6; b <= 21; b += 0.42) {
+            const a = paso(b),
+              da = 2.2 * 0.55 * Math.cos((b - 11) * 0.55),
+              h = alto(a, b);
+            const tile = new T.Mesh(new T.CylinderGeometry(0.42, 0.46, 0.08, 9), lam(Math.round(b * 2.4) % 3 ? `#c9a46a` : `#b8925c`));
+            tile.position.y = h + 0.03;
+            tile.scale.set(1.25, 1, 0.8);
+            plant(P, R, F.at(a, b), g(tile), Math.atan(da));
+          }
+          // Vallas para saltar, cruzadas sobre el sendero
+          for (const b of [12.1, 14.6, 17.3, 20.1]) {
+            const a = paso(b),
+              h = alto(a, b),
+              da = 2.2 * 0.55 * Math.cos((b - 11) * 0.55);
+            const v = g();
+            for (const x of [-0.55, 0.55]) {
+              const post = cyl(0.04, 0.05, 0.62, `#f6f1e6`, 6);
+              post.position.set(x, h, 0);
+              v.add(post);
+            }
+            for (const [y, c] of [[0.5, `#e8455a`], [0.3, `#ffffff`]]) {
+              const bar = new T.Mesh(new T.BoxGeometry(1.15, 0.06, 0.06), lam(c));
+              bar.position.set(0, h + y, 0);
+              v.add(bar);
+            }
+            plant(P, R, F.at(a, b), v, Math.atan(da));
+          }
+          // Bandera de meta al final del sendero
+          {
+            const a = paso(21.2);
+            const flag = g();
+            const mast = cyl(0.04, 0.04, 1.7, `#f6f1e6`, 6);
+            const cloth = new T.Mesh(new T.PlaneGeometry(0.7, 0.45), new T.MeshLambertMaterial({ color: `#f6c331`, side: 2 }));
+            cloth.position.set(0.36, 1.45, 0);
+            flag.add(mast, cloth);
+            plant(P, R, F.at(a + 0.8, 21.2), flag);
+          }
+          // Refugio de montaña: troncos, tejado a dos aguas, chimenea, puerta y ventanas.
+          {
+            const c = g();
+            const W = 2.4,
+              D = 2,
+              H = 1.5;
+            for (let i = 0; i < 6; i++) {
+              const y = 0.13 + i * 0.25;
+              for (const z of [-D / 2, D / 2]) {
+                const log = new T.Mesh(new T.CylinderGeometry(0.13, 0.13, W + 0.3, 8), lam(i % 2 ? `#8a5a36` : `#9b6a40`));
+                log.rotation.z = Math.PI / 2;
+                log.position.set(0, y, z);
+                c.add(log);
+              }
+              for (const x of [-W / 2, W / 2]) {
+                const log = new T.Mesh(new T.CylinderGeometry(0.13, 0.13, D + 0.3, 8), lam(i % 2 ? `#9b6a40` : `#8a5a36`));
+                log.rotation.x = Math.PI / 2;
+                log.position.set(x, y + 0.12, 0);
+                c.add(log);
+              }
+            }
+            const fill = new T.Mesh(new T.BoxGeometry(W - 0.1, H, D - 0.1), lam(`#7a4d2e`));
+            fill.position.y = H / 2 + 0.05;
+            c.add(fill);
+            // hastiales: un prisma triangular (cilindro de tres caras) bajo el tejado a dos aguas
+            {
+              const prism = new T.Mesh(new T.CylinderGeometry(1, 1, W + 0.04, 3), lam(`#9b6a40`));
+              prism.rotation.x = -Math.PI / 2;
+              prism.scale.set((D / 2 + 0.05) / 0.866, 1, 0.95 / 1.5);
+              const wrap = g(prism);
+              wrap.rotation.y = Math.PI / 2;
+              wrap.position.y = H + 0.08 + 0.5 * (0.95 / 1.5);
+              c.add(wrap);
+            }
+            const slope = Math.atan2(0.95, D / 2),
+              len = Math.hypot(0.95, D / 2) + 0.35;
+            for (const sgn of [-1, 1]) {
+              const roof = new T.Mesh(new T.BoxGeometry(W + 0.7, 0.1, len), lam(`#5d3b2a`));
+              roof.position.set(0, H + 0.08 + 0.95 / 2 + 0.05, (sgn * (D / 2 + 0.05)) / 2);
+              roof.rotation.x = sgn * slope;
+              c.add(roof);
+              const snow = new T.Mesh(new T.BoxGeometry(W + 0.72, 0.04, len * 0.55), lam(`#f4f1ea`));
+              snow.position.set(0, H + 0.08 + 0.95 * 0.72 + 0.1, (sgn * (D / 2 + 0.05)) * 0.24);
+              snow.rotation.x = sgn * slope;
+              c.add(snow);
+            }
+            const chim = new T.Mesh(new T.BoxGeometry(0.34, 1.1, 0.34), lam(`#8c8780`));
+            chim.position.set(W / 2 - 0.45, H + 0.75, -0.45);
+            c.add(chim);
+            const door = new T.Mesh(new T.PlaneGeometry(0.55, 0.95), lam(`#4a2e1e`));
+            door.position.set(0, 0.5, D / 2 + 0.14);
+            c.add(door);
+            for (const x of [-0.75, 0.75]) {
+              const win = new T.Mesh(new T.PlaneGeometry(0.42, 0.36), new T.MeshBasicMaterial({ color: `#ffd98a` }));
+              win.position.set(x, 0.95, D / 2 + 0.14);
+              c.add(win);
+              const shutter = new T.Mesh(new T.PlaneGeometry(0.5, 0.06), lam(`#3d6b4a`));
+              shutter.position.set(x, 1.17, D / 2 + 0.15);
+              c.add(shutter);
+            }
+            const sign = label([`REFUGIO`], 1.1, { panel: !0, size: 56 });
+            sign.position.set(0, 1.25, D / 2 + 0.16);
+            c.add(sign);
+            const porch = new T.Mesh(new T.BoxGeometry(1.2, 0.08, 0.34), lam(`#a46137`));
+            porch.position.set(-0.75, 0.35, D / 2 + 0.45);
+            c.add(porch);
+            const warm = new T.PointLight(0xffc070, 1.4, 4);
+            warm.position.set(0, 0.9, D / 2 + 0.6);
+            c.add(warm);
+            plant(P, R, F.at(-5.2, 12.6), c, 0.55);
+            // humo de la chimenea
+            const puffs = [];
+            for (let i = 0; i < 4; i++) {
+              const s = new T.Mesh(new T.SphereGeometry(0.16, 8, 6), new T.MeshBasicMaterial({ color: `#e8e4dc`, transparent: !0, opacity: 0.55, depthWrite: !1 }));
+              c.add(s);
+              puffs.push(s);
+            }
+            const base = [W / 2 - 0.45, H + 1.35, -0.45];
+            P.tick = (dt, t) => {
+              for (let i = 0; i < puffs.length; i++) {
+                const k = (t * 0.25 + i / puffs.length) % 1;
+                puffs[i].position.set(base[0] + Math.sin(k * 5 + i) * 0.12, base[1] + k * 1.6, base[2] + k * 0.25);
+                puffs[i].scale.setScalar(0.6 + k * 1.6);
+                puffs[i].material.opacity = 0.55 * (1 - k);
+              }
+            };
+          }
+        }
       }
       function buildOcaso(P) {
         const { R } = PL.ocaso,
@@ -573,6 +741,100 @@
             tuft.add(stem);
           }
           plant(P, R, F.at(a, b), tuft);
+        }
+        // Esencial: cielo de atardecer de verdad (oro en el horizonte, rosa y violeta
+        // arriba, con las primeras estrellas asomando en lo alto).
+        P.sky.add(
+          dome(205, [
+            [-0.5, `#c46a3e`, 0.98],
+            [0, `#ffb25e`, 0.98],
+            [0.12, `#ff9a62`, 0.96],
+            [0.3, `#f07a86`, 0.92],
+            [0.6, `#a35d9a`, 0.86],
+            [1.0, `#5b3f86`, 0.8],
+            [Math.PI / 2, `#2e2856`, 0.72],
+          ]),
+        );
+        // Nubes finas teñidas de naranja cerca del horizonte
+        {
+          const rr2 = rng(91);
+          for (let i = 0; i < 9; i++) {
+            const a = rr2() * Math.PI * 2,
+              el = 0.06 + rr2() * 0.16,
+              d = 190;
+            const cl = new T.Mesh(new T.SphereGeometry(1, 10, 6), basic({ color: col(i % 3 ? `#ffb08a` : `#ff8f7a`), transparent: !0, opacity: 0.55, depthWrite: !1 }));
+            cl.scale.set(26 + rr2() * 30, 2.2 + rr2() * 2, 7 + rr2() * 6);
+            cl.position.set(Math.cos(a) * Math.cos(el) * d, Math.sin(el) * d, Math.sin(a) * Math.cos(el) * d);
+            cl.lookAt(0, cl.position.y, 0);
+            cl.renderOrder = -2;
+            P.sky.add(cl);
+          }
+        }
+        // Farolillos: cada visita enciende uno en el aire, alrededor del árbol, y una vez al
+        // día se puede encender otro a mano. Se guardan en este navegador.
+        {
+          const KEY = `ocaso-farolillos`,
+            MAX = 40;
+          const leer = () => ({ visitas: 0, aMano: 0, dia: ``, ultima: 0, ...(E.storage.get(KEY) ?? {}) });
+          const d = F.at(0.6, 4.2),
+            pos = surf(R, d, 0),
+            corro = new T.Group(),
+            luces = [];
+          plant(P, R, d, corro);
+          const papel = [`#ffd98a`, `#ffb27a`, `#ff9aa8`, `#c9b0ff`, `#a8e0d0`];
+          function encender(n) {
+            n = Math.max(0, Math.min(MAX, n));
+            while (luces.length < n) {
+              const i = luces.length,
+                a = i * 2.39996,
+                r = 1.7 + (i % 5) * 0.32;
+              const f = new T.Group();
+              const cuerpo = new T.Mesh(new T.CylinderGeometry(0.1, 0.08, 0.2, 8), new T.MeshBasicMaterial({ color: papel[i % papel.length] }));
+              const tapa = new T.Mesh(new T.CylinderGeometry(0.05, 0.11, 0.05, 8), lam(`#6b4a3a`));
+              tapa.position.y = 0.12;
+              f.add(cuerpo, tapa);
+              f.position.set(Math.cos(a) * r, 2.1 + (i % 7) * 0.4, Math.sin(a) * r);
+              f.userData.y = f.position.y;
+              corro.add(f);
+              luces.push(f);
+            }
+          }
+          const total = () => {
+            const o = leer();
+            return o.visitas + o.aMano;
+          };
+          encender(total());
+          let visto = -1e9;
+          P.tick = (dt, t) => {
+            const now = performance.now();
+            if (now - visto > 4000) {
+              const o = leer();
+              if (Date.now() - o.ultima > 6e5) {
+                o.visitas++;
+                o.ultima = Date.now();
+                E.storage.set(KEY, o);
+                encender(total());
+                E.ui?.notify?.(`Se enciende un farolillo por tu visita.`);
+              }
+            }
+            visto = now;
+            if (!E.api?.lv?.calm?.()) luces.forEach((f, i) => (f.position.y = f.userData.y + Math.sin(t * 0.8 + i) * 0.07));
+          };
+          const hoy = () => new Date().toDateString();
+          E.actions.add({
+            id: `ocaso-farolillo`,
+            radius: 2.2,
+            label: `Encender un farolillo`,
+            distance: (pl) => (pl?.space === `ocaso` && !pl.inside && leer().dia !== hoy() ? Math.hypot(pl.x - pos.x, pl.y - pos.y, pl.z - pos.z) : 1 / 0),
+            run: () => {
+              const o = leer();
+              o.aMano++;
+              o.dia = hoy();
+              E.storage.set(KEY, o);
+              encender(total());
+              E.ui?.notify?.(`Tu farolillo sube despacio y se queda junto al árbol.`);
+            },
+          });
         }
       }
       function buildVenus(P) {

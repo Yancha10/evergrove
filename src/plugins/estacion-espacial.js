@@ -1,6 +1,6 @@
 // Plugin: Estación Espacial Internacional
 // ------------------------------------------------------------------------------
-// Una estación espacial para recorrer por dentro, a escala real aproximada: la viga de
+// Una estación espacial para recorrer por dentro, con proporciones reales y ampliada: la viga de
 // 109 m con ocho alas solares y radiadores, y la cadena de módulos presurizados
 // (Zvezda, Zarya, Unity, Destiny, Harmony, Columbus, Kibo, Tranquility con la Cupola
 // y la esclusa Quest). Se llega desde el mapa o el menú Planetas: Evergrove.api.go(`iss`).
@@ -24,6 +24,9 @@
       const say = (t) => E.ui?.notify?.(t);
       // Origen de la estación en el mundo (en el aire, sobre un rincón vacío del mapa).
       const S = { x: -620, y: 900, z: -640 };
+      // Esencial: la estación se dibuja K veces más grande que la escala real para que la
+      // cámara quepa dentro de los módulos. Las coordenadas propias siguen en metros reales.
+      const K = 3.2;
       const FLOOR = -1.05,
         TRUSS_X = 7,
         TRUSS_Y = 4.6,
@@ -431,6 +434,7 @@
         const scene = new T.Group(),
           root = new T.Group();
         root.position.set(S.x, S.y, S.z);
+        root.scale.setScalar(K);
         scene.add(root);
         const ext = new Geo(!1),
           inn = new Geo(!0),
@@ -648,10 +652,11 @@
         function astro(x, y, z, rot, shirt) {
           const c = Math.cos(rot),
             s = Math.sin(rot),
-            R = (dx, dy, dz) => [x + dx * c - dz * s, y + dy, z + dx * s + dz * c];
+            q = 1.15 / K, // Esencial: la tripulación, a la altura del paseante
+            R = (dx, dy, dz) => [x + (dx * c - dz * s) * q, y + dy * q, z + (dx * s + dz * c) * q];
           const B = (dx, dy, dz, sx, sy, sz, h) => {
             const p = R(dx, dy, dz);
-            crew.box(p[0], p[1], p[2], sx, sy, sz, h);
+            crew.box(p[0], p[1], p[2], sx * q, sy * q, sz * q, h);
           };
           B(0, 0, 0, 0.36, 0.55, 0.24, shirt);
           B(0, -0.5, 0, 0.32, 0.45, 0.22, `#3d4a5c`);
@@ -725,14 +730,14 @@
           [`Quest`, `Esclusa para salir al espacio`, 0, 5],
           [`Dragon`, `Nave acoplada delante`, 19.6, 0],
         ]) {
-          const sp = label(t, sub, 2.4);
-          sp.position.set(x, 0.72, z);
+          const sp = label(t, sub, 1.25);
+          sp.position.set(x, 0.8, z);
           labels.add(sp);
         }
         root.add(labels);
         // Etiqueta grande fuera, sobre la viga
-        const outLabel = label(`Estación Espacial Internacional`, `Viga de 109 m y ocho alas solares`, 7);
-        outLabel.position.set(TRUSS_X, TRUSS_Y + 5, -3);
+        const outLabel = label(`Estación Espacial Internacional`, `Viga de 109 m y ocho alas solares`, 6);
+        outLabel.position.set(TRUSS_X, TRUSS_Y + 6.5, -20);
         root.add(outLabel);
 
         // Cosas que flotan (ingravidez)
@@ -839,7 +844,7 @@
       // ---------------------------------------------------------------- a bordo
       let on = !1,
         cur = null;
-      const W = (R) => ({ x: S.x + R.cx, y: S.y + R.y, z: S.z + R.cz, yaw: 0, hx: R.hx, hz: R.hz });
+      const W = (R) => ({ x: S.x + K * R.cx, y: S.y + K * R.y, z: S.z + K * R.cz, yaw: 0, hx: K * R.hx, hz: K * R.hz, room: R.inside ? { m: 0.1 * K, h: 1.75 * K } : null });
       function setMode(inside) {
         if (!built) return;
         built.shellMesh.visible = !inside;
@@ -853,7 +858,7 @@
         const L = lv();
         if (!L?.deck) return !1;
         const o = W(R);
-        o.at = at;
+        o.at = at && [at[0] * K, at[1] * K];
         Number.isFinite(face) && (o.face = face);
         if (!L.deck(o)) return !1;
         cur = R;
@@ -887,7 +892,7 @@
         },
         local() {
           const p = E.player();
-          return p ? { x: p.x - S.x, y: p.y - S.y, z: p.z - S.z } : null;
+          return p ? { x: (p.x - S.x) / K, y: (p.y - S.y) / K, z: (p.z - S.z) / K } : null;
         },
         outside: () => goOut(),
         inside: () => goIn(),
@@ -912,8 +917,8 @@
           return;
         }
         t += dt || 0.016;
-        const x = p.x - S.x,
-          z = p.z - S.z;
+        const x = (p.x - S.x) / K,
+          z = (p.z - S.z) / K;
         // en los cruces se cambia de pasillo según hacia dónde se mire
         if (cur?.inside) {
           const alongZ = Math.abs(Math.cos(p.yaw)) > Math.abs(Math.sin(p.yaw));
@@ -940,7 +945,7 @@
         }
       });
       // Botones: salir al exterior desde Quest, volver dentro, volver a casa
-      const dist = (pl, lx, lz, need) => (on && cur && cur.inside === need ? Math.hypot(pl.x - (S.x + lx), pl.z - (S.z + lz)) : 1 / 0);
+      const dist = (pl, lx, lz, need) => (on && cur && cur.inside === need ? Math.hypot(pl.x - (S.x + K * lx), pl.z - (S.z + K * lz)) / K : 1 / 0);
       E.actions.add({
         id: `iss-salir`,
         radius: 1.6,

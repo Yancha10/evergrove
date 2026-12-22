@@ -196,3 +196,11 @@ Ganchos nuevos del juego:
 - `"chat": { "shards": 4 }` reparte a la gente en 4 copias de cada zona; cada navegador cae
   siempre en la misma. Para 1.000 personas: plan de pago de Supabase sin tope de gasto o un
   servidor de presencia propio (ver la auditoría).
+
+## Rama memorial-esencial: estación, auroras, botones y planetitas
+
+- `estacion-espacial.js`: la estación se dibuja ampliada (`K = 3.2`). Las coordenadas propias siguen en metros reales; `W()`, `board()`, `local()` y `dist()` convierten. La tripulación conserva su tamaño humano.
+- `lv.deck()` admite `room: { m, h }`: límites de pared y techo para la cámara.
+- `auroras.js`: cortinas más altas, resplandor ancho y `gain`. En la Tierra se ven en todo el mapa las noches despejadas; `env.aurora` indica que se ha elegido el tiempo «Aurora».
+- `interfaz-clara.js`: botones de cristal con el nombre dentro y los tres de arriba en una sola pastilla.
+- `planetas-detalle.js`: Brío (sendero con lomas, vallas y refugio) y Ocaso (cielo de atardecer y farolillos por visita, guardados en `ocaso-farolillos`).

@@ -38976,7 +38976,18 @@ vec2 alongWind() {
               if (Math.abs(t) > e.x + 0.4 || r < e.z0 - 1.2 || r > e.z1 + 0.35 || n > (e.top ?? 8.8) - 0.15 || n < 0.22)
                 return !0;
             } else if (this.lvDeck) {
-              if (n < this.lvDeck.y + 0.16 || n < z(t, r) + 0.16) return !0;
+              if (n < this.lvDeck.y + 0.16 || (!this.lvDeck.room && n < z(t, r) + 0.16)) return !0;
+              // Esencial: en cubiertas con techo (la estación) la cámara no atraviesa paredes ni techo
+              let lvR = this.lvDeck.room;
+              if (lvR) {
+                let dx = t - this.lvDeck.x,
+                  dz = r - this.lvDeck.z,
+                  c = Math.cos(this.lvDeck.yaw),
+                  s = Math.sin(this.lvDeck.yaw),
+                  lx = dx * c - dz * s,
+                  lz = dx * s + dz * c;
+                if (Math.abs(lx - this.lvDeck.ox) > this.lvDeck.hx + lvR.m || Math.abs(lz) > this.lvDeck.hz + lvR.m || n > this.lvDeck.y + lvR.h) return !0;
+              }
             } else if (this.perch) return n < this.perch.y + 0.16;
             else if (this.boat) return n < ti + 0.1;
             else if (this.inside) {
@@ -39084,6 +39095,7 @@ vec2 alongWind() {
       light: dt(t) ? 0.04 + 0.035 * f : f,
       golden: dt(t) ? 0 : p,
       weather: h,
+      aurora: (r?.weather ?? e.weather) === 6, // Esencial: «Aurora» elegida en Ajustes, también fuera de los Altos
       seed: i,
       snow: g,
       wind: _,
@@ -48410,7 +48422,7 @@ void main(){
               (f.facing.copy(u), f.forward.copy(u));
             } else if (e && o.yaw !== e.yaw)
               (f.facing.applyAxisAngle(f.up, o.yaw - e.yaw).normalize(), f.forward.applyAxisAngle(f.up, o.yaw - e.yaw).normalize());
-            f.lvDeck = { x: o.x, y: o.y, z: o.z, yaw: o.yaw, hx: o.hx, hz: o.hz, ox: n };
+            f.lvDeck = { x: o.x, y: o.y, z: o.z, yaw: o.yaw, hx: o.hx, hz: o.hz, ox: n, room: o.room ?? null }; // Esencial: room = { m, h } mantiene la cámara dentro (estación espacial)
             (f.pos.set(o.x + i, o.y, o.z + a), f.last.copy(f.pos));
             return !0;
           },
