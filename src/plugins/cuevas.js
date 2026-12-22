@@ -1324,7 +1324,7 @@
           salas,
           tuneles,
           luces,
-          ambiente: { niebla: `#0a0908`, densidad: 0.04, ambiente: `#211b15`, farol: [1.05, 0.82, 0.55, 3.4] },
+          ambiente: { niebla: `#0a0908`, densidad: 0.04, ambiente: `#2e261d`, farol: [1.05, 0.82, 0.55, 4] },
           aguas: [
             { x: -13, z: 31, r: 16, vol: 0.9 },
             { x: 4, z: 21, r: 6, vol: 0.25 },
@@ -1633,7 +1633,7 @@
           salas,
           tuneles,
           luces,
-          ambiente: { niebla: `#090b08`, densidad: 0.035, ambiente: `#1b1e15`, farol: [1, 0.86, 0.62, 3.2], relleno: `#8aa07a` },
+          ambiente: { niebla: `#090b08`, densidad: 0.035, ambiente: `#282c1f`, farol: [1, 0.86, 0.62, 4], relleno: `#8aa07a` },
           aguas: [
             { x: 13, z: 9.2, r: 13, vol: 1 },
             { x: 18, z: 47.9, r: 7, vol: 0.5 },
