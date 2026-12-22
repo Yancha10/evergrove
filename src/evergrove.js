@@ -36825,7 +36825,11 @@ vec2 alongWind() {
       r = n ? pw : fw;
     t();
     let i = r[(e.id * 7 + (e.id >> 3)) % r.length];
-    return { title: `Casa dos ${xC[Math.floor(t() * xC.length)]} · ${i.name}`, trade: i, barn: n };
+    // Interiores: el plugin «interiores» puede elegir otro cuarto según el tipo de edificio.
+    let lvF = xC[Math.floor(t() * xC.length)],
+      lvI = globalThis.Evergrove?._interior?.(e, { family: lvF, trade: i, barn: n, homes: fw, barns: pw, storeys: lvStoreys(e), look: lvLook[e.id] });
+    if (lvI?.trade) return { title: lvI.title ?? `Casa dos ${lvF} · ${lvI.trade.name}`, trade: lvI.trade, barn: lvI.barn ?? n };
+    return { title: `Casa dos ${lvF} · ${i.name}`, trade: i, barn: n };
   }
   function hw(e, t, n) {
     let r = new W();
@@ -36839,7 +36843,7 @@ vec2 alongWind() {
       d = { b: s, g: c, rng: i, objects: n, root: r, accent: u, wall: l },
       p = n.length,
       m = f(t.id * 31 + 5)() > 0.5,
-      h = o || !!a.bar || i() > 0.72,
+      h = o || !!a.bar || !!a.lvStone || i() > 0.72,
       g = CC[(i() * CC.length) | 0],
       lv2 = !o && lvStoreys(t) === 2;
     ((d.lvStair = lv2), (d.lvZone = lv2 ? { x0: -6, x1: -3.3, z0: -3.7, z1: 3.9 } : null));
@@ -36886,8 +36890,8 @@ vec2 alongWind() {
           r.add(n),
           y.push(n));
       }
-    (o || a.bar || lvRug(d, 0, 0.9, 2.6 + i() * 1.2, 1.8 + i() * 0.8), a.draw(d));
-    let b = !!a.bar || [`a biblioteca`, `a casa do mariñeiro`, `o estudio de fotografía`, `o forno de pan`].includes(a.name);
+    (o || a.bar || a.lvSolo || lvRug(d, 0, 0.9, 2.6 + i() * 1.2, 1.8 + i() * 0.8), a.draw(d));
+    let b = !!a.bar || !!a.lvSolo || [`a biblioteca`, `a casa do mariñeiro`, `o estudio de fotografía`, `o forno de pan`].includes(a.name);
     if (!o && !b) {
       let e = i() > 0.5 ? 1 : -1,
         lvZ = lv2 && e < 0 ? -2.4 : 1.3;
@@ -36936,7 +36940,7 @@ vec2 alongWind() {
       let n = new ny(0xffc27e, o ? 9 : 7.2, 9);
       (n.position.set(e, 3.6, t), r.add(n));
     }
-    let S = [`a lareira da familia`, `a casa do mariñeiro`, `a casa dos animais`, `o forno de pan`].includes(a.name),
+    let S = !!a.lvFire || [`a lareira da familia`, `a casa do mariñeiro`, `a casa dos animais`, `o forno de pan`].includes(a.name),
       C = new ny(0xff9a48, S ? 16 : 5, 9);
     lv2 && !globalThis.__lvSkipStair && lvHouseStair(s, c, { wood: X, step: J(g, `#d9b38c`, 0.3), accent: u });
     if ((C.position.set(0, 1.2, -3.1), r.add(C), r.add(s.build(e.lit), c.build(e.glow, !1)), m)) {
