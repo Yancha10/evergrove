@@ -84,7 +84,7 @@ header nav .tool.lv-etq:hover{background:rgba(255,255,255,.1)!important}
         [`Día y tiempo`, /^(Hora|Estación|Tiempo|Fiestas)/],
         [`Imagen y sonido`, /^(Calidad|Activar sonido|Reducir movimiento|Minimapa|Atenuar|Volumen|Música|Ambiente|Sensibilidad|Invertir)/i],
         [`Gente`, /^(Chat de cercanía|Voz de cercanía)/],
-        [`Tus recuerdos`, /^(Guardar mis|Un momento de calma|Unirme|Borrar mis datos|Privacidad)/],
+        [`Tus recuerdos`, /^(Guardar mis|Un momento de calma|Unirme|Borrar mis datos|Privacidad|Mi llave|Tengo una llave|Descargar una copia|Recuperar de una copia)/],
       ];
       function ordenarAjustes(dlg) {
         const h = dlg.querySelector(`h2`);

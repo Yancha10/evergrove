@@ -122,3 +122,12 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - **Mando** (plugin `mando`): se juega con mando de Xbox, PlayStation, Switch, Steam Deck o genérico.
   Andar, mirar, correr, volar, bici, acciones y todos los menús. La palanca táctil se esconde al
   usarlo y vuelve al tocar la pantalla. Ayuda y ajustes en «A tu ritmo».
+
+## Seguridad y revisión (22 de diciembre)
+- **Revisar desde el móvil** en `…/#revisar`: aprobar, devolver con motivo, retirar, ver avisos y
+  pausar los recuerdos nuevos. Se entra autorizando un código en Supabase, sin contraseñas. Los
+  recuerdos privados no se ven desde ahí. No se puede aprobar algo que ha cambiado mientras se miraba.
+- **Llave de recuperación** para no perder los recuerdos al cambiar de móvil.
+- **Copia descargable** que se abre como una página y se puede volver a cargar.
+- **Servidor**: comprueba lo que se guarda, avisos por conexiones distintas, intentos de códigos
+  limitados y limpieza diaria (`20261222140000_evergrove_seguridad.sql`; hay que aplicarla antes de publicar).

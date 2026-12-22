@@ -8,7 +8,7 @@
 //   * Familia: un código de 7 días para que otra persona pueda cuidarlo también.
 //   * Quién ha pasado: visitas de la semana (solo las ve quien lo cuida) y velas y
 //     flores que dejan otros, que duran 7 días.
-//   * Avisar de un problema en recuerdos ajenos; con tres avisos se retira hasta revisar.
+//   * Avisar de un problema en recuerdos ajenos; con avisos de tres conexiones se retira hasta revisar.
 //   * «Borrar mis datos de la nube».
 // Necesita la migración supabase/migrations/20261222000000_evergrove_recuerdos.sql y
 // "recuerdos": { "nube": true } en evergrove.config.json. Sin eso no hace nada.
@@ -23,7 +23,8 @@
         api = E.api;
       if (!R?.nubeDisponible?.() || !ui?.button || !api?.memorials?.add) return;
       let on = E.storage.get(`nube:on`, !1);
-      const estado = new Map(); // id -> status en la nube
+      const estado = new Map(), // id -> status en la nube
+        notas = new Map(); // id -> mensaje de quien revisa
       const subidos = E.storage.get(`nube:subidos`, {}); // huella -> ruta
       const KIND = { vela: `una vela`, flor: `una flor`, estrella: `una estrella`, hueso: `un hueso`, pluma: `una pluma` };
 
@@ -105,7 +106,7 @@
           c && estado.set(id, c.status);
         }
         const r = (await R.rpc(`eg_mem_save`, { p_id: id, p_data: await empaquetar(m), p_x: s.x, p_z: s.z, p_yaw: s.yaw, p_public: pub }))?.[0];
-        r && estado.set(id, r.status);
+        r && (estado.set(id, r.status), E.bus.emit(`nube:guardado`, { id }));
         return r;
       }
       async function vaciar() {
@@ -131,6 +132,11 @@
       async function cargarMios() {
         const rows = (await R.rpc(`eg_mem_mine`)) ?? [];
         let n = 0;
+        // Por qué se devolvió o retiró alguno (si el servidor aún no lo sabe decir, nada)
+        R.rpc(`eg_mem_notas`).then((l) => {
+          for (const x of l ?? []) notas.set(x.id, x.nota);
+          l?.length && ui.notify(`Hay un mensaje de la revisión en la ficha de «${api.memorials.get(l[0].id)?.name ?? `tu recuerdo`}».`);
+        }, () => {});
         for (const row of rows) {
           estado.set(row.id, row.status);
           if (api.memorials.get(row.id)) continue;
@@ -150,7 +156,7 @@
         const nid = api.memorials.add({ ...m, id: row.id, role: row.mine ? `owner` : `visitor` }, { x: row.x, z: row.z, yaw: row.yaw });
         return nid ? api.memorials.get(nid) : null;
       }
-      E.nube = { traer, guardar, activa: () => on };
+      E.nube = { traer, guardar, activa: () => on, recargar: cargarMios };
 
       // ---------- Visitas ----------
       const visitadoHoy = new Set();
@@ -168,7 +174,7 @@
       });
 
       // ---------- Ficha ----------
-      const TXT = { privado: `Guardado en la nube · solo lo ves tú y tu familia`, pendiente: `Pendiente de revisión para ser público`, publicado: `Público · cualquiera con su enlace puede visitarlo`, retirado: `Retirado hasta revisarlo (ha recibido avisos)` };
+      const TXT = { privado: `Guardado en la nube · solo lo ves tú y tu familia`, pendiente: `Pendiente de revisión para ser público`, publicado: `Público · cualquiera con su enlace puede visitarlo`, retirado: `Retirado: ahora solo lo ves tú y tu familia` };
       E.bus.on(`card`, ({ memorial: m, mine, content }) => {
         if (!on) return;
         const st = estado.get(m.id);
@@ -177,13 +183,14 @@
         box.append(ui.el(`h3`, cuida ? `Guardado` : `Dejarle algo`));
         if (cuida) {
           box.append(ui.el(`p`, st ? TXT[st] : sinSitio.has(m.id) ? `Solo en este dispositivo. Mañana se intentará guardar en la nube.` : `Guardándose…`, `muted`));
+          (st === `privado` || st === `retirado`) && notas.get(m.id) && box.append(ui.el(`p`, `Mensaje de la revisión: ` + notas.get(m.id)));
           visitas.get(m.id) > 1 && box.append(ui.el(`p`, `Esta semana han pasado ${visitas.get(m.id)} personas a visitarle.`));
           const row = ui.el(`div`, ``, `row`);
           if (st === `privado`)
             row.append(
               ui.button(`Hacerlo público`, async () => {
                 try {
-                  (await guardar(m.id, !0), ui.close(), ui.notify(`Enviado a revisión. Cuando se apruebe, su enlace funcionará para todo el mundo.`));
+                  (await guardar(m.id, !0), notas.delete(m.id), ui.close(), ui.notify(`Enviado a revisión. Cuando se apruebe, su enlace funcionará para todo el mundo.`));
                 } catch {
                   ui.notify(`No se ha podido guardar ahora. Inténtalo en un rato.`);
                 }
@@ -264,7 +271,8 @@
             code,
             ui.button(`Unirme a un recuerdo`, async () => {
               try {
-                (await R.rpc(`eg_mem_join`, { p_code: code.value }), await cargarMios(), ui.notify(`Ya cuidas este recuerdo con su familia.`));
+                if (!(await R.rpc(`eg_mem_join`, { p_code: code.value }))) throw 0;
+                (await cargarMios(), ui.notify(`Ya cuidas este recuerdo con su familia.`));
               } catch {
                 ui.notify(`Ese código no vale o ha caducado.`);
               }

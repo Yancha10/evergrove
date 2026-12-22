@@ -19,8 +19,9 @@
           `Si activas la nube`,
           `Se guardan los recuerdos que creas (nombre, palabras, fechas, fotos, sonidos y su sitio), las velas y visitas que dejas y un número al azar que te identifica en este navegador. No pedimos tu nombre ni tu correo. Está en Supabase, en Fráncfort (Unión Europea), y solo sirve para que tus recuerdos vuelvan.`,
         ],
-        nube && [`Privado o público`, `Un recuerdo es privado hasta que pulsas «Hacerlo público», y antes de verse lo revisa una persona. Público quiere decir que cualquiera con su enlace puede verlo: no pongas direcciones, teléfonos ni fotos donde se reconozca a alguien que no quiera salir.`],
-        nube && [`Para evitar abusos`, `Hay un tope de recuerdos por persona y por conexión. Para contarlo guardamos una huella cifrada de tu conexión, no su dirección; cambia cada día y se borra a los pocos días.`],
+        nube && [`Privado o público`, `Un recuerdo es privado hasta que pulsas «Hacerlo público», y antes de verse lo revisa una persona, que ve sus fotos y palabras. Los privados no los puede abrir desde la revisión. Público quiere decir que cualquiera con su enlace puede verlo: no pongas direcciones, teléfonos ni fotos donde se reconozca a alguien que no quiera salir.`],
+        nube && [`Si pierdes el móvil`, `No sabemos quién eres, así que no podemos devolverte tus recuerdos si nos lo pides. Crea tu llave de recuperación en «A tu ritmo → Tus recuerdos» (nosotros solo guardamos su huella, no la llave) y descarga una copia de vez en cuando.`],
+        nube && [`Para evitar abusos`, `Hay un tope de recuerdos por persona y por conexión. Para contarlo, y para que nadie retire un recuerdo ajeno a base de avisos, guardamos una huella cifrada de tu conexión, no su dirección; cambia cada día y se borra a los pocos días.`],
         [
           `Hablar con otras personas`,
           `El chat de cercanía lo lee quien esté cerca en ese momento y no lo guardamos. La voz de cercanía conecta tu dispositivo directamente con el de quien te oye: esa persona, y un servicio de Google que ayuda a establecer la llamada, pueden ver tu dirección de internet. Está apagada hasta que la enciendes. Los mensajes entre «Amigos» se guardan hasta que borras tus datos.`,
