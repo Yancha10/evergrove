@@ -1,0 +1,281 @@
+// Recorridos que se prueban en Evergrove, igual en el navegador (Playwright) que sin él (jsdom).
+// Cada escenario recibe «d», un manejador con las mismas órdenes en los dos motores:
+//   d.pulsar(texto)            pulsa un botón por su nombre visible
+//   d.clic(selector)           pulsa un elemento concreto
+//   d.escribir(selector, txt)  escribe en un campo        d.elegir(selector, valor)  elige en un desplegable
+//   d.tecla(código)            pulsa una tecla (KeyV, KeyE...)   d.mantener([códigos], ms) las mantiene
+//   d.palanca(dx, dy, ms)      mueve la palanca táctil del móvil
+//   d.esperar(ms)              deja correr el juego       d.hasta(fn, { ms, que })  espera a que fn sea cierta
+//   d.evaluar(fn, ...args)     ejecuta fn dentro de la página y devuelve su resultado
+//   d.recargar()               vuelve a abrir la página conservando lo guardado en el navegador
+//   d.movil, d.motor           tamaño y motor en el que se prueba
+// Solo se usan datos ficticios. Nada se envía fuera: las pruebas no tienen red.
+
+const ok = (cond, msg) => {
+  if (!cond) throw new Error(msg);
+};
+const jugador = (d) => d.evaluar(() => Evergrove.api.lv.player());
+
+// Andar hacia delante: con teclado en escritorio y con la palanca táctil en el móvil.
+async function andar(d, ms, { rapido = false } = {}) {
+  if (d.movil) await d.palanca(0, rapido ? -1 : -0.7, ms);
+  else await d.mantener(rapido ? [`ShiftLeft`, `KeyW`] : [`KeyW`], ms);
+}
+// Botón de acción («Entrar · …», «Salir a la calle»): tecla E en escritorio, tocarlo en el móvil.
+async function accion(d) {
+  if (d.movil) {
+    const m = await d.evaluar(() => __pr.tocable(document.querySelector(`.action`)));
+    ok(!m, `el botón de acción no se puede tocar: ${m}`);
+    await d.clic(`.action`);
+  } else await d.tecla(`KeyE`);
+}
+const textoAccion = (d) => d.evaluar(() => { const a = document.querySelector(`.action`); return a && !a.hidden ? a.textContent.trim() : ``; });
+
+// Abre un apartado plegable («Imagen y sonido»…) de una ventana si está cerrado.
+async function apartado(d, nombre) {
+  const abierto = await d.evaluar((n) => [...document.querySelectorAll(`dialog[open] details`)].find((x) => __pr.norm(x.querySelector(`summary`)?.textContent) === __pr.norm(n))?.open ?? null, nombre);
+  if (abierto === null) throw new Error(`no hay apartado «${nombre}»`);
+  if (!abierto) await d.pulsar(nombre, { exacto: true, dentro: `dialog` });
+}
+
+async function ir(d, sitio) {
+  await d.evaluar((s) => Evergrove.api.go(s), sitio);
+  await d.esperar(1500);
+  await d.hasta(() => Evergrove.api.lv.player().space === `earth` && !Evergrove.api.lv.player().inside, { ms: 20000, que: `llegar a ${sitio}` });
+}
+
+export const escenarios = [
+  {
+    id: `arranque`,
+    nombre: `Arranca el juego y se ve la pantalla principal`,
+    async run(d) {
+      await d.hasta(() => !!globalThis.Evergrove?.api?.lv && !document.querySelector(`#loader:not(.done)`), { ms: 60000, que: `que termine de cargar` });
+      const n0 = await d.evaluar(() => __pr.contarFotogramas());
+      await d.esperar(2000);
+      const n1 = await d.evaluar(() => __pr.contarFotogramas());
+      ok(n1 > n0, `el juego no dibuja fotogramas`);
+      const plugins = await d.evaluar(() => Evergrove.plugins.filter((p) => p.started).length);
+      ok(plugins >= 30, `solo han arrancado ${plugins} plugins`);
+      const p = await jugador(d);
+      ok(p.space === `earth` && Number.isFinite(p.x + p.y + p.z), `el paseante no está en la Tierra: ${JSON.stringify(p)}`);
+      const botones = await d.evaluar(() => __pr.botones());
+      for (const b of [`mapa`, `recuerdos`, `ajustes`, `crear su recuerdo`, `volar`]) ok(botones.includes(b), `falta el botón «${b}». Hay: ${botones.join(` · `)}`);
+      if (d.motor === `navegador`) {
+        // Con la página pintada de verdad: que los botones principales se puedan tocar.
+        const malos = await d.evaluar(() =>
+          [`mapa`, `recuerdos`, `ajustes`, `crear su recuerdo`, `volar`]
+            .map((q) => [q, __pr.pulsables(q, true)[0]])
+            .map(([q, el]) => [q, el ? __pr.tocable(el) : `no está`])
+            .filter(([, m]) => m),
+        );
+        ok(!malos.length, `botones que no se pueden tocar: ${malos.map((m) => m.join(`: `)).join(`; `)}`);
+      }
+      return `${n1 - n0} fotogramas en 2 s, ${plugins} plugins`;
+    },
+  },
+  {
+    id: `recuerdo`,
+    nombre: `Crear un recuerdo en tres pasos`,
+    async run(d) {
+      const antes = await d.evaluar(() => Evergrove.api.memorials.mine().length);
+      await d.pulsar(`Crear su recuerdo`, { exacto: true });
+      ok((await d.evaluar(() => __pr.ventana())) === `crear su recuerdo`, `no se abre «Crear su recuerdo»`);
+      // Sin nombre no deja seguir
+      await d.pulsar(`Siguiente`, { dentro: `dialog` });
+      ok(await d.evaluar(() => !!document.querySelector(`dialog[open] input[placeholder^="Por ejemplo"]`)), `deja seguir sin nombre`);
+      await d.escribir(`dialog[open] input[placeholder^="Por ejemplo"]`, `Toby (prueba)`);
+      await d.pulsar(`Gato`, { exacto: true, dentro: `dialog` });
+      await d.pulsar(`Siguiente`, { dentro: `dialog` });
+      await d.pulsar(`Corazón`, { exacto: true, dentro: `dialog` });
+      await d.pulsar(`Jade`, { exacto: true, dentro: `dialog` });
+      await d.pulsar(`Siguiente`, { dentro: `dialog` });
+      await d.escribir(`dialog[open] input[placeholder="Siempre a nuestro lado"]`, `Dato ficticio de prueba`);
+      await d.pulsar(`Crear su recuerdo`, { exacto: true, dentro: `dialog` });
+      await d.hasta((n) => Evergrove.api.memorials.mine().length > n, { ms: 10000, que: `que aparezca el recuerdo nuevo` }, antes);
+      const m = await d.evaluar(() => Evergrove.api.memorials.mine().at(-1));
+      ok(m.name === `Toby (prueba)`, `nombre guardado: ${m.name}`);
+      ok(m.species === `Gato` && m.design === `heart` && m.look?.material === `jade`, `datos guardados: ${m.species}, ${m.design}, ${m.look?.material}`);
+      ok(m.epitaph === `Dato ficticio de prueba`, `palabras guardadas: ${m.epitaph}`);
+      const lejos = await d.evaluar((id) => { const p = Evergrove.api.lv.player(), s = Evergrove.api.memorials.spots().find((s) => s.id === id); return s ? Math.hypot(s.x - p.x, s.z - p.z) : -1; }, m.id);
+      ok(lejos >= 0 && lejos < 25, `el recuerdo queda a ${lejos.toFixed?.(1)} m (debería estar cerca)`);
+      return `«${m.name}» a ${lejos.toFixed(1)} m`;
+    },
+  },
+  {
+    id: `mapa`,
+    nombre: `Abrir el mapa y viajar a Belesar y a Burgueira`,
+    async run(d) {
+      await d.pulsar(`Mapa`, { exacto: true });
+      ok(/mapa/.test((await d.evaluar(() => __pr.ventana())) ?? ``), `no se abre el mapa`);
+      await d.pulsar(`Belesar`, { dentro: `dialog` });
+      await d.hasta(() => { const p = Evergrove.api.lv.player(); return Math.hypot(p.x - 4500, p.z - 5230) < 400; }, { ms: 20000, que: `llegar a Belesar` });
+      await d.esperar(500);
+      if (await d.evaluar(() => __pr.ventana())) await d.pulsar(`Cerrar`, { dentro: `dialog` });
+      await d.pulsar(`Mapa`, { exacto: true });
+      await d.pulsar(`Burgueira`, { dentro: `dialog` });
+      await d.hasta(() => { const p = Evergrove.api.lv.player(); return Math.hypot(p.x - 800, p.z - 3000) < 400; }, { ms: 20000, que: `llegar a Burgueira` });
+      await d.esperar(500);
+      if (await d.evaluar(() => __pr.ventana())) await d.pulsar(`Cerrar`, { dentro: `dialog` });
+      ok(!(await d.evaluar(() => __pr.ventana())), `el mapa no se cierra`);
+      const p = await jugador(d);
+      return `en Burgueira (${p.x.toFixed(0)}, ${p.z.toFixed(0)})`;
+    },
+  },
+  {
+    id: `ajustes`,
+    nombre: `Cambiar los ajustes y que se recuerden al volver`,
+    async run(d) {
+      await d.pulsar(`Ajustes`, { exacto: true });
+      ok((await d.evaluar(() => __pr.ventana())) === `a tu ritmo`, `no se abre «A tu ritmo»`);
+      // «Calidad» y «Reducir movimiento» están en el apartado plegado «Imagen y sonido»
+      await apartado(d, `Imagen y sonido`);
+      const cal = await d.evaluar(() => __pr.campo(`Calidad`));
+      ok(cal, `no encuentro «Calidad»`);
+      // Se elige una calidad distinta de la que hay (Baja, o Media si ya estaba en Baja)
+      const [valor, nivel] = (await d.evaluar((s) => __pr.valor(s), cal)) === `low` ? [`medium`, 1] : [`low`, 0];
+      await d.elegir(cal, valor);
+      const mov = await d.evaluar(() => __pr.campo(`Reducir movimiento`));
+      ok(mov && (await d.evaluar((s) => __pr.valor(s), mov)) === false, `«Reducir movimiento» no empieza apagado`);
+      await d.clic(mov);
+      await d.esperar(300);
+      ok((await d.evaluar(() => Evergrove.api.lv.quality())) === nivel, `la calidad no cambia a «${valor}»`);
+      ok(await d.evaluar(() => Evergrove.api.lv.calm()), `no se activa «Reducir movimiento»`);
+      await d.pulsar(`Cerrar`, { dentro: `dialog` });
+      ok(!(await d.evaluar(() => __pr.ventana())), `«A tu ritmo» no se cierra`);
+      await d.recargar();
+      await d.hasta(() => !!globalThis.Evergrove?.api?.lv, { ms: 60000, que: `que vuelva a cargar` });
+      ok((await d.evaluar(() => Evergrove.api.lv.quality())) === nivel, `al volver no se recuerda la calidad «${valor}»`);
+      ok(await d.evaluar(() => Evergrove.api.lv.calm()), `al volver no se recuerda «Reducir movimiento»`);
+      await d.pulsar(`Ajustes`, { exacto: true });
+      await apartado(d, `Imagen y sonido`);
+      ok((await d.evaluar(() => __pr.valor(__pr.campo(`Calidad`)))) === valor, `el desplegable no muestra «${valor}»`);
+      ok((await d.evaluar(() => __pr.valor(__pr.campo(`Reducir movimiento`)))) === true, `la casilla no sale marcada`);
+      return `calidad «${valor}» y movimiento reducido recordados`;
+    },
+  },
+  {
+    id: `volar`,
+    nombre: `Despegar, volar, subir y aterrizar`,
+    async run(d) {
+      const p0 = await jugador(d);
+      if (d.movil) await d.pulsar(`Volar`, { exacto: true });
+      else await d.tecla(`KeyV`);
+      await d.hasta(() => Evergrove.api.lv.player().flying, { ms: 5000, que: `despegar` });
+      await d.hasta((y) => Evergrove.api.lv.player().y > y + 5, { ms: 10000, que: `subir al despegar` }, p0.y);
+      const p1 = await jugador(d);
+      if (!d.movil) {
+        await d.mantener([`Space`], 1500);
+        const p2 = await jugador(d);
+        ok(p2.y > p1.y + 1, `con Espacio no sube (de ${p1.y.toFixed(1)} a ${p2.y.toFixed(1)})`);
+      }
+      await andar(d, 2000);
+      const p3 = await jugador(d);
+      const recorrido = Math.hypot(p3.x - p1.x, p3.z - p1.z);
+      ok(recorrido > 3, `volando no avanza (${recorrido.toFixed(1)} m)`);
+      // En el móvil el botón «Volar» pasa a llamarse «Aterrizar»
+      if (d.movil) await d.pulsar(`Aterrizar`, { exacto: true });
+      else await d.tecla(`KeyV`);
+      await d.hasta(() => { const p = Evergrove.api.lv.player(); return !p.flying && Math.abs(p.y - Evergrove.api.lv.ground(p.x, p.z)) < 2.5; }, { ms: 30000, que: `aterrizar` });
+      return `subió ${(p1.y - p0.y).toFixed(1)} m, avanzó ${recorrido.toFixed(1)} m y aterrizó`;
+    },
+  },
+  ...[
+    [`burgueira`, `Burgueira`],
+    [`belesar`, `Belesar`],
+    [`eiras`, `As Eiras`],
+  ].map(([sitio, nombre]) => ({
+    id: `casa-${sitio}`,
+    nombre: `Entrar en una casa de ${nombre} y salir`,
+    async run(d) {
+      await ir(d, sitio);
+      // Las casas con puerta más cercanas; se prueba hasta que una deje entrar.
+      const casas = await d.evaluar(() => {
+        const lv = Evergrove.api.lv, p = lv.player();
+        return lv.houses()
+          .map((h) => ({ id: h[0], x: h[3], z: h[4], puerta: lv.door(h[0]) }))
+          .filter((h) => h.puerta)
+          .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))
+          .slice(0, 6);
+      });
+      ok(casas.length, `no hay casas con puerta en ${nombre}`);
+      const fallos = [];
+      for (const c of casas) {
+        let [px, pz] = c.puerta, ux = px - c.x, uz = pz - c.z;
+        const L = Math.hypot(ux, uz) || 1;
+        ((ux /= L), (uz /= L));
+        // Se pone a 3 m de la puerta, mirándola, y anda hasta que aparece «Entrar».
+        const rumbo = (Math.atan2(-ux, uz) * 180) / Math.PI;
+        const llego = await d.evaluar((x, z, r) => Evergrove.api.lv.teleport(x, z, r), px + ux * 3, pz + uz * 3, rumbo);
+        if (!llego) { fallos.push(`${c.id}: no hay sitio delante`); continue; }
+        await d.esperar(400);
+        let texto = ``;
+        for (let i = 0; i < 14 && !texto.startsWith(`Entrar`); i++) {
+          await andar(d, 350);
+          texto = await textoAccion(d);
+        }
+        if (!texto.startsWith(`Entrar`)) { fallos.push(`${c.id}: no sale «Entrar»`); continue; }
+        await accion(d);
+        try {
+          await d.hasta(() => Evergrove.api.lv.player().inside, { ms: 6000, que: `estar dentro` });
+        } catch {
+          fallos.push(`${c.id}: «${texto}» no lleva dentro`);
+          continue;
+        }
+        const dentro = await jugador(d);
+        await d.esperar(600);
+        // La salida está junto a la puerta, a la espalda: se retrocede hasta que aparece «Salir a la calle».
+        let salir = await textoAccion(d);
+        for (let i = 0; i < 16 && !/^Salir/.test(salir); i++) {
+          if (d.movil) await d.palanca(0, 0.7, 300);
+          else await d.mantener([`KeyS`], 300);
+          salir = await textoAccion(d);
+        }
+        ok(/^Salir/.test(salir), `dentro de la casa ${c.id} no aparece «Salir a la calle»`);
+        await accion(d);
+        await d.hasta(() => { const p = Evergrove.api.lv.player(); return !p.inside && p.space === `earth`; }, { ms: 6000, que: `salir a la calle` });
+        const fuera = await jugador(d);
+        const junto = Math.hypot(fuera.x - px, fuera.z - pz);
+        ok(junto < 10, `al salir aparece a ${junto.toFixed(1)} m de la puerta`);
+        return `${texto} (${dentro.space})${fallos.length ? `; antes falló: ${fallos.join(`; `)}` : ``}`;
+      }
+      throw new Error(`no se pudo entrar en ninguna casa: ${fallos.join(`; `)}`);
+    },
+  })),
+  {
+    id: `puente`,
+    nombre: `Cruzar andando el puente de Belesar`,
+    async run(d) {
+      await ir(d, `belesar`);
+      const pu = await d.evaluar(() => {
+        const { a, b } = Evergrove.api.lv.bridges()[0];
+        const L = Math.hypot(b[0] - a[0], b[2] - a[2]);
+        return { a, b, L, ux: (b[0] - a[0]) / L, uz: (b[2] - a[2]) / L };
+      });
+      ok(pu.L > 50, `el puente mide ${pu.L} m`);
+      // Que debajo haya río de verdad (si no, la prueba no diría nada).
+      const mx = (pu.a[0] + pu.b[0]) / 2, mz = (pu.a[2] + pu.b[2]) / 2;
+      ok(await d.evaluar((x, z, ux, uz) => Evergrove.api.lv.wet(x - uz * 12, z + ux * 12) || Evergrove.api.lv.wet(x + uz * 12, z - ux * 12), mx, mz, pu.ux, pu.uz), `junto al puente no hay agua`);
+      // En el móvil se cruza al revés, de la orilla este a la oeste.
+      const [o, f, sx, sz] = d.movil ? [pu.b, pu.a, -pu.ux, -pu.uz] : [pu.a, pu.b, pu.ux, pu.uz];
+      const rumbo = (Math.atan2(sx, -sz) * 180) / Math.PI;
+      ok(await d.evaluar((x, z, r) => Evergrove.api.lv.teleport(x, z, r), o[0] - sx * 6, o[2] - sz * 6, rumbo), `no se puede llegar al estribo`);
+      await d.esperar(400);
+      let s = -6, minY = 1 / 0, mojado = false;
+      for (let i = 0; i < 160 && s < pu.L + 4; i++) {
+        await andar(d, 1000, { rapido: true });
+        const p = await d.evaluar(() => { const lv = Evergrove.api.lv, p = lv.player(); return { ...p, wet: lv.wet(p.x, p.z) }; });
+        const s2 = (p.x - o[0]) * sx + (p.z - o[2]) * sz;
+        ok(s2 > s - 0.5, `el paseante retrocede o se atasca en el metro ${s.toFixed(1)}`);
+        if (s2 > 2 && s2 < pu.L - 2) minY = Math.min(minY, p.y);
+        mojado ||= p.wet;
+        ok(!mojado, `cae al agua en el metro ${s2.toFixed(1)}`);
+        ok(i < 20 || s2 > 1, `no avanza hacia el puente`);
+        s = s2;
+      }
+      ok(s >= pu.L + 4, `se queda en el metro ${s.toFixed(1)} de ${pu.L.toFixed(0)}`);
+      const tablero = Math.min(pu.a[1], pu.b[1]);
+      ok(minY > tablero - 0.4, `baja del tablero (y = ${minY.toFixed(2)}, tablero ${tablero.toFixed(2)})`);
+      return `${pu.L.toFixed(0)} m cruzados sin caer`;
+    },
+  },
+];
