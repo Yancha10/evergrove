@@ -170,7 +170,7 @@ Ganchos nuevos del juego:
 | --- | --- |
 | `src/ext/recuerdos.js` | Utilidades: fotos y sonidos reducidos en el móvil, fechas, enlaces, QR y cliente de Supabase con identidad anónima (la misma que «amigos»). |
 | `src/ext/qr.js` | Generador de códigos QR (qrcode-generator, MIT), sin conexión. |
-| `src/ext/recuerdos-ficha.js` | `…/#ficha=<id>`: ficha 2D al instante, sin esperar al 3D (necesita la nube). |
+| `src/ext/ver-ficha.js` | `…/#ficha=<id>`: ficha 2D al instante, sin esperar al 3D (necesita la nube). |
 | `crear-rapido` | «Crear su recuerdo» en tres pasos (foto y nombre, forma y piedra, palabras); se coloca solo en un sitio libre cerca. |
 | `recuerdo-enlace` | En la ficha: copiar su enlace, código QR y placa de 10 × 15 cm con QR para imprimir; abre `#recuerdo=<id>`. |
 | `voz-mascota` | Subir su sonido (ladrido, maullido; < 15 s); suena suave al acercarte a 5 m. |

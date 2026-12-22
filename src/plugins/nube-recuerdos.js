@@ -241,6 +241,8 @@
         try {
           (await R.sesion(), await cargarMios(), ui.notify(`Tus recuerdos se guardan en la nube. Vuelven cada vez que abras el paseo en este navegador.`));
         } catch (e) {
+          // Si el servidor no deja entrar, el interruptor no se queda encendido sin guardar nada.
+          if (/anonymous|signups|disabled/i.test(e.message)) ((on = !1), E.storage.set(`nube:on`, !1));
           ui.notify(/anonymous|signups|disabled/i.test(e.message) ? `La nube aún no está activada en el servidor.` : `No se ha podido conectar ahora.`);
         }
       }
