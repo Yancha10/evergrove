@@ -11,6 +11,17 @@
 // cambia de uno a otro en los cruces, según hacia dónde mire el paseante. Desde Quest
 // se puede salir a caminar por encima de la viga. Mientras se está aquí, el juego
 // dibuja la escena de este plugin (espacio, Tierra y estación) con E._alt().
+// Escala: el paseante del juego mide 1,66 m pero es ancho y robusto (0,95 m de lado a lado
+// con brazos y mochila, el doble que una persona de 1,75 m). Para que se mueva por los módulos
+// como un astronauta de verdad por los suyos, toda la estación se construye en metros reales
+// y se agranda de forma uniforme por K (√(1,66/1,75 · 0,95/0,5) ≈ 1,35): escotillas de casi
+// 2 m, pasillos de 2,8 m de alto, pasamanos a la altura del hombro. Las medidas de abajo son
+// las reales; la geometría cuelga de un grupo escalado y todo lo que se compara con el
+// paseante (cubiertas, cámara, botones, rótulos) pasa por K. La Tierra y el cielo no cambian.
+// El viaje: desde la Tierra no se aparece a bordo de golpe; se ve en unos 7 s despegar una
+// cápsula de tripulación genérica, subir del cielo azul al negro, acercarse a la estación y
+// atracar en el puerto de arriba de Harmony (ver «el viaje» más abajo). Se salta con un toque
+// o una tecla, y con «Reducir movimiento» se llega al momento. La vuelta es inmediata.
 // Coste: unos 40 000 triángulos en cinco mallas, solo se construye al primer viaje.
 // ------------------------------------------------------------------------------
 (function () {
@@ -24,16 +35,22 @@
       const say = (t) => E.ui?.notify?.(t);
       // Origen de la estación en el mundo (en el aire, sobre un rincón vacío del mapa).
       const S = { x: -620, y: 900, z: -640 };
+      // Escala de la estación respecto al paseante (ver la cabecera).
+      const K = 1.35,
+        // medio ancho pisable de los pasillos, en metros del juego: el paseante (0,48 m de
+        // medio ancho) no llega a rozar portátiles ni bolsas de los bastidores
+        LANE = 0.4 / K;
       const FLOOR = -1.05,
         TRUSS_X = 7,
         TRUSS_Y = 4.6,
         TRUSS_H = 2.25;
       // Pasillos pisables (coordenadas propias de la estación).
       const RECTS = [
-        { id: `eje`, cx: -5, cz: 0, hx: 25, hz: 0.6, y: FLOOR, inside: !0 },
-        { id: `harmony`, cx: 14.85, cz: -2.1, hx: 0.6, hz: 10.9, y: FLOOR, inside: !0 },
-        { id: `unity`, cx: 0, cz: -1.6, hx: 0.6, hz: 8.7, y: FLOOR, inside: !0 },
-        { id: `viga`, cx: TRUSS_X, cz: 0, hx: 1.6, hz: 53.5, y: TRUSS_Y + TRUSS_H + 0.04, inside: !1 },
+        { id: `eje`, cx: -5, cz: 0, hx: 25, hz: LANE, y: FLOOR, inside: !0 },
+        { id: `harmony`, cx: 14.85, cz: -2.1, hx: LANE, hz: 10.9, y: FLOOR, inside: !0 },
+        { id: `unity`, cx: 0, cz: -1.5, hx: LANE, hz: 8.6, y: FLOOR, inside: !0 },
+        // la pasarela mide 3,4 m y las barandillas están a 1,75 m del centro
+        { id: `viga`, cx: TRUSS_X, cz: 0, hx: 1.3, hz: 53.5, y: TRUSS_Y + TRUSS_H + 0.04, inside: !1 },
       ];
 
       // ---------------------------------------------------------------- geometría
@@ -150,7 +167,7 @@
       const pick = (a) => a[Math.floor(rnd() * a.length) % a.length];
 
       // ---------------------------------------------------------------- interiores
-      // Un pasillo de 2 x 2,1 m forrado de bastidores, como los módulos de verdad.
+      // Un pasillo de 2 x 2,1 m (reales; K veces más en el juego) forrado de bastidores, como los módulos de verdad.
       // axis x: a = x, w = z (w0 = z del centro). axis z: a = z, w = x.
       function corridor(G, axis, a0, a1, w0, o = {}) {
         const M = (a, y, w) => (axis === `x` ? [a, y, w0 + w] : [w0 + w, y, a]),
@@ -202,10 +219,11 @@
             const kind = o.kind?.(i, sd) ?? Math.floor(rnd() * 6);
             detail(G, axis, M, m, L, sd, face, kind);
             // pasamanos
-            const hp = M(m, 0.32, sd * (face * sd - 0.12));
+            // a la altura del hombro del paseante (1,58 m del suelo una vez escalado)
+            const hp = M(m, 0.12, sd * (face * sd - 0.12));
             axis === `x` ? G.box(hp[0], hp[1], hp[2], L * 0.8, 0.045, 0.045, `#d8c56a`) : G.box(hp[0], hp[1], hp[2], 0.045, 0.045, L * 0.8, `#d8c56a`);
             for (const q of [-0.35, 0.35]) {
-              const b = M(m + q * L, 0.32, sd * (face * sd - 0.06));
+              const b = M(m + q * L, 0.12, sd * (face * sd - 0.06));
               axis === `x` ? G.box(b[0], b[1], b[2], 0.04, 0.04, 0.12, `#b9a85a`) : G.box(b[0], b[1], b[2], 0.12, 0.04, 0.04, `#b9a85a`);
             }
           }
@@ -230,10 +248,10 @@
         const f = face - sd * 0.01;
         if (kind === 0) {
           // portátil en su brazo
-          B(m, 0.02, f - sd * 0.12, 0.05, 0.05, 0.24, `#3c4046`);
-          B(m, -0.02, f - sd * 0.26, 0.42, 0.02, 0.3, `#24272b`);
-          B(m, 0.14, f - sd * 0.12, 0.42, 0.28, 0.02, `#202326`);
-          B(m, 0.14, f - sd * 0.135, 0.36, 0.22, 0.01, pick([`#5fb4ff`, `#7fe0c8`, `#9fc4ff`, `#fff0a8`]));
+          B(m, 0.02, f - sd * 0.06, 0.05, 0.05, 0.12, `#3c4046`);
+          B(m, -0.02, f - sd * 0.2, 0.42, 0.02, 0.24, `#24272b`);
+          B(m, 0.14, f - sd * 0.08, 0.42, 0.28, 0.02, `#202326`);
+          B(m, 0.14, f - sd * 0.095, 0.36, 0.22, 0.01, pick([`#5fb4ff`, `#7fe0c8`, `#9fc4ff`, `#fff0a8`]));
         } else if (kind === 1) {
           // bolsas de carga blancas con correas
           for (let k = 0; k < 2; k++) {
@@ -431,6 +449,7 @@
         const scene = new T.Group(),
           root = new T.Group();
         root.position.set(S.x, S.y, S.z);
+        root.scale.setScalar(K);
         scene.add(root);
         const ext = new Geo(!1),
           inn = new Geo(!0),
@@ -645,13 +664,17 @@
         }
         // astronautas flotando (siluetas sencillas)
         const crew = new Geo(!0);
+        // Miden lo mismo que el paseante (1,66 m una vez escalada la estación) y son algo
+        // más anchos que una persona, como él.
         function astro(x, y, z, rot, shirt) {
           const c = Math.cos(rot),
             s = Math.sin(rot),
-            R = (dx, dy, dz) => [x + dx * c - dz * s, y + dy, z + dx * s + dz * c];
+            a = 1.66 / 1.77 / K,
+            wa = a * 1.25,
+            R = (dx, dy, dz) => [x + (dx * c - dz * s) * wa, y + dy * a, z + (dx * s + dz * c) * wa];
           const B = (dx, dy, dz, sx, sy, sz, h) => {
             const p = R(dx, dy, dz);
-            crew.box(p[0], p[1], p[2], sx, sy, sz, h);
+            crew.box(p[0], p[1], p[2], sx * wa, sy * a, sz * wa, h);
           };
           B(0, 0, 0, 0.36, 0.55, 0.24, shirt);
           B(0, -0.5, 0, 0.32, 0.45, 0.22, `#3d4a5c`);
@@ -725,13 +748,14 @@
           [`Quest`, `Esclusa para salir al espacio`, 0, 5],
           [`Dragon`, `Nave acoplada delante`, 19.6, 0],
         ]) {
-          const sp = label(t, sub, 2.4);
-          sp.position.set(x, 0.72, z);
+          // unos 2 m de ancho, por encima de la cabeza del paseante y bajo el techo
+          const sp = label(t, sub, 2 / K);
+          sp.position.set(x, 0.62, z);
           labels.add(sp);
         }
         root.add(labels);
         // Etiqueta grande fuera, sobre la viga
-        const outLabel = label(`Estación Espacial Internacional`, `Viga de 109 m y ocho alas solares`, 7);
+        const outLabel = label(`Estación Espacial Internacional`, `Viga de 109 m y ocho alas solares`, 6);
         outLabel.position.set(TRUSS_X, TRUSS_Y + 5, -3);
         root.add(outLabel);
 
@@ -839,7 +863,7 @@
       // ---------------------------------------------------------------- a bordo
       let on = !1,
         cur = null;
-      const W = (R) => ({ x: S.x + R.cx, y: S.y + R.y, z: S.z + R.cz, yaw: 0, hx: R.hx, hz: R.hz });
+      const W = (R) => ({ x: S.x + R.cx * K, y: S.y + R.y * K, z: S.z + R.cz * K, yaw: 0, hx: R.hx * K, hz: R.hz * K });
       function setMode(inside) {
         if (!built) return;
         built.shellMesh.visible = !inside;
@@ -853,17 +877,26 @@
         const L = lv();
         if (!L?.deck) return !1;
         const o = W(R);
-        o.at = at;
+        o.at = at && [at[0] * K, at[1] * K];
         Number.isFinite(face) && (o.face = face);
-        // Dentro, la cubierta es un pasillo de 2 x 2,1 m con techo: la cámara se queda dentro
-        // (más baja, más cerca y sin pasar del techo ni de las paredes).
-        if (R.inside) o.room = { top: 1.85, pad: 0.15, eye: 1.45, far: 2.5, pitch: [-0.45, 0.16] };
+        // Dentro, la cubierta es un pasillo de 2,8 m de alto con techo: la cámara se queda
+        // dentro (sin pasar del techo, 2,84 m, ni de los bastidores), mira desde encima de la
+        // cabeza del paseante y puede alejarse hasta 3,4 m por detrás.
+        if (R.inside) o.room = { top: (1.05 - FLOOR) * K - 0.22, pad: 0.4, eye: 1.8, far: 3.4, pitch: [-0.45, 0.18] };
         if (!L.deck(o)) return !1;
         cur = R;
         setMode(R.inside);
         return !0;
       }
+      function arrive() {
+        on = !0;
+        if (board(RECTS[0], [-2 - RECTS[0].cx, 0], Math.PI / 2)) say(`Te damos la bienvenida a la Estación Espacial Internacional, a 400 km sobre la Tierra. Camina por los módulos; desde Quest puedes salir fuera.`);
+        else on = !1;
+      }
+      // espacio en el que estaba el paseante en el último fotograma (antes del viaje)
+      let lastSpace = null;
       E.bus.on(`iss`, () => {
+        if (trip.active) return void trip.skip();
         try {
           const t0 = performance.now();
           built ??= build();
@@ -872,11 +905,288 @@
           console.warn(`[Evergrove] estación espacial`, e);
           return;
         }
-        on = !0;
-        if (board(RECTS[0], [-2 - RECTS[0].cx, 0], Math.PI / 2)) say(`Te damos la bienvenida a la Estación Espacial Internacional, a 400 km sobre la Tierra. Camina por los módulos; desde Quest puedes salir fuera.`);
-        else on = !1;
+        // Desde la Tierra se sube en cápsula (salvo con «Reducir movimiento»); desde otros
+        // sitios, o ya a bordo, se llega al momento.
+        if (!on && lastSpace === `earth` && !lv()?.calm?.() && trip.start()) return;
+        arrive();
       });
-      E._alt = () => (on && built && E.player()?.deck ? built.alt : null);
+      E._alt = () => (trip.active ? trip.view() : on && built && E.player()?.deck ? built.alt : null);
+
+      // ---------------------------------------------------------------- el viaje
+      // Unos 7,7 s: despegue de una cápsula de tripulación genérica (sin logotipos) sobre su
+      // cohete, del cielo azul al negro del espacio; luego la aproximación a la estación y el
+      // atraque en el puerto de arriba de Harmony; y un fundido al pasillo de llegada. Se
+      // salta con un toque o una tecla. El juego sigue dibujando su escena alternativa
+      // (E._alt): mientras dura el viaje es la de este plugin y la cámara la mueve él.
+      // El paseante espera en tierra bajo la estación (muy lejos de lo que se ve).
+      const trip = (() => {
+        const LO = { x: S.x, y: 5000, z: S.z }, // plataforma de lanzamiento, lejos de todo
+          DOCK = [14.85, 2.2 + 0.12, 0], // puerto cenital de Harmony (coordenadas propias)
+          T_SWAP = 3.25,
+          T_ARRIVE = 7.2,
+          T_END = 7.7;
+        let res = null,
+          active = !1,
+          fading = !1,
+          t = 0,
+          shield = null,
+          cam = null,
+          scene = null;
+        const eye = new T.Vector3(),
+          look = new T.Vector3(),
+          tmp = new T.Vector3();
+        const sm = (a, b, x) => {
+          const k = Math.max(0, Math.min(1, (x - a) / (b - a)));
+          return k * k * (3 - 2 * k);
+        };
+        const mix = (a, b, k) => a + (b - a) * k;
+        function make() {
+          const Scene = Object.getPrototypeOf(E.api.lv.scene()).constructor;
+          const lam = (h, em) => new T.MeshLambertMaterial({ color: new T.Color(h), emissive: new T.Color(em ?? `#000000`) });
+          const cylY = (rt, rb, y0, y1, m, seg = 24) => {
+            const g = new T.CylinderGeometry(rt, rb, y1 - y0, seg);
+            const o = new T.Mesh(g, m);
+            o.position.y = (y0 + y1) / 2;
+            return o;
+          };
+          // Cápsula: punta (anillo de atraque) en el origen apuntando a +y, cuerpo hacia -y.
+          const WHITE = lam(`#eeeeec`, `#202224`),
+            DARKM = lam(`#2b2d31`),
+            METALM = lam(`#9aa0a6`, `#111111`),
+            capsule = new T.Group();
+          capsule.add(
+            cylY(0.6, 0.66, -0.35, 0, METALM, 18),
+            cylY(0.8, 1.85, -2.75, -0.35, WHITE),
+            cylY(1.06, 1.16, -1.05, -0.85, DARKM), // franja de ventanas
+            cylY(1.86, 1.86, -2.95, -2.75, DARKM), // escudo térmico
+            cylY(1.85, 1.85, -5.3, -2.95, WHITE),
+          );
+          {
+            // células solares en media vuelta del maletero
+            const g = new T.CylinderGeometry(1.87, 1.87, 1.6, 24, 1, !0, 0, Math.PI);
+            const o = new T.Mesh(g, lam(`#1d2a44`, `#060a14`));
+            o.position.y = -4.2;
+            capsule.add(o);
+          }
+          capsule.name = `Cápsula`;
+          // Cohete: una etapa blanca bajo el maletero, con tobera y llama.
+          const rocket = new T.Group();
+          rocket.add(cylY(1.85, 1.85, -44, -5.4, WHITE), cylY(1.87, 1.87, -9, -7.4, DARKM), cylY(1.0, 1.55, -46.2, -44, METALM, 16));
+          const plume = new T.Mesh(
+            new T.CylinderGeometry(0.9, 2.6, 26, 16, 1, !0),
+            new T.MeshBasicMaterial({ color: new T.Color(`#ffb45a`), transparent: !0, opacity: 0.85, depthWrite: !1, blending: T.AdditiveBlending }),
+          );
+          plume.geometry.translate(0, -13, 0);
+          plume.position.y = -46.2;
+          rocket.add(plume);
+          // Escena del despegue: cielo, suelo, torre, luces.
+          const launch = new Scene();
+          launch.background = new T.Color(`#000000`);
+          const skyU = { k: { value: 0 }, dip: { value: 0 } };
+          const sky = new T.Mesh(
+            new T.SphereGeometry(900, 32, 16),
+            new T.ShaderMaterial({
+              side: 1,
+              depthWrite: !1,
+              depthTest: !1,
+              uniforms: skyU,
+              vertexShader: `varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+              fragmentShader: `uniform float k,dip;varying vec3 vD;
+  float h3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+  void main(){
+   vec3 d=normalize(vD);float h=d.y+dip;
+   vec3 air=mix(vec3(.62,.79,.95),vec3(.16,.38,.8),smoothstep(0.,.55,h));
+   vec3 spc=vec3(.004,.006,.016)+vec3(.25,.5,1.)*exp(-h*h*1500.)*.9+vec3(.12,.25,.6)*exp(-max(h,0.)*40.)*.35;
+   float st=step(.9975,h3(floor(d*260.)))*smoothstep(.0,.06,h)*k;
+   vec3 sk=mix(air,spc,k)+st;
+   vec3 gr=mix(vec3(.36,.44,.33),mix(vec3(.08,.2,.42),vec3(.75,.8,.86),step(.62,h3(floor(d*vec3(60.,9.,60.))))*.6),k);
+   gr=mix(gr,mix(vec3(.78,.86,.95),vec3(.42,.62,1.),k),exp(h*mix(28.,70.,k)));
+   gl_FragColor=vec4(h>0.?sk:gr,1.);
+   #include <colorspace_fragment>
+  }`,
+            }),
+          );
+          sky.renderOrder = -10;
+          sky.frustumCulled = !1;
+          const ground = new T.Mesh(new T.CircleGeometry(1100, 48), lam(`#6b7a5e`));
+          ground.rotation.x = -Math.PI / 2;
+          ground.position.set(LO.x, LO.y, LO.z);
+          const tower = new T.Group();
+          tower.add(cylY(2.2, 2.2, 0, 56, lam(`#7d6f62`), 4));
+          const arm = cylY(0.5, 0.5, -2.8, 2.8, lam(`#7d6f62`), 4);
+          arm.rotation.z = Math.PI / 2;
+          arm.position.set(-2.8, 50, 0);
+          tower.add(arm);
+          tower.position.set(LO.x + 7.5, LO.y, LO.z);
+          const sun = new T.PointLight(0xfff2dc, 2.4, 0, 0),
+            fill = new T.PointLight(0x9fbcff, 0.9, 0, 0);
+          sun.position.set(LO.x + 3000, LO.y + 2600, LO.z + 2200);
+          fill.position.set(LO.x - 3000, LO.y + 400, LO.z - 1800);
+          launch.add(sky, ground, tower, rocket, sun, fill);
+          return { launch, sky, skyU, capsule, rocket, plume };
+        }
+        // Fundidos a negro: una capa encima del juego que también recoge el toque para saltar.
+        function makeShield() {
+          const d = document.createElement(`div`);
+          d.className = `lv-viaje-iss`;
+          d.style.cssText = `position:fixed;inset:0;z-index:30;background:#000;opacity:1;pointer-events:auto;touch-action:none`;
+          const hint = document.createElement(`div`);
+          hint.textContent = `Toca para saltar`;
+          hint.style.cssText = `position:absolute;right:18px;bottom:16px;color:#fff;opacity:.6;font:13px system-ui,sans-serif;pointer-events:none`;
+          d.append?.(hint);
+          d.addEventListener?.(`pointerdown`, (e) => (e.preventDefault?.(), skip()));
+          return d;
+        }
+        const onKey = (e) => !e.repeat && skip();
+        function start() {
+          if (active || fading || !built) return !1;
+          try {
+            res ??= make();
+          } catch (e) {
+            console.warn(`[Evergrove] viaje a la estación`, e);
+            return !1;
+          }
+          active = !0;
+          t = 0;
+          scene = res.launch;
+          res.launch.add(res.capsule);
+          res.capsule.scale.setScalar(1);
+          res.capsule.rotation.set(0, 0, 0);
+          setMode(!1);
+          built.outLabel.visible = !1;
+          // alas solares planas, para que ninguna se cruce con la cámara de la llegada
+          for (const w of built.wings) w.rotation.z = 0;
+          try {
+            shield ??= makeShield();
+            shield.style.opacity = `1`;
+            shield.style.pointerEvents = `auto`;
+            shield.isConnected || (E.ui?.app ?? document.body).append(shield);
+            globalThis.addEventListener?.(`keydown`, onKey, !0);
+          } catch {}
+          lv()?.chime?.();
+          tick(0);
+          return !0;
+        }
+        function skip() {
+          // un instante de gracia para que el mismo toque que abrió el viaje no lo salte
+          if (active && t > 0.35 && t < T_ARRIVE - 0.3) t = T_ARRIVE - 0.3;
+        }
+        function stopListening() {
+          try {
+            globalThis.removeEventListener?.(`keydown`, onKey, !0);
+          } catch {}
+        }
+        function finish(arrived) {
+          active = !1;
+          stopListening();
+          res?.capsule.removeFromParent();
+          scene = null;
+          if (!arrived) {
+            fading = !1;
+            shield?.remove?.();
+            on || setMode(!0);
+          }
+        }
+        // posición de la cápsula y la cámara en cada momento
+        function tick(dt) {
+          if (fading) {
+            t += dt;
+            shield && (shield.style.opacity = String(Math.max(0, 1 - (t - T_ARRIVE) / (T_END - T_ARRIVE))));
+            if (t >= T_END) {
+              fading = !1;
+              shield?.remove?.();
+            }
+            return;
+          }
+          if (!active) return;
+          t += dt;
+          const p = E.player();
+          // si el paseante se va a otro sitio a medias (mapa, casa…), el viaje se acaba
+          if (!p || p.space !== `earth` || p.inside || p.deck || Math.hypot(p.x - S.x, p.z - S.z) > 80) return void finish(!1);
+          const op =
+            t < 0.45 ? 1 - t / 0.45 : t < T_SWAP - 0.25 ? 0 : t < T_SWAP ? (t - T_SWAP + 0.25) / 0.25 : t < T_SWAP + 0.25 ? 1 - (t - T_SWAP) / 0.25 : t < T_ARRIVE - 0.3 ? 0 : Math.min(1, (t - T_ARRIVE + 0.3) / 0.3);
+          shield && (shield.style.opacity = String(op), (shield.style.pointerEvents = `auto`));
+          const c = res.capsule;
+          if (t < T_SWAP) {
+            // Despegue: tras medio segundo de encendido sube cada vez más rápido.
+            const a = Math.max(0, t - 0.5),
+              hgt = 0.5 * 160 * a * a,
+              base = 52;
+            c.position.set(LO.x, LO.y + base + hgt, LO.z);
+            // separación de la etapa a los 2,5 s: el cohete se queda atrás y se apaga
+            const sep = Math.max(0, t - 2.5),
+              r = res.rocket;
+            r.position.set(LO.x + sep * 1.5, c.position.y - sep * sep * 90 - sep * 25, LO.z);
+            r.rotation.z = sep * 0.25;
+            res.plume.visible = sep === 0 && t > 0.15;
+            res.plume.scale.set(1, Math.min(1, t / 0.6) * (0.9 + 0.12 * Math.sin(t * 61)), 1);
+            const k = sm(0.9, 3.0, t);
+            res.skyU.k.value = k;
+            res.skyU.dip.value = 0.2 * k;
+            const u = sm(0.2, 3.1, t);
+            eye.set(c.position.x + mix(30, 9, u), c.position.y + mix(-32, 1.8, u), c.position.z + mix(38, 11, u));
+            eye.y = Math.max(eye.y, LO.y + 2.5 + (t < 0.6 ? Math.sin(t * 70) * 0.04 : 0));
+            look.set(c.position.x + mix(0, -6, u), c.position.y + mix(-15, -4.5, u), c.position.z + mix(0, -7, u));
+            res.sky.position.copy(eye);
+            if (scene !== res.launch) (scene = res.launch), res.launch.add(c);
+          } else {
+            // Aproximación por encima (como las cápsulas de verdad al puerto cenital) y atraque.
+            if (scene !== built.alt) {
+              scene = built.alt;
+              built.alt.add(c);
+              c.scale.setScalar(K);
+              c.rotation.set(Math.PI, 0, 0); // la punta hacia Harmony
+            }
+            const s = Math.min(1, (t - T_SWAP) / 3.55),
+              e = 1 - Math.pow(1 - s, 3),
+              lx = DOCK[0] + mix(9, 0, e),
+              ly = DOCK[1] + mix(34, 0, e),
+              lz = DOCK[2] + mix(7, 0, e);
+            c.position.set(S.x + lx * K, S.y + ly * K, S.z + lz * K);
+            c.rotation.z = mix(0.35, 0, e);
+            const u = sm(0, 1, s);
+            const ex = mix(40, 27, u),
+              ey = mix(20, 9, u),
+              ez = mix(30, 17, u);
+            eye.set(S.x + ex * K, S.y + ey * K, S.z + ez * K);
+            tmp.set(S.x + DOCK[0] * K, S.y + DOCK[1] * K, S.z + DOCK[2] * K);
+            look.copy(c.position).lerp(tmp, mix(0.15, 0.45, u));
+            look.y -= 2;
+          }
+          if (t >= T_ARRIVE) {
+            finish(!0);
+            fading = !0;
+            arrive();
+            on || ((fading = !1), shield?.remove?.());
+          }
+        }
+        return {
+          get active() {
+            return active;
+          },
+          get fading() {
+            return fading;
+          },
+          get t() {
+            return t;
+          },
+          start,
+          skip,
+          tick,
+          cancel: () => active && finish(!1),
+          // escena que dibuja el juego mientras dura el viaje; deja la cámara colocada
+          view() {
+            if (!active || !scene) return null;
+            cam ??= lv()?.camera?.();
+            if (cam) {
+              cam.up.set(0, 1, 0);
+              cam.position.copy(eye);
+              cam.lookAt(look);
+            }
+            return scene;
+          },
+        };
+      })();
       // Nombre del lugar en el rótulo de arriba: la estación y el módulo en el que se está.
       const ISS = `Estación Espacial Internacional`;
       function moduleAt(x, z) {
@@ -889,7 +1199,7 @@
       E._place = () => {
         if (!on || !cur || !E.player()?.deck) return null;
         const q = E.iss.local();
-        return q ? ISS + ` · ` + moduleAt(q.x, q.z) : ISS;
+        return q ? ISS + ` · ` + moduleAt(q.x / K, q.z / K) : ISS;
       };
       // API para otros plugins y pruebas
       E.iss = {
@@ -901,17 +1211,23 @@
         },
         get module() {
           const q = on && cur ? E.iss.local() : null;
-          return q ? moduleAt(q.x, q.z) : null;
+          return q ? moduleAt(q.x / K, q.z / K) : null;
         },
         get tris() {
           return built?.tris ?? 0;
         },
+        scale: K,
         local() {
           const p = E.player();
           return p ? { x: p.x - S.x, y: p.y - S.y, z: p.z - S.z } : null;
         },
         outside: () => goOut(),
         inside: () => goIn(),
+        // el viaje en cápsula desde la Tierra
+        get trip() {
+          return trip.active ? `viaje` : trip.fading ? `llegada` : null;
+        },
+        skipTrip: () => trip.skip(),
       };
       function goOut() {
         if (!on) return !1;
@@ -925,6 +1241,9 @@
       const inside = (R, x, z, m = 0.02) => Math.abs(x - R.cx) <= R.hx + m && Math.abs(z - R.cz) <= R.hz + m;
       let t = 0;
       E.bus.on(`frame`, ({ dt, player }) => {
+        // el viaje puede subir al paseante a bordo aquí mismo: entonces se vuelve a leer
+        if (trip.active || trip.fading) (trip.tick(Math.min(0.1, dt || 0.016)), (player = E.player()));
+        lastSpace = (player ?? E.player())?.space ?? null;
         if (!on) return;
         const p = player ?? E.player();
         if (!p || !p.deck || p.space !== `earth` || p.inside || Math.abs(p.x - S.x) > 300 || Math.abs(p.z - S.z) > 300) {
@@ -933,14 +1252,15 @@
           return;
         }
         t += dt || 0.016;
-        const x = p.x - S.x,
-          z = p.z - S.z;
+        // coordenadas propias de la estación (en metros reales, sin escalar)
+        const x = (p.x - S.x) / K,
+          z = (p.z - S.z) / K;
         // en los cruces se cambia de pasillo según hacia dónde se mire
         if (cur?.inside) {
           const alongZ = Math.abs(Math.cos(p.yaw)) > Math.abs(Math.sin(p.yaw));
           for (const R of RECTS) {
-            // margen de 0,4 m: las escotillas de los cruces miden 2 m y el pasillo pisable 1,2 m,
-            // así que se puede doblar sin estar justo en el centro (deck() lo recoloca dentro)
+            // margen de 0,4 m (reales): las escotillas de los cruces miden 2 m y el carril pisable
+            // es estrecho, así que se puede doblar sin estar justo en el centro (deck() lo recoloca)
             if (R === cur || !R.inside || !inside(R, x, z, 0.4)) continue;
             const zRect = R.hz > R.hx;
             if (zRect === alongZ) {
@@ -963,24 +1283,24 @@
         }
       });
       // Botones: salir al exterior desde Quest, volver dentro, volver a casa
-      const dist = (pl, lx, lz, need) => (on && cur && cur.inside === need ? Math.hypot(pl.x - (S.x + lx), pl.z - (S.z + lz)) : 1 / 0);
+      const dist = (pl, lx, lz, need) => (on && cur && cur.inside === need ? Math.hypot(pl.x - (S.x + lx * K), pl.z - (S.z + lz * K)) : 1 / 0);
       E.actions.add({
         id: `iss-salir`,
-        radius: 1.6,
+        radius: 1.6 * K,
         label: `Salir al exterior`,
         distance: (pl) => dist(pl, 0, 7.0, !0),
         run: () => goOut() && say(`Sales por la esclusa Quest y caminas por encima de la viga. Abajo, la Tierra.`),
       });
       E.actions.add({
         id: `iss-entrar`,
-        radius: 2.2,
+        radius: 2.2 * K,
         label: `Volver dentro por Quest`,
         distance: (pl) => dist(pl, TRUSS_X, 0, !1),
         run: () => goIn() && say(`Vuelves a entrar por la esclusa Quest.`),
       });
       E.actions.add({
         id: `iss-casa`,
-        radius: 1.8,
+        radius: 1.8 * K,
         label: `Volver a la Tierra`,
         distance: (pl) => Math.min(dist(pl, -29.6, 0, !0), dist(pl, 19.6, 0, !0)),
         run: () => E.api?.go?.(`home`),

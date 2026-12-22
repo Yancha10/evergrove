@@ -75,69 +75,6 @@
         // Las Pléyades, un racimo pequeño
         [3.791, 24.11, 2.9, 0], [3.749, 24.37, 3.7, 0], [3.82, 24.05, 3.6, 0], [3.763, 24.47, 4.3, 0], [3.774, 23.95, 4.2, 0], [3.736, 24.11, 4.6, 0],
       ];
-      const NB = 2600, // estrellitas de la Vía Láctea
-        NG = 520; // manchas de luz suave de la Vía Láctea
-      const NC = NOMBRADAS.length,
-        N = NC + NB + NG;
-      const pos = new Float32Array(N * 3),
-        size = new Float32Array(N),
-        bri = new Float32Array(N),
-        seed = new Float32Array(N),
-        tint = new Float32Array(N),
-        soft = new Float32Array(N);
-      const v = [0, 0, 0];
-      let k = 0;
-      for (const [ra, dec, mag, warm] of NOMBRADAS) {
-        dirEq(ra, dec, v);
-        pos.set(v, k * 3);
-        size[k] = Math.max(2.2, 5.6 - mag * 0.95);
-        bri[k] = Math.min(1.7, 0.55 + Math.pow(2.512, -mag) * 0.9);
-        seed[k] = rnd();
-        tint[k] = warm;
-        soft[k] = 0;
-        k++;
-      }
-      // Densidad a lo largo del plano galáctico: más hacia el centro, con nudos y la
-      // grieta oscura (Cisne y Águila) que parte la franja en dos.
-      const dens = (l, b) => {
-        const nudos = 0.55 + 0.25 * Math.sin(l * 7.3 + 1.1) * Math.sin(l * 3.1 + 0.4) + 0.2 * Math.sin(l * 17 + b * 40);
-        const grieta = l > 0.3 && l < 1.1 ? 1 - 0.75 * Math.exp(-Math.pow((b - 0.02) / 0.03, 2)) : 1;
-        return Math.max(0.05, (0.45 + 0.55 * Math.cos(l * 0.5) ** 2) * nudos * grieta);
-      };
-      let tries = 0;
-      while (k < NC + NB + NG && tries++ < 200000) {
-        const glow = k >= NC + NB;
-        const l = rnd() * 6.2831853,
-          b = gauss() * (glow ? 0.085 : 0.11) + (rnd() < 0.08 ? gauss() * 0.35 : 0);
-        if (rnd() > dens(l, b)) continue;
-        dirGal(l, b, v);
-        if (v[1] < -0.03) continue;
-        pos.set(v, k * 3);
-        seed[k] = rnd();
-        if (glow) {
-          size[k] = 16 + rnd() * 20;
-          bri[k] = 0.035 + 0.04 * dens(l, b);
-          tint[k] = 0.15 + rnd() * 0.25;
-          soft[k] = 1;
-        } else {
-          const r = rnd();
-          size[k] = 1 + r * r * 1.6;
-          bri[k] = 0.2 + 0.5 * r * r * r + 0.12 * rnd();
-          tint[k] = rnd() < 0.3 ? 0.4 + rnd() * 0.6 : rnd() * 0.25;
-          soft[k] = 0;
-        }
-        k++;
-      }
-      const NT = k; // por si no se llenó del todo
-      const geo = new T.BufferGeometry();
-      geo.setAttribute(`position`, new T.BufferAttribute(pos, 3));
-      geo.setAttribute(`size`, new T.BufferAttribute(size, 1));
-      geo.setAttribute(`bri`, new T.BufferAttribute(bri, 1));
-      geo.setAttribute(`seed`, new T.BufferAttribute(seed, 1));
-      geo.setAttribute(`tint`, new T.BufferAttribute(tint, 1));
-      geo.setAttribute(`soft`, new T.BufferAttribute(soft, 1));
-      geo.setDrawRange(0, NT);
-
       // Las mismas nubes que dibuja el cielo del juego, para que tapen lo que pasa por detrás.
       const NUBES = `
 float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));p3+=dot(p3,p3.yzx+19.19);return fract((p3.x+p3.y)*p3.z);}
@@ -181,13 +118,83 @@ float cover(vec3 d,float clock,float cloudiness){
    gl_FragColor=vec4(col*o,1.);
   }`,
       });
-      const stars = new T.Points(geo, starMat);
-      stars.frustumCulled = !1;
-      // Después del cielo y antes que las cordilleras lejanas, que lo tapan.
-      stars.renderOrder = -60;
-      stars.name = `Ceo de noite`;
-      stars.visible = !1;
-      E.world.add(stars);
+      const NB = 2600, // estrellitas de la Vía Láctea
+        NG = 520; // manchas de luz suave de la Vía Láctea
+      const NC = NOMBRADAS.length,
+        N = NC + NB + NG;
+      // Arranque rápido: las ~3.100 estrellas se calculan la primera vez que anochece
+      // (unos 70 ms menos al abrir el juego, sobre todo en el móvil).
+      let NT = 0,
+        geo = null,
+        stars = null;
+      function creaEstrellas() {
+        const pos = new Float32Array(N * 3),
+          size = new Float32Array(N),
+          bri = new Float32Array(N),
+          seed = new Float32Array(N),
+          tint = new Float32Array(N),
+          soft = new Float32Array(N);
+        const v = [0, 0, 0];
+        let k = 0;
+        for (const [ra, dec, mag, warm] of NOMBRADAS) {
+          dirEq(ra, dec, v);
+          pos.set(v, k * 3);
+          size[k] = Math.max(2.2, 5.6 - mag * 0.95);
+          bri[k] = Math.min(1.7, 0.55 + Math.pow(2.512, -mag) * 0.9);
+          seed[k] = rnd();
+          tint[k] = warm;
+          soft[k] = 0;
+          k++;
+        }
+        // Densidad a lo largo del plano galáctico: más hacia el centro, con nudos y la
+        // grieta oscura (Cisne y Águila) que parte la franja en dos.
+        const dens = (l, b) => {
+          const nudos = 0.55 + 0.25 * Math.sin(l * 7.3 + 1.1) * Math.sin(l * 3.1 + 0.4) + 0.2 * Math.sin(l * 17 + b * 40);
+          const grieta = l > 0.3 && l < 1.1 ? 1 - 0.75 * Math.exp(-Math.pow((b - 0.02) / 0.03, 2)) : 1;
+          return Math.max(0.05, (0.45 + 0.55 * Math.cos(l * 0.5) ** 2) * nudos * grieta);
+        };
+        let tries = 0;
+        while (k < NC + NB + NG && tries++ < 200000) {
+          const glow = k >= NC + NB;
+          const l = rnd() * 6.2831853,
+            b = gauss() * (glow ? 0.085 : 0.11) + (rnd() < 0.08 ? gauss() * 0.35 : 0);
+          if (rnd() > dens(l, b)) continue;
+          dirGal(l, b, v);
+          if (v[1] < -0.03) continue;
+          pos.set(v, k * 3);
+          seed[k] = rnd();
+          if (glow) {
+            size[k] = 16 + rnd() * 20;
+            bri[k] = 0.035 + 0.04 * dens(l, b);
+            tint[k] = 0.15 + rnd() * 0.25;
+            soft[k] = 1;
+          } else {
+            const r = rnd();
+            size[k] = 1 + r * r * 1.6;
+            bri[k] = 0.2 + 0.5 * r * r * r + 0.12 * rnd();
+            tint[k] = rnd() < 0.3 ? 0.4 + rnd() * 0.6 : rnd() * 0.25;
+            soft[k] = 0;
+          }
+          k++;
+        }
+        NT = k; // por si no se llenó del todo
+        geo = new T.BufferGeometry();
+        geo.setAttribute(`position`, new T.BufferAttribute(pos, 3));
+        geo.setAttribute(`size`, new T.BufferAttribute(size, 1));
+        geo.setAttribute(`bri`, new T.BufferAttribute(bri, 1));
+        geo.setAttribute(`seed`, new T.BufferAttribute(seed, 1));
+        geo.setAttribute(`tint`, new T.BufferAttribute(tint, 1));
+        geo.setAttribute(`soft`, new T.BufferAttribute(soft, 1));
+        geo.setDrawRange(0, NT);
+        stars = new T.Points(geo, starMat);
+        stars.frustumCulled = !1;
+        // Después del cielo y antes que las cordilleras lejanas, que lo tapan.
+        stars.renderOrder = -60;
+        stars.name = `Ceo de noite`;
+        stars.visible = !1;
+        geo.setDrawRange(0, (lv?.quality?.() ?? 1) > 0 ? NT : Math.min(NT, NC + NB));
+        E.world.add(stars);
+      }
 
       // Malla pequeña: cinco cuadraditos para estrellas fugaces y uno para la sombra de la luna.
       const MET = 5,
@@ -331,18 +338,19 @@ float cover(vec3 d,float clock,float cloudiness){
           cielo || buscaCielo(lv?.scene?.());
           uS.px.value = lv?.renderer?.()?.getPixelRatio?.() ?? 1;
           // En calidad baja no se dibujan las manchas grandes de luz, que son las que más pintan.
-          geo.setDrawRange(0, (lv?.quality?.() ?? 1) > 0 ? NT : Math.min(NT, NC + NB));
+          geo?.setDrawRange(0, (lv?.quality?.() ?? 1) > 0 ? NT : Math.min(NT, NC + NB));
         }
         const light = env?.light ?? 1,
           claro = (1 - Math.min(1, env?.cloud ?? 0)) * (1 - Math.max(0, Math.min(1, ((env?.fog ?? 0) - 0.008) / 0.012))),
           oscuro = Math.max(0, Math.min(1, (0.42 - light) / 0.3)),
           want = fuera ? oscuro * oscuro * (3 - 2 * oscuro) * claro : 0;
+        if (!stars && want > 0.001) creaEstrellas();
         noche += (want - noche) * 0.04;
         uS.amount.value = noche;
         uS.clock.value = uM.clock.value = t;
         const cl = cielo ? cielo.cloudiness.value : -0.035 + 0.159 * (env?.cloud ?? 0);
         uS.cloudiness.value = uM.cloudiness.value = cl;
-        stars.visible = noche > 0.004;
+        if (stars) stars.visible = noche > 0.004;
         // La sombra de la luna sigue al disco del juego, que solo se ve de noche.
         const dayV = cielo ? cielo.day.value : light;
         uM.day.value = dayV;
@@ -357,7 +365,7 @@ float cover(vec3 d,float clock,float cloudiness){
         get phase() { return uM.phase.value; },
         get shower() { return hoy?.nombre ?? null; },
         get skyLinked() { return !!cielo; },
-        stars: NT,
+        get stars() { return NT; },
         named: NC,
         fase,
         lluvia,

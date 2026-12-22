@@ -164,56 +164,12 @@
           }
         }
       }
-      // Postes de camino entre pueblos, para que se encuentre el paso a pie
-      const posts = new T.Group();
-      posts.name = `Postes de camino`;
-      E.world.add(posts);
-      let postsBuilt = !1;
-      function label(lines) {
-        const c = document.createElement(`canvas`);
-        (c.width = 512), (c.height = 96 * lines.length + 24);
-        const g = c.getContext(`2d`);
-        g.fillStyle = `#6b4a33`;
-        g.fillRect(0, 0, c.width, c.height);
-        g.strokeStyle = `#4a3222`;
-        g.lineWidth = 10;
-        g.strokeRect(5, 5, c.width - 10, c.height - 10);
-        g.fillStyle = `#fff6e6`;
-        g.font = `600 46px Georgia, serif`;
-        g.textAlign = `center`;
-        g.textBaseline = `middle`;
-        lines.forEach((t, i) => g.fillText(t, c.width / 2, 60 + i * 96));
-        const tx = new T.CanvasTexture(c);
-        T.SRGB && (tx.colorSpace = T.SRGB);
-        const sp = new T.Sprite(new T.SpriteMaterial({ map: tx }));
-        sp.scale.set(3.2, (3.2 * c.height) / c.width, 1);
-        return sp;
-      }
-      function buildPosts() {
-        for (const [x, z, lines] of [
-          [905, 3420, [`Al sur: As Eiras`, `y el Baixo Miño`]],
-          [1500, 4700, [`Al norte: Burgueira`, `Al este: Belesar`]],
-          [2440, 2000, [`Al este: Belesar`, `y la Ribeira Sacra`]],
-          [4440, 5700, [`Al oeste: As Eiras`, `por la orilla`]],
-        ]) {
-          const y = lv.ground?.(x, z);
-          if (!Number.isFinite(y)) continue;
-          const post = new T.Mesh(new T.CylinderGeometry(0.09, 0.11, 2.6, 6), mat(`#5a3b28`));
-          post.position.set(x, y + 1.3, z);
-          const sign = label(lines);
-          sign.position.set(x, y + 2.6 + sign.scale.y / 2, z);
-          posts.add(post, sign);
-        }
-        postsBuilt = !0;
-      }
+      // Los postes de camino entre pueblos están ahora en sendeiros.js (caminos señalizados).
       E.bus.on(`frame`, ({ player }) => {
         const p = player ?? E.player();
         const on = !!p && p.space === `earth` && !p.inside && p.z > 4200 && Math.abs(p.x - 1560) < 900;
         group.visible = on;
         on && !built && build();
-        const onP = !!p && p.space === `earth` && !p.inside;
-        posts.visible = onP;
-        onP && !postsBuilt && lv.ground?.(905, 3420) && buildPosts();
       });
     },
   });

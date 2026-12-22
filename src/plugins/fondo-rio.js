@@ -6,6 +6,10 @@
 // ondas de arena, bancos de reos y truchas que dan vueltas y una vieja barca hundida
 // cerca de As Eiras. Solo en la Tierra, fuera de las casas y con z > 4500. Se construye
 // por tramos de río la primera vez que el paseante se acerca; geometría fusionada.
+// Dentro del agua la corriente del Miño empuja suave río abajo (hacia el oeste, ~0,6 m/s
+// en el centro y más floja cerca de las orillas, con lv.push, que respeta paredes y
+// desniveles). Bajo el agua suben burbujas desde la cabeza (una nube de 28 puntos) y la
+// cámara se mece un poco como nadando (no con «Reducir movimiento»; la corriente sí).
 // ------------------------------------------------------------------------------
 (function () {
   const E = globalThis.Evergrove;
@@ -268,16 +272,107 @@
         veil.style.opacity = on ? String(Math.min(1, 0.6 + depth * 0.08)) : `0`;
       }
 
+      // burbujas: 28 puntos que suben desde la cabeza hasta la superficie
+      const NB = 28,
+        bSeed = new Float32Array(NB),
+        bLife = new Float32Array(NB).fill(-1);
+      for (let i = 0; i < NB; i++) bSeed[i] = hash(i, 3.7);
+      const bGeo = new T.BufferGeometry();
+      bGeo.setAttribute(`position`, new T.BufferAttribute(new Float32Array(NB * 3).fill(-1e4), 3));
+      bGeo.setAttribute(`seed`, new T.BufferAttribute(bSeed, 1));
+      const bPos = bGeo.attributes.position.array; // se escribe en el propio búfer del atributo
+      const bubbles =
+        T.Points && T.ShaderMaterial
+          ? new T.Points(
+              bGeo,
+              new T.ShaderMaterial({
+                transparent: !0,
+                depthWrite: !1,
+                vertexShader: `attribute float seed;varying float s;void main(){s=seed;vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp((26.+22.*seed)/-mv.z,1.5,18.);}`,
+                fragmentShader: `varying float s;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;float ring=smoothstep(.32,.46,d)*smoothstep(.5,.44,d);float glint=smoothstep(.14,.0,length(gl_PointCoord-vec2(.36,.34)));float a=ring*.75+glint*.8+.08;gl_FragColor=vec4(.86,.97,1.,a);
+   #include <colorspace_fragment>
+  }`,
+              }),
+            )
+          : null;
+      if (bubbles) {
+        bubbles.frustumCulled = !1;
+        bubbles.renderOrder = 8;
+        bubbles.visible = !1;
+        bubbles.name = `Burbujas`;
+        E.world.add(bubbles);
+      }
+      let bSpawn = 0;
+      function stepBubbles(dt, p, wl) {
+        if (!bubbles) return;
+        bubbles.visible = !0;
+        bSpawn -= dt;
+        const fx = Math.sin(p.yaw ?? 0) * 0.22,
+          fz = Math.cos(p.yaw ?? 0) * 0.22;
+        for (let i = 0; i < NB; i++) {
+          if (bLife[i] < 0) {
+            if (bSpawn > 0) continue;
+            // salen en ráfagas pequeñas, como al soltar aire
+            bSpawn = bSeed[i] < 0.25 ? 0.9 + bSeed[i] * 2 : 0.06;
+            bLife[i] = 0;
+            bPos[i * 3] = p.x + fx + (bSeed[i] - 0.5) * 0.12;
+            bPos[i * 3 + 1] = p.y + 1.62;
+            bPos[i * 3 + 2] = p.z + fz + (hash(i, bSeed[i]) - 0.5) * 0.12;
+            continue;
+          }
+          bLife[i] += dt;
+          const k = i * 3,
+            rise = 0.55 + bSeed[i] * 0.6;
+          bPos[k + 1] += rise * dt;
+          bPos[k] += Math.sin(bLife[i] * 7 + i) * 0.12 * dt;
+          bPos[k + 2] += Math.cos(bLife[i] * 6 + i * 2) * 0.12 * dt;
+          if (bPos[k + 1] > wl - 0.04 || bLife[i] > 12) bLife[i] = -1;
+        }
+        // las que esperan se esconden bajo el lecho
+        for (let i = 0; i < NB; i++) bLife[i] < 0 && (bPos[i * 3 + 1] = -1e4);
+        bGeo.attributes.position.needsUpdate = !0;
+      }
+      function hideBubbles() {
+        if (!bubbles || !bubbles.visible) return;
+        bubbles.visible = !1;
+        bLife.fill(-1);
+      }
+      // mecerse al nadar: se aplica a la cámara justo antes de dibujar (el juego la coloca
+      // cada fotograma después de los plugins, así que no se acumula)
+      let bob = 0,
+        bobT = 0,
+        bobFrame = 0,
+        bobDone = -1;
+      const scene = lv.scene?.(),
+        cam = lv.camera?.();
+      if (scene && cam) {
+        const prev = scene.onBeforeRender;
+        scene.onBeforeRender = function (...a) {
+          typeof prev === `function` && prev.apply(this, a);
+          if (bob < 0.002 || bobDone === bobFrame || a[2] !== cam) return;
+          bobDone = bobFrame;
+          cam.position.y += Math.sin(bobT * 1.7) * 0.07 * bob;
+          cam.position.x += Math.sin(bobT * 0.85) * 0.03 * bob;
+          cam.updateMatrixWorld();
+        };
+      }
+      // corriente: m/s a lo largo del río (hacia aguas abajo)
+      const CURRENT = 0.6;
+
       let built = !1,
         boatBuilt = !1,
         lastCheck = 0,
         wasUnder = !1;
-      E.bus.on(`frame`, ({ player }) => {
+      E.bus.on(`frame`, ({ dt, player }) => {
         const p = player ?? E.player();
         const on = !!p && p.space === `earth` && !p.inside && p.z > 4500;
         root.visible = on;
+        bobFrame++;
+        dt = Number.isFinite(dt) ? Math.min(dt, 0.1) : 0.016;
         if (!on) {
           wasUnder && (setVeil(!1, 0), (wasUnder = !1));
+          hideBubbles();
+          bob = 0;
           return;
         }
         if (!built) {
@@ -307,6 +402,20 @@
           under = inRiver && head < n.r.wl;
         if (under !== wasUnder || under) setVeil(under, n.r.wl - head);
         wasUnder = under;
+        // corriente río abajo: más fuerte en el centro y con más agua encima
+        const depth = n.r.wl - p.y;
+        if (inRiver && depth > 0.4 && !p.deck && !p.flying) {
+          const edge = Math.max(0.15, 1 - (n.d / n.r.hw) ** 2),
+            deep = Math.min(1, (depth - 0.4) / 1.4),
+            v = CURRENT * edge * deep * dt;
+          // la dirección del río en esa muestra: (nz, −nx) va aguas abajo
+          v > 1e-4 && lv.push?.(n.r.nz * v, -n.r.nx * v);
+        }
+        if (under) stepBubbles(dt, p, n.r.wl);
+        else hideBubbles();
+        const wantBob = under && !lv.calm?.() ? 1 : 0;
+        bob += (wantBob - bob) * Math.min(1, dt * 2.5);
+        bobT += dt;
         // algas
         for (const w of weeds) {
           if (!w.grp.visible) continue;
