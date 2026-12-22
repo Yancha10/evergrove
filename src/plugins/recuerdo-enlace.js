@@ -36,7 +36,7 @@
           ui.el(
             `p`,
             R.nubeDisponible?.()
-              ? `Si su recuerdo es público, el enlace funciona en cualquier móvil.`
+              ? `Para que otros abran el enlace: activa «Guardar mis recuerdos en la nube» en Ajustes y pulsa «Hacerlo público» en su ficha. Funcionará cuando se revise.`
               : `Por ahora el enlace solo abre su recuerdo en este dispositivo. Con el guardado en la nube funcionará en cualquiera.`,
             `muted`,
           ),

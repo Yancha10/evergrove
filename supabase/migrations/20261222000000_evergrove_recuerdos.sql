@@ -2,7 +2,6 @@
 -- -----------------------------------------------------------------------------
 -- Solo añade cosas nuevas (tablas eg_mem_*, funciones eg_mem_* y el depósito de
 -- archivos «recuerdos»); no toca las tablas de amigos ni nada existente.
--- NO está aplicada: aplícala tú (o pídemelo) cuando decidas activar la nube.
 --
 -- Diseño:
 --  * Nadie lee ni escribe las tablas directamente (RLS sin políticas). Todo pasa por
@@ -75,12 +74,35 @@ alter table public.eg_mem_invites enable row level security;
 alter table public.eg_mem_visits enable row level security;
 alter table public.eg_mem_offerings enable row level security;
 alter table public.eg_mem_reports enable row level security;
+revoke all on public.eg_mem, public.eg_mem_family, public.eg_mem_invites, public.eg_mem_visits, public.eg_mem_offerings, public.eg_mem_reports from anon, authenticated;
 
 -- ¿Puede editar? dueño o familia
 create or replace function public.eg_mem_can_edit(p_id text, p_user uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.eg_mem m where m.id = p_id and m.owner = p_user)
       or exists (select 1 from public.eg_mem_family f where f.memorial = p_id and f.member = p_user);
+$$;
+
+-- Ayudas para las políticas del depósito (las tablas no se pueden leer directamente)
+create or replace function public.eg_mem_file_read(p_id text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.eg_mem m where m.id = p_id and (m.status = 'publicado' or public.eg_mem_can_edit(m.id, auth.uid())));
+$$;
+create or replace function public.eg_mem_file_write(p_id text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select public.eg_mem_can_edit(p_id, auth.uid())
+     and (select count(*) from storage.objects o where o.bucket_id = 'recuerdos' and (storage.foldername(o.name))[1] = p_id) < 80;
+$$;
+create or replace function public.eg_mem_file_delete(p_id text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.eg_mem m where m.id = p_id and m.owner = auth.uid());
+$$;
+
+-- Archivos de mis recuerdos: el navegador los borra con la API antes de eg_forget_me()
+create or replace function public.eg_mem_my_files()
+returns setof text language sql stable security definer set search_path = '' as $$
+  select o.name from storage.objects o join public.eg_mem m on m.id = (storage.foldername(o.name))[1]
+   where o.bucket_id = 'recuerdos' and m.owner = auth.uid();
 $$;
 
 -- Guardar (crear o actualizar)
@@ -201,17 +223,18 @@ returns void language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid();
 begin
   if me is null then raise exception 'sin identidad'; end if;
-  delete from storage.objects o where o.bucket_id = 'recuerdos' and (storage.foldername(o.name))[1] in (select m.id from public.eg_mem m where m.owner = me);
+  if exists (select 1 from public.eg_mem_my_files()) then raise exception 'quedan_archivos'; end if; -- Supabase solo deja borrarlos con su API
   delete from public.eg_mem m where m.owner = me;
   delete from auth.users u where u.id = me; -- en cascada: familia, visitas, ofrendas, avisos, perfiles y mensajes de amigos
 end $$;
 
 -- Permisos: solo personas con identidad (también anónima) usan las funciones; la ficha pública, cualquiera.
--- eg_mem_can_edit solo dice sí o no; las políticas del depósito la necesitan.
-revoke all on function public.eg_mem_can_edit(text, uuid) from public;
-grant execute on function public.eg_mem_can_edit(text, uuid) to anon, authenticated;
+-- Las ayudas del depósito solo dicen sí o no sobre quien pregunta.
+revoke all on function public.eg_mem_can_edit(text, uuid) from public, anon, authenticated;
+revoke all on function public.eg_mem_file_read(text) from public;
+grant execute on function public.eg_mem_file_read(text) to anon, authenticated;
 do $$ declare f text; begin
-  foreach f in array array['eg_mem_save(text,jsonb,double precision,double precision,double precision,boolean)', 'eg_mem_mine()', 'eg_mem_get(text)',
+  foreach f in array array['eg_mem_file_write(text)', 'eg_mem_file_delete(text)', 'eg_mem_my_files()', 'eg_mem_save(text,jsonb,double precision,double precision,double precision,boolean)', 'eg_mem_mine()', 'eg_mem_get(text)',
     'eg_mem_invite(text)', 'eg_mem_join(text)', 'eg_mem_visit(text)', 'eg_mem_offer(text,text)', 'eg_mem_offerings(text)', 'eg_mem_report(text,text)', 'eg_forget_me()'] loop
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
@@ -226,12 +249,14 @@ values ('recuerdos', 'recuerdos', false, 1500000, array['image/jpeg', 'image/png
 on conflict (id) do nothing;
 
 create policy "recuerdos: subir quien edita" on storage.objects for insert to authenticated
-  with check (bucket_id = 'recuerdos' and public.eg_mem_can_edit((storage.foldername(name))[1], auth.uid()));
+  with check (bucket_id = 'recuerdos' and public.eg_mem_file_write((storage.foldername(name))[1]));
 create policy "recuerdos: cambiar quien edita" on storage.objects for update to authenticated
-  using (bucket_id = 'recuerdos' and public.eg_mem_can_edit((storage.foldername(name))[1], auth.uid()));
+  using (bucket_id = 'recuerdos' and public.eg_mem_file_write((storage.foldername(name))[1]))
+  with check (bucket_id = 'recuerdos' and public.eg_mem_file_write((storage.foldername(name))[1]));
 create policy "recuerdos: leer publicados o propios" on storage.objects for select to anon, authenticated
-  using (bucket_id = 'recuerdos' and exists (select 1 from public.eg_mem m where m.id = (storage.foldername(name))[1]
-         and (m.status = 'publicado' or public.eg_mem_can_edit(m.id, auth.uid()))));
+  using (bucket_id = 'recuerdos' and public.eg_mem_file_read((storage.foldername(name))[1]));
+create policy "recuerdos: borrar el dueño" on storage.objects for delete to authenticated
+  using (bucket_id = 'recuerdos' and public.eg_mem_file_delete((storage.foldername(name))[1]));
 
 -- Revisión (desde el panel de Supabase, con permisos de administración):
 --   update public.eg_mem set status = 'publicado' where id = '…';   -- aprobar

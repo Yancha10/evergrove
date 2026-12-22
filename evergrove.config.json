@@ -8,7 +8,7 @@
   },
   "plugins": {},
   "recuerdos": {
-    "nube": false
+    "nube": true
   },
   "aligerar": {
     "metros": 380

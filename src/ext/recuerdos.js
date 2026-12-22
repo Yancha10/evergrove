@@ -173,6 +173,17 @@
     const type = r.headers.get(`content-type`) ?? `image/jpeg`;
     return R.bytesToData(await r.arrayBuffer(), type);
   };
+  R.borrarArchivos = async (paths) => {
+    const s = await R.sesion();
+    for (let i = 0; i < paths.length; i += 100) {
+      const r = await fetch(base + `/storage/v1/object/recuerdos`, {
+        method: `DELETE`,
+        headers: { apikey: KEY, Authorization: `Bearer ` + s.access, "Content-Type": `application/json` },
+        body: JSON.stringify({ prefixes: paths.slice(i, i + 100) }),
+      });
+      if (!r.ok) throw new Error(`No se pudo borrar (${r.status})`);
+    }
+  };
   // Huella corta de un archivo, para no subir dos veces la misma foto.
   R.huella = async (dataUrl) => {
     const h = await crypto.subtle.digest(`SHA-256`, R.dataToBytes(dataUrl));

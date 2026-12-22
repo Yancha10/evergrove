@@ -31,10 +31,10 @@
       async function subir(id, dataUrl, ext) {
         if (!dataUrl?.startsWith?.(`data:`)) return dataUrl ?? null;
         const h = await R.huella(dataUrl);
-        if (subidos[h]) return subidos[h];
         const path = `${id}/${h}.${ext}`;
+        if (subidos[path]) return path; // cada recuerdo tiene su carpeta y sus permisos
         await R.subir(path, dataUrl);
-        return ((subidos[h] = path), E.storage.set(`nube:subidos`, subidos), path);
+        return ((subidos[path] = 1), E.storage.set(`nube:subidos`, subidos), path);
       }
       const bajar = (p) => (p && !p.startsWith(`data:`) ? R.bajar(p) : Promise.resolve(p ?? null));
       async function miniatura(src) {
@@ -96,6 +96,12 @@
           s = api.memorials.spots().find((x) => x.id === id);
         if (!m || !s || (m.role && m.role !== `owner` && m.role !== `family`)) return null;
         const pub = publico ?? (estado.get(id) === `pendiente` || estado.get(id) === `publicado`);
+        // La carpeta de fotos solo admite archivos si el recuerdo ya existe: primero se crea vacío.
+        if (!estado.has(id)) {
+          const { photos, image, sound, moments, ...ligero } = m;
+          const c = (await R.rpc(`eg_mem_save`, { p_id: id, p_data: { ...ligero, incompleto: !0 }, p_x: s.x, p_z: s.z, p_yaw: s.yaw, p_public: !1 }))?.[0];
+          c && estado.set(id, c.status);
+        }
         const r = (await R.rpc(`eg_mem_save`, { p_id: id, p_data: await empaquetar(m), p_x: s.x, p_z: s.z, p_yaw: s.yaw, p_public: pub }))?.[0];
         r && estado.set(id, r.status);
         return r;
@@ -123,7 +129,7 @@
           estado.set(row.id, row.status);
           if (api.memorials.get(row.id)) continue;
           const m = await desempaquetar(row.data);
-          api.memorials.add({ ...m, id: row.id, role: row.role === `owner` ? `owner` : `family` }, { x: row.x, z: row.z, yaw: row.yaw }) && n++;
+          api.memorials.add({ ...m, id: row.id, role: row.role === `owner` ? `owner` : `family`, incompleto: void 0 }, { x: row.x, z: row.z, yaw: row.yaw }) && n++;
         }
         // Los que solo estaban en este dispositivo se suben ahora.
         for (const s of api.memorials.spots()) if (!estado.has(s.id)) encolar(s.id);
@@ -259,7 +265,7 @@
             ui.button(`Borrar mis datos de la nube`, async () => {
               if (!confirm(`Se borrarán de la nube tus recuerdos, fotos, sonidos, velas, visitas y amigos, y tu identidad. No se puede deshacer. ¿Seguir?`)) return;
               try {
-                (await R.rpc(`eg_forget_me`), E.storage.set(`amigos:sesion`, null), E.storage.set(`nube:on`, !1), E.storage.set(`nube:subidos`, {}), (on = !1), ui.notify(`Tus datos se han borrado de la nube.`));
+                (await R.borrarArchivos((await R.rpc(`eg_mem_my_files`)) ?? []), await R.rpc(`eg_forget_me`), E.storage.set(`amigos:sesion`, null), E.storage.set(`nube:on`, !1), E.storage.set(`nube:subidos`, {}), (on = !1), ui.notify(`Tus datos se han borrado de la nube.`));
               } catch {
                 ui.notify(`No se ha podido borrar ahora. Inténtalo más tarde.`);
               }
