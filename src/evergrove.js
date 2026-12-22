@@ -4973,8 +4973,18 @@
     o.rivRuns = runs;
     return lvBelB;
   }
+  // (el suelo se construye por filas: la misma z se pide cientos de veces seguidas)
+  var lvBelK = new Float64Array(64).fill(NaN),
+    lvBelV = [];
   function lvBel(z) {
     if (!(z >= LVBZ0 && z <= LVBZ1)) return null;
+    let h = Math.floor(z * 4) & 63;
+    if (lvBelK[h] === z && lvBelB) return lvBelV[h];
+    let t = lvBelCalc(z);
+    t && ((lvBelK[h] = z), (lvBelV[h] = t));
+    return t;
+  }
+  function lvBelCalc(z) {
     let B = lvBelB ?? lvBelInit();
     if (!B) return null;
     let e = (z - LVBZ0) / 5,
@@ -5091,24 +5101,57 @@
     return (LVVAL = { P, S, L: S[S.length - 1], sE: S[6] });
   }
   // distancia al eje del río, su nivel y su medio ancho en ese punto
+  // Se llama miles de veces por trozo de suelo: tramos en una tabla plana, se empieza por el
+  // que ganó la última vez y se descartan de un vistazo los que quedan lejos.
+  var lvValT = null,
+    lvValI = 0,
+    lvValX = NaN,
+    lvValZ = NaN,
+    lvValR = null;
   function lvValRiver(x, z) {
+    if (x === lvValX && z === lvValZ) return lvValR;
     let { P, S, sE } = lvValInit(),
-      best = 1 / 0,
-      bs = 0;
-    for (let e = 1; e < P.length; e++) {
-      let [a, o] = P[e - 1],
-        [c, l] = P[e],
-        u = c - a,
-        f = l - o,
-        p = u * u + f * f,
-        h = v(((x - a) * u + (z - o) * f) / p, 0, 1),
-        m2 = Math.hypot(x - a - u * h, z - o - f * h);
-      m2 < best && ((best = m2), (bs = S[e - 1] + h * Math.sqrt(p)));
+      N = P.length - 1;
+    if (!lvValT) {
+      lvValT = new Float64Array(N * 9);
+      for (let e = 0; e < N; e++) {
+        let [a, o] = P[e],
+          u = P[e + 1][0] - a,
+          f = P[e + 1][1] - o,
+          p = u * u + f * f;
+        lvValT.set([a, o, u, f, 1 / p, S[e], Math.sqrt(p), a + u / 2, o + f / 2], e * 9);
+      }
     }
+    let T = lvValT,
+      best = 1 / 0,
+      bs = 0,
+      w = lvValI;
+    for (let q = -1; q < N; q++) {
+      let i = q < 0 ? lvValI : q;
+      if (q === lvValI) continue;
+      let e = i * 9;
+      if (best < 1 / 0) {
+        let r = best + T[e + 6] / 2,
+          a = x - T[e + 7],
+          o = z - T[e + 8];
+        if (a * a + o * o > r * r) continue;
+      }
+      let a = x - T[e],
+        o = z - T[e + 1],
+        u = T[e + 2],
+        f = T[e + 3],
+        h = (a * u + o * f) * T[e + 4];
+      h = h < 0 ? 0 : h > 1 ? 1 : h;
+      let c = a - u * h,
+        l = o - f * h,
+        m2 = Math.sqrt(c * c + l * l);
+      m2 < best && ((best = m2), (bs = T[e + 5] + h * T[e + 6]), (w = i));
+    }
+    ((lvValI = w), (lvValX = x), (lvValZ = z));
     let k = v(bs / sE, 0, 1),
       wl = y(-326, -398.5, d(0, 1, k)),
       hw = bs < sE ? y(24, 150, d(0, 1, k)) : y(150, 230, d(0, 2600, bs - sE));
-    return { d: best, s: bs, wl, hw };
+    return (lvValR = { d: best, s: bs, wl, hw });
   }
   function lvValIn(x, z) {
     return z > 3545 && !(x >= LVRS_X && z <= LVRS_Z + 5510);
@@ -5207,6 +5250,8 @@
   var lvValPlaces = [
     [`Praia das Eiras`, 1470, 5280, 105],
     [`As Eiras`, 1560, 4780, 390],
+    [`As Eiras`, 1950, 4560, 360],
+    [`As Eiras`, 930, 4500, 360],
     [`Río Miño`, 0, 0, 0],
   ];
   function lvValPlace(x, z) {
@@ -5281,17 +5326,15 @@
     if (x < LVRS_X + 8) return 0;
     let o = globalThis.__LV_RS;
     if (!o) return 0;
+    // primero lo barato: casi todo el terreno se descarta sin medir la pendiente
+    let e = d(-0.3, 0.05, m(x * 0.0032 + 7, z * 0.0029 - 3));
+    if (e === 0) return 0;
     let h = lvRSPatch(x, z),
-      a = h - o.riv,
-      sl = Math.hypot(lvRSPatch(x + 8, z) - lvRSPatch(x - 8, z), lvRSPatch(x, z + 8) - lvRSPatch(x, z - 8)) / 16;
-    if (a < 5 || a > 240 || sl < 0.12 || sl > 1.15 || lvRSWet(x, z)) return 0;
-    return (
-      d(-0.3, 0.05, m(x * 0.0032 + 7, z * 0.0029 - 3)) *
-      d(5, 16, a) *
-      (1 - d(170, 240, a)) *
-      d(0.12, 0.2, sl) *
-      (1 - d(0.95, 1.15, sl))
-    );
+      a = h - o.riv;
+    if (a < 5 || a > 240) return 0;
+    let sl = Math.hypot(lvRSBase(x + 8, z) - lvRSBase(x - 8, z), lvRSBase(x, z + 8) - lvRSBase(x, z - 8)) / 16;
+    if (sl < 0.12 || sl > 1.15 || lvRSWet(x, z)) return 0;
+    return e * d(5, 16, a) * (1 - d(170, 240, a)) * d(0.12, 0.2, sl) * (1 - d(0.95, 1.15, sl));
   }
   var lvVineC;
   function lvRSRow(e, h) {
@@ -32307,7 +32350,8 @@ float lvCN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lvC
       new a1(e.canvas)
     );
   }
-  var Ex,
+  var lvExC = new Map(),
+    Ex,
     J,
     e5,
     t5,
@@ -32327,7 +32371,12 @@ float lvCN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lvC
     m5 = t(() => {
       (cx(),
         x(),
-        (Ex = (e) => new G(e)),
+        (Ex = (e) => {
+          if (typeof e != `string`) return new G(e);
+          let t = lvExC.get(e);
+          t || (lvExC.size > 4e3 && lvExC.clear(), lvExC.set(e, (t = new G(e))));
+          return new G().copy(t);
+        }),
         (J = (e, t, n) => Ex(e).lerp(Ex(t), v(n))),
         (e5 = (e) => new U(...e)),
         (t5 = new U(0, 1, 0)),
@@ -40914,6 +40963,7 @@ void main(){
       root: t,
       refresh: function (i, a, o) {
         let s = b(i, a, ...L) < 186 ** 2 || b(i, a, ...Se) < 176 ** 2;
+        let lvT = performance.now() + (n.size ? 3 : 1e6);
         if (
           (s && !r ? ((r = new W()), r.add(EO(e), ek(e), tk(e)), t.add(r)) : !s && r && (Cx(r), (r = void 0)),
           !(a < 120 && !n.size))
@@ -40926,8 +40976,10 @@ void main(){
               u = c < ((o ? 48 : 32) + r.w * 0.5 + (s?.detail ? 6 : 0)) ** 2;
             if (s) {
               if (l && u === s.detail) continue;
+              // al andar, las casas entran y cambian de detalle de pocas en pocas
+              if (l && performance.now() > lvT) continue;
               (Cx(s.mesh), n.delete(r));
-            }
+            } else if (l && performance.now() > lvT && c > (r.w * 0.5 + 45) ** 2) continue;
             if (l) {
               let i = cE(r, e, u);
               (t.add(i), n.set(r, { mesh: i, detail: u }));
@@ -41029,7 +41081,7 @@ void main(){
           if ((N.lerp(Ex(`#407256`), 0.15 + 0.18 * m(b * 0.032, x * 0.031)), O > 0)) {
             let e = yn(b, x);
             // Pueblos reales: las calles de Belesar y As Eiras están asfaltadas
-            e < 3 && ((b > 4230 && b < 4800 && x > 4720 && x < 5620) || (b > 1000 && b < 2050 && x > 4430 && x < 5230)) && (e = 0);
+            e < 3 && ((b > 4230 && b < 4800 && x > 4720 && x < 5620) || (b > 640 && b < 2220 && x > 4260 && x < 5230)) && (e = 0);
             e < 2 && M.lerp(J(`#726e68`, `#b3aa95`, 0.52 + 0.26 * k + A * 0.32), e === 0 ? 0.9 : 0.55);
           }
           let e = 1 - d(0.86, 1.68, vn(b, x, !0));
@@ -45397,6 +45449,18 @@ void main(){
     return !0;
   }
   (cx(), x(), di(), gr());
+  // Lo que hay debajo al volar: el tablero del puente o la coronación de la presa, la superficie
+  // del agua, o el terreno. Con el terreno solo, al aterrizar se atravesaba el puente.
+  function lvSuelo(x, t) {
+    let n = z(x, t);
+    if (x > LVRS_X - 5) {
+      let e = lvBridgeY(x, t);
+      if (e != null) return Math.max(e, n);
+      let r = lvRSWet(x, t);
+      if (r) return Math.max(n, r === 1 ? globalThis.__LV_RS.res : globalThis.__LV_RS.riv);
+    }
+    return t > 3545 && lvValWet(x, t) ? Math.max(n, lvValRiver(x, t).wl) : n;
+  }
   function xM(e) {
     let t = new U(),
       n = new U(),
@@ -45412,7 +45476,7 @@ void main(){
     function p() {
       let { x: t, z: n } = e.pos;
       if (!bM(t, n)) return !1;
-      let r = z(t, n);
+      let r = lvSuelo(t, n);
       if (!vr(t, n)) {
         for (let [e, i] of [
           [0.62, 0],
@@ -45420,7 +45484,7 @@ void main(){
           [0, 0.62],
           [0, -0.62],
         ])
-          if (Math.abs(z(t + e, n + i) - r) > 0.44) return !1;
+          if (Math.abs(lvSuelo(t + e, n + i) - r) > 0.44) return !1;
       }
       for (let r of e.objects)
         if (
@@ -45452,12 +45516,12 @@ void main(){
       }
       if (e.speed > 0) {
         if ((r.copy(g).addScaledVector(b, e.speed * h), Tn(r.x, r.z))) {
-          let t = g.y - z(r.x, r.z);
+          let t = g.y - lvSuelo(r.x, r.z);
           t >= 21.94 && t <= 59.78 ? ((g.x = r.x), (g.z = r.z)) : (e.speed = 0);
         } else e.speed = 0;
       }
       i === `land` && !p() && (i = `launch`);
-      let w = z(g.x, g.z),
+      let w = lvSuelo(g.x, g.z),
         T = (i === `land` ? w : w + a) - g.y,
         E = v(T * 3, -12, 12);
       (o += (E - o) * (1 - Math.exp(-h * 6.43))) * T < 0 && (o = 0);
@@ -47979,7 +48043,7 @@ void main(){
         (d.zoom = V?.zoom ?? 1),
         d.updateProjectionMatrix());
       let i = t < 680 || (Math.min(t, r) < 680 && matchMedia(`(pointer:coarse)`).matches);
-      ((oa = n.quality === `auto` ? Math.min(pa, i ? (lvWeak() ? 0 : 1) : 2) : [`low`, `medium`, `high`].indexOf(n.quality)),
+      ((oa = n.quality === `auto` ? Math.min(pa, i ? (lvWeak() ? 0 : 1) : /xbox|playstation|nintendo/i.test(navigator.userAgent ?? ``) ? 1 : 2) : [`low`, `medium`, `high`].indexOf(n.quality)),
         c.setPixelRatio(Math.min(devicePixelRatio, [0.78, 1.14, 1.64][oa])),
         c.setSize(t, r, !1),
         (c.shadowMap.enabled = oa !== 0),
@@ -48251,6 +48315,7 @@ void main(){
       else if (e === `lake`) ao(`earth`, TP([gt.x, 0.65]));
       else if (e === `portal`) ao(`earth`, TP([ht[0], ht[1] + 3.3]));
       else if (e === `belesar`) (ao(`earth`, TP([4526, 5213]), new U(-0.87, 0, 0.49)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
+      else if (e === `embalse`) (ao(`earth`, TP([5644, 1046]), new U(-0.2, 0, -0.98)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
       else if (e === `eiras`) (ao(`earth`, TP([1548, 4835]), new U(0, 0, -1)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
       // Auditoría: la llegada a Burgueira caía sobre un punto bloqueado y no se podía andar.
       else if (e === `burgueira`) (ao(`earth`, TP([800, 3000]), new U(0, 0, -1)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
@@ -48760,10 +48825,10 @@ void main(){
             ((t.style.opacity = `0`), setTimeout(() => t.remove(), 700));
           }));
       }
-      // Calidad automática: si la media de los fotogramas pasa de unos 40 ms durante 5 s
+      // Calidad automática: si la media de los fotogramas pasa de unos 31 ms durante 5 s
       // seguidos, se baja un punto la calidad y se avisa (sin contar mientras se construye el
       // paisaje ni justo después de otro cambio).
-      n.quality === `auto` && ma > 120 && oa > 0 && da > 40 && t - fa > 7100 && !Se?.loading?.()
+      n.quality === `auto` && ma > 120 && oa > 0 && da > 31 && t - fa > 7100 && !Se?.loading?.()
         ? (lvSlow += Math.min(r, 140)) >= 5e3 &&
           ((lvSlow = 0),
           (pa = oa - 1),
@@ -48970,6 +49035,8 @@ void main(){
           river: () => lvValSamples(),
           praia: () => lvPraiaOrla(),
           eirasChurch: () => LVEIRAS_CH,
+          // ¿agua donde no se puede estar de pie? (el puente y la presa cuentan como suelo)
+          wet: (e, t) => (e > LVRS_X - 5 && lvRSWet(e, t) > 0 && lvBridgeY(e, t) == null) || !1,
           bridges: () => lvBridge(),
           // alto del alero de una casa (donde acaba el muro), para luces y rótulos de los plugins
           eave: (e) => lvEave(e),
@@ -49317,6 +49384,7 @@ void main(){
         for (let [e, n2, i2] of [
           [`Burgueira`, `burgueira`, `pin`],
           [`Belesar`, `belesar`, `pin`],
+          [`Encoro de Belesar`, `embalse`, `pin`],
           [`As Eiras`, `eiras`, `pin`],
         ])
           _.append(o(e, () => n(n2), i2));
@@ -49815,7 +49883,7 @@ void main(){
         `<path d="M` + lvgN(px - 2.2) + ` ` + lvgN(pz) + `h4.4" stroke="#b9b4ab" stroke-width="2.6" vector-effect="non-scaling-stroke"/>` +
         lvgBuildings(tf, inV) +
         lab(`RIBEIRA SACRA`, [5150, 3350], { fs: 6, col: `#80868b`, ls: 1.1 }) +
-        lab(`Encoro de Belesar`, [5050, 2300], { fs: 6, col: LVG.wtxt, italic: !0, anchor: `end`, dx: -4 }) +
+        lab(`Encoro de Belesar`, [5080, 640], { fs: 6, col: LVG.wtxt, italic: !0, anchor: `end`, dx: -4 }) +
         lab(`Río Miño`, [-300, 5300], { fs: 6.4, col: LVG.wtxt, italic: !0, dy: 12 }) +
         lab(`Burgueira`, [700, 2900], { fs: 8, bold: !0, dy: -8 }) +
         lab(`Belesar`, [4550, 5250], { fs: 8, bold: !0, anchor: `end`, dx: -6, dy: -4 }) +
@@ -52050,7 +52118,8 @@ void main(){
       i.prepend(a(`summary`, `Más lugares`), l),
       c.append(
         s(`Burgueira`, `pin`, () => $?.go(`burgueira`), `San Pedro, O Viso y el cementerio`),
-        s(`Belesar`, `pin`, () => $?.go(`belesar`), `Ribeira Sacra, presa y socalcos`),
+        s(`Belesar`, `pin`, () => $?.go(`belesar`), `El pueblo, el puente y los socalcos`),
+        s(`Embalse de Belesar`, `pin`, () => $?.go(`embalse`), `Encima de la presa, con el encoro delante`),
         s(`As Eiras`, `pin`, () => $?.go(`eiras`), `Baixo Miño, al sur`),
         s(`Planetas`, `moon`, () => $?.go(`mars`), `De Mercurio a Plutón`),
         s(`Estación Espacial`, `moon`, () => $?.go(`iss`), `La Estación Espacial Internacional, por dentro`),

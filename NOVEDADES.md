@@ -30,6 +30,12 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
   **Praia das Eiras** con arena, sombrillas, toallas, tumbonas y pasarela de madera.
 - **Burgueira**: cada casa con los pisos que le da el Catastro (si desde la calle se ven más, se
   dejan los que se ven) y carteles de carretera a la entrada. También en As Eiras y Belesar.
+- As Eiras completa: también el norte (carretera arriba) y el oeste, 98 edificios más con sus calles.
+- Al volar se puede **aterrizar en el puente** y en la presa; sobre el agua no se baja al fondo.
+- **Embalse de Belesar** en «A dónde ir», y enlaces directos: `#ir=embalse`, `#ir=belesar`,
+  `#ir=eiras`, `#ir=burgueira`.
+- Menos tirones al andar: el suelo junto al río se calcula mucho más rápido y las casas entran
+  poco a poco. En consolas se empieza en calidad media.
 - Fuente de las plantas, alturas y calles: © D. G. del Catastro (`src/ext/zona-pueblos.js`).
 
 ## El mundo

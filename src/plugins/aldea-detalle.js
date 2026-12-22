@@ -30,7 +30,7 @@
       const rows = (s) => (s ? s.split(`;`).map((r) => r.split(`,`).map(Number)) : []);
       const AREAS = [
         { id: `burgueira`, x0: 420, x1: 1260, z0: 2320, z1: 3470 },
-        { id: `eiras`, x0: 1200, x1: 1900, z0: 4500, z1: 5200 },
+        { id: `eiras`, x0: 680, x1: 2120, z0: 4300, z1: 5200 },
         { id: `belesar`, x0: 4200, x1: 4900, z0: 4900, z1: 5500 },
       ];
       const CELL = 160,

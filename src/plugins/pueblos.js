@@ -131,7 +131,7 @@
         // nombre, centro, radio al que está la entrada y tipos de carretera que cuentan
         { name: `Burgueira`, x: 816, z: 2963, rad: 250, kinds: [0] },
         { name: `Burgueira`, x: 816, z: 2963, rad: 235, kinds: [1], max: 1 },
-        { name: `As Eiras`, x: 1540, z: 4830, rad: 330, kinds: [1], max: 2 },
+        { name: `As Eiras`, x: 1500, z: 4760, rad: 640, kinds: [0, 1], max: 3 },
         { name: `Belesar`, x: 4470, z: 5240, rad: 175, kinds: [1, 2], max: 3 },
       ];
       const carteles = [];
@@ -466,7 +466,9 @@
         playa = { x: fin.x, z: fin.z };
       }
 
-      let hecho = !1;
+      let hecho = !1,
+        tic = 0,
+        mojado = 0;
       E.map?.add?.(() => (bar ? [{ x: bar.x, z: bar.z, kind: `special`, label: `Bar Chapiñas` }, ...(playa ? [{ x: playa.x, z: playa.z, kind: `special`, label: `Praia das Eiras` }] : [])] : []));
       E.bus.on(`frame`, ({ player }) => {
         const p = player ?? E.player();
@@ -481,6 +483,20 @@
               console.warn(`pueblos`, e);
             }
         }
+        // si por lo que sea se acaba dentro del río de Belesar (donde no se bucea), a la orilla
+        if (++tic % 45 === 0 && !p.flying && !p.deck && !p.boat && lv.wet?.(p.x, p.z)) {
+          if (++mojado > 1) {
+            let d = null;
+            for (let r = 4; r < 160 && !d; r += 4)
+              for (let k = 0; k < 24 && !d; k++) {
+                const x = p.x + Math.sin((k * Math.PI) / 12) * r,
+                  z = p.z + Math.cos((k * Math.PI) / 12) * r;
+                !lv.wet(x, z) && lv.ground(x, z) > lv.ground(p.x, p.z) && (d = [x, z]);
+              }
+            d && lv.teleport(d[0], d[1]) && E.ui?.notify?.(`Te sacamos del agua a la orilla.`);
+            mojado = 0;
+          }
+        } else if (tic % 45 === 0) mojado = 0;
         for (const c of carteles) c.g.visible = Math.hypot(c.x - p.x, c.z - p.z) < 420;
       });
       E.pueblos = { carteles, bar: () => bar, playa: () => playa };

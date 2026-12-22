@@ -21,13 +21,15 @@
         return c && base ? `${base}#ir=${c[0]},${c[1]}` : null;
       };
       // Llegada desde un enlace: una sola vez, un momento después de arrancar.
+      // También con nombre: …/#ir=embalse, #ir=belesar, #ir=eiras, #ir=burgueira
+      const nm = /(?:^#|&)ir=(embalse|belesar|eiras|burgueira)(?:&|$)/.exec(globalThis.location?.hash ?? ``);
       const m = /(?:^#|&)ir=(-?\d{1,5}),(-?\d{1,5})(?:&|$)/.exec(globalThis.location?.hash ?? ``);
-      if (m) {
-        let wait = 1.5;
-        const off = E.bus.on(`frame`, ({ dt }) => {
-          if ((wait -= dt) > 0) return;
+      if (m || nm) {
+        const t0 = performance.now(); // reloj real: en equipos lentos el dt del juego se recorta
+        const off = E.bus.on(`frame`, () => {
+          if (performance.now() - t0 < 1500 || !E.player()) return;
           off();
-          const ok = lv.teleport(+m[1], +m[2]);
+          const ok = nm ? (E.api.go(nm[1]), !0) : lv.teleport(+m[1], +m[2]);
           E.ui?.notify?.(ok ? `Has llegado al sitio que te han compartido.` : `No se puede llegar a ese sitio; sigues donde estabas.`);
           try {
             history.replaceState(null, ``, String(location.href).split(`#`)[0]);
