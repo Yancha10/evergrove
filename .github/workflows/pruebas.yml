@@ -1,0 +1,50 @@
+# Pruebas automáticas de Evergrove (ver pruebas/README.md).
+# Se ejecutan al subir una rama duet/* o al abrir una petición de cambios, y a mano desde
+# la pestaña Actions. No publican nada ni usan Supabase: la página de prueba no tiene red.
+name: Pruebas
+on:
+  push:
+    branches: ["duet/**"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  sin-navegador:
+    name: Sin navegador (jsdom)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-package-lock esbuild jsdom
+      - run: node tools/build.mjs
+      - run: node pruebas/sin-navegador.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-sin-navegador
+          path: pruebas/resultados/
+  navegador:
+    name: Navegador (Chromium, móvil y escritorio)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-package-lock esbuild playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tools/build.mjs
+      - run: node pruebas/navegador.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-navegador
+          path: pruebas/resultados/
