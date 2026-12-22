@@ -14,8 +14,10 @@
 // Escala: el paseante del juego mide 1,66 m pero es ancho y robusto (0,95 m de lado a lado
 // con brazos y mochila, el doble que una persona de 1,75 m). Para que se mueva por los módulos
 // como un astronauta de verdad por los suyos, toda la estación se construye en metros reales
-// y se agranda de forma uniforme por K (√(1,66/1,75 · 0,95/0,5) ≈ 1,35): escotillas de casi
-// 2 m, pasillos de 2,8 m de alto, pasamanos a la altura del hombro. Las medidas de abajo son
+// y se agranda de forma uniforme por K. Con K ≈ 1,35 (√(1,66/1,75 · 0,95/0,5)) el paseante
+// cabía, pero la cámara en tercera persona casi no entraba; con K = 2 los pasillos miden
+// 4 m de ancho y 4,2 m de alto en el juego y la cámara va holgada detrás del paseante.
+// Los astronautas no crecen con K: miden 1,66 m, como el paseante. Las medidas de abajo son
 // las reales; la geometría cuelga de un grupo escalado y todo lo que se compara con el
 // paseante (cubiertas, cámara, botones, rótulos) pasa por K. La Tierra y el cielo no cambian.
 // El viaje: desde la Tierra no se aparece a bordo de golpe; se ve en unos 7 s despegar una
@@ -36,10 +38,11 @@
       // Origen de la estación en el mundo (en el aire, sobre un rincón vacío del mapa).
       const S = { x: -620, y: 900, z: -640 };
       // Escala de la estación respecto al paseante (ver la cabecera).
-      const K = 1.35,
+      const K = 2,
         // medio ancho pisable de los pasillos, en metros del juego: el paseante (0,48 m de
-        // medio ancho) no llega a rozar portátiles ni bolsas de los bastidores
-        LANE = 0.4 / K;
+        // medio ancho) no llega a rozar portátiles ni bolsas de los bastidores (a unos
+        // 1,6 m del centro con K = 2)
+        LANE = 0.6 / K;
       const FLOOR = -1.05,
         TRUSS_X = 7,
         TRUSS_Y = 4.6,
@@ -748,8 +751,8 @@
           [`Quest`, `Esclusa para salir al espacio`, 0, 5],
           [`Dragon`, `Nave acoplada delante`, 19.6, 0],
         ]) {
-          // unos 2 m de ancho, por encima de la cabeza del paseante y bajo el techo
-          const sp = label(t, sub, 2 / K);
+          // unos 2,6 m de ancho, por encima de la cabeza del paseante y bajo el techo
+          const sp = label(t, sub, 2.6 / K);
           sp.position.set(x, 0.62, z);
           labels.add(sp);
         }
@@ -879,10 +882,10 @@
         const o = W(R);
         o.at = at && [at[0] * K, at[1] * K];
         Number.isFinite(face) && (o.face = face);
-        // Dentro, la cubierta es un pasillo de 2,8 m de alto con techo: la cámara se queda
-        // dentro (sin pasar del techo, 2,84 m, ni de los bastidores), mira desde encima de la
-        // cabeza del paseante y puede alejarse hasta 3,4 m por detrás.
-        if (R.inside) o.room = { top: (1.05 - FLOOR) * K - 0.22, pad: 0.4, eye: 1.8, far: 3.4, pitch: [-0.45, 0.18] };
+        // Dentro, la cubierta es un pasillo de 4,2 m de alto con techo: la cámara se queda
+        // dentro (justo bajo el techo y sin tocar los bastidores), mira desde 2,2 m, por
+        // encima de la cabeza del paseante, y puede alejarse hasta 5 m por detrás.
+        if (R.inside) o.room = { top: (1.05 - FLOOR) * K - 0.3, pad: 0.7, eye: 2.2, far: 5, pitch: [-0.45, 0.2] };
         if (!L.deck(o)) return !1;
         cur = R;
         setMode(R.inside);
