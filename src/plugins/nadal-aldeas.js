@@ -71,7 +71,20 @@
         for (const [ex, ez, dx, dz] of edgesOf(id)) ez > z != ez + dz > z && x < ((z - ez) * dx) / dz + ex && (c = !c);
         return c;
       };
-      const insideAny = (x, z, skip) => houses().some((h) => h.id !== skip && Math.abs(h.x - x) < h.r + 1 && Math.abs(h.z - z) < h.r + 1 && inPoly(h.id, x, z));
+      // Rendimiento: rejilla de 16 m para no mirar todas las casas en cada bombilla (mismo resultado).
+      let HG = null;
+      const grid = () => {
+        if (HG) return HG;
+        HG = new Map();
+        for (const h of houses())
+          for (let i = Math.floor((h.x - h.r - 1) / 16); i <= Math.floor((h.x + h.r + 1) / 16); i++)
+            for (let j = Math.floor((h.z - h.r - 1) / 16); j <= Math.floor((h.z + h.r + 1) / 16); j++) {
+              const k = i + `,` + j;
+              HG.has(k) ? HG.get(k).push(h) : HG.set(k, [h]);
+            }
+        return HG;
+      };
+      const insideAny = (x, z, skip) => (grid().get(Math.floor(x / 16) + `,` + Math.floor(z / 16)) ?? []).some((h) => h.id !== skip && Math.abs(h.x - x) < h.r + 1 && Math.abs(h.z - z) < h.r + 1 && inPoly(h.id, x, z));
       // Fachada: punto de arranque, dirección unitaria, normal hacia fuera y largo
       function facade(id, i) {
         const e = edgesOf(id)[i];

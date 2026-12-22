@@ -38563,13 +38563,29 @@ vec2 alongWind() {
   // muro de cachotería de granito en las casas viejas, sillería con balaustres en
   // las de los años 80 y bloque gris con verja en las nuevas. Dejan un hueco de
   // portal frente a la casa y no se ponen en sendas, agua ni encima de nada.
-  var lvCierreList = null;
+  var lvCierreList = null,
+    lvCierreGen = null;
+  // Rendimiento: la lista se puede preparar a ratos (lvCierresWarm) antes de que haga falta;
+  // lvCierres() termina lo que falte y la devuelve igual que antes.
   function lvCierres() {
-    if (lvCierreList) return lvCierreList;
+    if (lvCierreList && !lvCierreGen) return lvCierreList;
+    lvCierreGen ??= lvCierreSteps();
+    for (; !lvCierreGen.next().done; );
+    lvCierreGen = null;
+    return lvCierreList;
+  }
+  function lvCierresWarm(e) {
+    if (lvCierreList && !lvCierreGen) return !1;
+    lvCierreGen ??= lvCierreSteps();
+    for (let t = performance.now() + e; performance.now() < t; ) if (lvCierreGen.next().done) return ((lvCierreGen = null), !1);
+    return !0;
+  }
+  function* lvCierreSteps() {
     lvCierreList = [];
     try {
       lvParras();
       for (let e of ur) {
+        yield;
         if (e.kind === 2 || e.kind === 1 || e.area < 40 || e.id === globalThis.__LV_PUEBLOS?.chapinas) continue;
         let t = f(e.id * 389 + 5);
         if (t() > 0.6 && lvLook[e.id]?.cz == null) continue;
@@ -38619,7 +38635,6 @@ vec2 alongWind() {
         lvCierreList.push({ house: e.id, segs: m, style: d, h: p, seed: e.id, wall: u.cw, lat: u.cl2 });
       }
     } catch {}
-    return lvCierreList;
   }
   function lvCierre(e, t, n) {
     for (let r of lvCierres()) {
@@ -41010,12 +41025,18 @@ void main(){
   function nk(e) {
     let t = new W(),
       n = new Map(),
-      r;
+      r,
+      lvMiss = 0;
     return {
       root: t,
+      // Rendimiento: casas que faltan por poner porque se acabó el tiempo de este fotograma.
+      pending: () => lvMiss,
       refresh: function (i, a, o) {
         let s = b(i, a, ...L) < 186 ** 2 || b(i, a, ...Se) < 176 ** 2;
-        let lvT = performance.now() + (n.size ? 3 : 1e6);
+        // Rendimiento: siempre con tiempo tasado (antes, sin casas cargadas, se hacían todas de golpe
+        // al llegar a un pueblo desde casa: hasta 2 s seguidos); las que faltan entran después.
+        let lvT = performance.now() + 3;
+        lvMiss = 0;
         if (
           (s && !r ? ((r = new W()), r.add(EO(e), ek(e), tk(e)), t.add(r)) : !s && r && (Cx(r), (r = void 0)),
           !(a < 120 && !n.size))
@@ -41029,9 +41050,16 @@ void main(){
             if (s) {
               if (l && u === s.detail) continue;
               // al andar, las casas entran y cambian de detalle de pocas en pocas
-              if (l && performance.now() > lvT) continue;
+              if (l && performance.now() > lvT) {
+                lvMiss++;
+                continue;
+              }
               (Cx(s.mesh), n.delete(r));
-            } else if (l && performance.now() > lvT && c > (r.w * 0.5 + 45) ** 2) continue;
+            } else if (l && performance.now() > lvT && c > (r.w * 0.5 + 22) ** 2) {
+              // Rendimiento: al llegar a un pueblo solo las casas de al lado entran de golpe (antes, a 45 m); las demás, en los fotogramas siguientes
+              lvMiss++;
+              continue;
+            }
             if (l) {
               let i = cE(r, e, u);
               (t.add(i), n.set(r, { mesh: i, detail: u }));
@@ -41094,7 +41122,15 @@ void main(){
     let n = 0.51 + 0.33 * m(e * 0.29, t * 0.29) + 0.25 * m(e * 0.91, t * 0.91) + 0.25 * m(e * 0.092, t * 0.092);
     return J(`#397963`, `#a8bc56`, n);
   };
-  function sk(e, t, n, r, i) {
+  // Rendimiento: el suelo se puede construir a trozos (una fila cada vez) para no frenar
+  // un fotograma entero; sk() sigue devolviendo la pieza entera como antes.
+  function sk(...e) {
+    let t = lvSkSteps(...e),
+      n;
+    for (; !(n = t.next()).done; );
+    return n.value;
+  }
+  function* lvSkSteps(e, t, n, r, i) {
     let a = new Y(),
       o = rk / n,
       s = Ex(`#eac284`),
@@ -41105,10 +41141,13 @@ void main(){
       p = Ex(`#fffaed`),
       h = n + 3,
       g = new Float32Array(h * h);
-    for (let r = -1; r <= n + 1; r++)
+    for (let r = -1; r <= n + 1; r++) {
       for (let i = -1; i <= n + 1; i++) g[(r + 1) * h + i + 1] = yr(e + i * o, t + r * o);
-    for (let r = 0; r <= n; r++)
+      yield; // Rendimiento
+    }
+    for (let r = 0; r <= n; r++) {
       for (let _ = 0; _ <= n; _++) {
+        _ % 16 === 15 && (yield); // Rendimiento: también a media fila en las piezas de mucho detalle
         let y = (r + 1) * h + _ + 1,
           b = e + _ * o,
           x = t + r * o,
@@ -41166,6 +41205,8 @@ void main(){
         let ne = a.vertex(b, S, x, N, P / te, (2 * o) / te, ee / te);
         _ && r && a.idx.push(ne - n - 2, ne - 1, ne, ne, ne - n - 1, ne - n - 2);
       }
+      yield; // Rendimiento
+    }
     if (t >= 72) {
       let e = n + 1;
       for (let [t, r] of [
@@ -41187,7 +41228,14 @@ void main(){
     }
     return a.build(r.lit, !1).geometry;
   }
-  function ck(e, t, n, r, i, a, o) {
+  // Rendimiento: la hierba de un trozo también se puede hacer a ratos; ck() la hace entera.
+  function ck(...e) {
+    let t = lvCkSteps(...e),
+      n;
+    for (; !(n = t.next()).done; );
+    return n.value;
+  }
+  function* lvCkSteps(e, t, n, r, i, a, o) {
     let s = new W(),
       c = f((e * 3971) ^ (t * 71023) ^ st),
       l = Math.floor(2160 * r),
@@ -41200,7 +41248,9 @@ void main(){
       x = [`#ffefb1`, `#fffdf1`, `#f8a49e`, `#f88869`, `#dcc7fd`, `#fff9eb`, `#ffce56`].map(Ex),
       S = 0,
       w = 0;
+    let lvK = 0;
     for (let n = 0; n < l; n++) {
+      ++lvK % 96 || (yield); // Rendimiento: cada 96 briznas se puede parar
       let n = e + c() * 12,
         r = t + c() * 12,
         i = yr(n, r);
@@ -41448,19 +41498,45 @@ void main(){
       lvGrass = [],
       lvGrassKeys = new Set(),
       lvIdleOn = !1,
-      lvDone = [];
+      lvDone = [],
+      // Rendimiento: pieza de suelo o de hierba que se está haciendo a ratos (o nada).
+      lvJob = null;
     function lvPending() {
-      return f.length + lvGrass.length;
+      return f.length + lvGrass.length + (lvJob ? 1 : 0);
+    }
+    // Rendimiento: empieza una pieza; si ya estaba hecha (o es barata) se pone al momento.
+    function lvStart(t, k) {
+      if (k) {
+        let [s, c, l] = t;
+        if (m.has(l) || !lvGrassKeys.has(l)) return;
+        lvJob = { t, k, q: v, g: lvCkSteps(s * 12, c * 12, e, [0.32, 0.64, 1][v], h, g, u.value) };
+      } else {
+        let i = t.key + `_` + t.resolution;
+        let o = n.take(i);
+        if (o) return x(t, o);
+        lvJob = { t, g: lvSkSteps(t.x * rk, t.z * rk, t.resolution, e, u.value) };
+      }
+    }
+    // Rendimiento: sigue la pieza a medias hasta la hora límite; true si se ha terminado.
+    function lvStep(e) {
+      let t = lvJob,
+        r;
+      do r = t.g.next();
+      while (!r.done && performance.now() < e);
+      if (!r.done) return !1;
+      lvJob = null;
+      t.k ? lvGrassBuild(t.t, r.value) : x(t.t, r.value);
+      return !0;
     }
     function lvFinish() {
       if (!lvLoading || lvPending()) return;
       lvLoading = !1;
       for (let e of lvDone.splice(0)) e();
     }
-    function lvGrassBuild(t) {
+    function lvGrassBuild(t, lvG) {
       let [s, c, l] = t;
-      if (m.has(l) || !lvGrassKeys.has(l)) return;
-      let o = ck(s * 12, c * 12, e, [0.32, 0.64, 1][v], h, g, u.value);
+      if (m.has(l) || !lvGrassKeys.has(l)) return lvG && C(lvG);
+      let o = lvG ?? ck(s * 12, c * 12, e, [0.32, 0.64, 1][v], h, g, u.value);
       (r.add(o), m.set(l, o));
       let a = 1 - 0.83 * d(12, 29, Math.hypot(s * 12 + 6 - _[0], c * 12 + 6 - _[1]));
       for (let e of o.children) e instanceof l_ && (e.count = Math.ceil(e.userData.full * a));
@@ -41469,12 +41545,17 @@ void main(){
     function lvWork(e) {
       let t = performance.now() + e;
       do {
+        // Rendimiento: las piezas se hacen a trozos y se respeta la hora límite
+        if (lvJob) {
+          if (!lvStep(t)) break;
+          continue;
+        }
         let e = f.pop();
-        if (e) x(e);
+        if (e) lvStart(e);
         else {
           let e = lvGrass.pop();
           if (!e) break;
-          lvGrassBuild(e);
+          lvStart(e, 1);
         }
       } while (performance.now() < t);
       lvFinish();
@@ -41492,16 +41573,18 @@ void main(){
     function y(e) {
       (e.mesh.removeFromParent(), n.release(e.slot, e.mesh.geometry));
     }
-    function x(t) {
+    function x(t, lvGeo) {
       let i = t.key + `_` + t.resolution,
-        a = n.take(i) ?? sk(t.x * rk, t.z * rk, t.resolution, e, u.value),
+        a = lvGeo ?? n.take(i) ?? sk(t.x * rk, t.z * rk, t.resolution, e, u.value),
         o = new K(a, e.lit);
       ((o.name = `Suelo ` + t.key), (o.receiveShadow = !0));
       let s = p.get(t.key);
       (s && y(s), r.add(o), p.set(t.key, { mesh: o, slot: i }));
     }
     function S() {
-      (f.length || lvGrass.length) && lvWork(2.5);
+      (f.length || lvGrass.length || lvJob) && lvWork(2.5);
+      // Rendimiento: las casas que quedaron pendientes entran de una en una mientras estás quieto
+      s.pending?.() && s.refresh(_[0], _[1], v);
     }
     function C(e) {
       for (let t of e.children) t instanceof l_ && t.dispose();
@@ -41525,6 +41608,9 @@ void main(){
           E = Math.floor(t / rk),
           D = Math.floor(i / rk);
         ((f.length = 0), (lvGrass.length = 0));
+        // Rendimiento: tras un salto lejano (ir a Belesar, As Eiras…) el suelo entra poco a poco
+        // como al abrir el juego, en vez de hacerse entero en un solo fotograma.
+        l && (lvLoading = !0);
         let lvL = lvLoading;
         let O = [6, 7, 9][a];
         for (let e = D - O; e <= D + O; e++)
@@ -41542,7 +41628,13 @@ void main(){
             (!a || l) && !lvL ? x(o) : f.push(o);
           }
         // Primero lo de más detalle y, a igual detalle, lo más cercano (se saca del final).
-        f.sort((e, t) => e.resolution - t.resolution || t.n - e.n);
+        // Rendimiento: antes que afinar, se tapan los huecos (los trozos sin nada salen los primeros).
+        f.sort((e, t) => !p.has(e.key) - !p.has(t.key) || e.resolution - t.resolution || t.n - e.n);
+        // Rendimiento: la pieza a medias sigue si aún hace falta; si no, se deja.
+        if (lvJob && !lvJob.k) {
+          let e = f.findIndex((e) => e.key === lvJob.t.key && e.resolution === lvJob.t.resolution);
+          e < 0 ? (lvJob = null) : f.splice(e, 1);
+        }
         for (let [e, t] of p) w.has(e) || (y(t), p.delete(e));
         let k = a === 0 ? 1 : 2,
           A = Math.floor(t / 12),
@@ -41554,7 +41646,8 @@ void main(){
               l = s + `_` + c;
             T.add(l);
             let f = m.get(l);
-            if (!f && lvL && (n || o)) {
+            // Rendimiento: la hierba de alrededor entra a ratos también al andar (no solo al cargar)
+            if (!f && (n || o)) {
               lvGrass.push([s, c, l, Math.abs(n) + Math.abs(o)]);
               continue;
             }
@@ -41563,6 +41656,10 @@ void main(){
             for (let e of f.children) e instanceof l_ && (e.count = Math.ceil(e.userData.full * p));
           }
         for (let [e, t] of m) T.has(e) || (C(t), m.delete(e));
+        if (lvJob?.k) {
+          let e = lvGrass.findIndex((e) => e[2] === lvJob.t[2]);
+          e < 0 || lvJob.q !== a ? (lvJob = null) : lvGrass.splice(e, 1);
+        }
         ((lvGrassKeys = T), lvGrass.sort((e, t) => t[3] - e[3]), lvIdle(), lvFinish());
       },
       tick: c.tick,
@@ -49022,6 +49119,9 @@ void main(){
           quality: () => lvQ,
           // Arranque rápido: trozos de suelo y hierba que aún faltan por construir (0 = listo).
           paisaje: () => Se?.pending?.() ?? 0,
+          // Rendimiento: adelanta en ratos libres cálculos que si no se hacen de golpe al llegar a un pueblo.
+          // Devuelve true si aún queda trabajo. Lo usa el plugin «rendimiento».
+          warm: (e = 4) => lvCierresWarm(e),
           chime: () => k.chime(),
           toll: (e, t) => k.toll?.(e, t),
           duck: (e) => k.duck?.(e),
