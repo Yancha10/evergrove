@@ -88,3 +88,6 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
   túnel, podio y cuenco de agua) para correr con tu mascota, y **Ocaso**, un planeta diminuto con
   el sol siempre bajo, un árbol de farolillos con columpio, un banco, un catalejo, un pozo y lavanda.
 - Ceres y Plutón con cráteres propios; Plutón con su corazón de hielo y Ceres con sus manchas de sal.
+- **Mando** (plugin `mando`): se juega con mando de Xbox, PlayStation, Switch, Steam Deck o genérico.
+  Andar, mirar, correr, volar, bici, acciones y todos los menús. La palanca táctil se esconde al
+  usarlo y vuelve al tocar la pantalla. Ayuda y ajustes en «A tu ritmo».

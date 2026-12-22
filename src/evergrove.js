@@ -44905,6 +44905,7 @@ void main(){
           rise: S(`Space`, `KeyQ`) - S(`KeyC`, `KeyX`),
           zoom: h + (S(`Minus`, `NumpadSubtract`) - S(`Equal`, `NumpadAdd`)) * e * 4.5,
         };
+        o || globalThis.Evergrove?._mando?.(t, e); // Esencial: el mando suma sus palancas (plugin mando.js)
         return ((p = m = h = 0), t);
       },
       clear: y,
