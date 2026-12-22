@@ -44,7 +44,8 @@ Se puede pedir solo una parte: `node pruebas/navegador.mjs casa puente --movil`.
 Con `EVERGROVE_VER=1` se abre la ventana del navegador para mirar. Las esperas se miden en
 tiempo de juego, así que valen aunque el equipo vaya a pocos fotogramas por segundo; para que
 vaya más rápido se puede empezar con la calidad baja: `EVERGROVE_CALIDAD=low` (así se hace en
-GitHub, donde el WebGL es por software).
+GitHub, donde el WebGL es por software). Con `EVERGROVE_DPR=0.5` se pinta con la mitad de
+píxeles sin cambiar la maquetación (en GitHub se hace en escritorio).
 
 El resultado sale en pantalla con ✓ o ✗ y el motivo, y se guarda en `pruebas/resultados/`
 (un `.json` por motor y, en el navegador, una captura por escenario). Esa carpeta no se sube.
@@ -52,7 +53,8 @@ El resultado sale en pantalla con ✓ o ✗ y el motivo, y se guarda en `pruebas
 ## En GitHub
 
 `.github/workflows/pruebas.yml` las ejecuta solas (las dos maneras) al subir una rama `duet/…`
-o al abrir una petición de cambios, y a mano desde la pestaña *Actions*. Las capturas quedan
+o al abrir una petición de cambios, y a mano desde la pestaña *Actions*. El navegador se reparte
+en seis tandas a la vez (móvil y escritorio × pantallas, casas y puente) y tarda unos 30 minutos. Las capturas quedan
 como «artefacto» de cada ejecución. En un repositorio público no cuesta nada. No publica la web.
 
 ## Añadir una prueba

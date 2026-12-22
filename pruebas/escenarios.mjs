@@ -124,6 +124,7 @@ export const escenarios = [
   {
     id: `ajustes`,
     nombre: `Cambiar los ajustes y que se recuerden al volver`,
+    calidadPropia: true, // empieza con los ajustes de fábrica aunque se pida EVERGROVE_CALIDAD
     async run(d) {
       await d.pulsar(`Ajustes`, { exacto: true });
       ok((await d.evaluar(() => __pr.ventana())) === `a tu ritmo`, `no se abre «A tu ritmo»`);
