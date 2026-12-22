@@ -23,6 +23,7 @@
       const css = document.createElement(`style`);
       css.textContent = `
 body.lv-movil .badge{display:none!important}
+@media (min-height:521px){body.lv-movil .inscription{top:calc(206px + env(safe-area-inset-top))!important}}
 body.lv-movil:not(.lv-minimapa) .rail-right canvas.minimap{display:none!important}
 body.lv-movil .lv-solo-teclado{display:none!important}
 body.lv-movil .lv-extra.lv-oculto,body.lv-movil .lv-gente.lv-oculto:not(.lv-chat-on){display:none!important}

@@ -173,3 +173,11 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - Todas aparecen en el **Cancionero** (29 zonas, 435 piezas).
 - En el juego: `lv.music()` da las tablas del compositor y `Evergrove._musicZone(zona, sitio)`
   deja que un plugin elija la zona de música (cambio mínimo en `src/evergrove.js`).
+
+## Rama `rincon-vivo`
+- **Su rincón, vivo** (plugin `rincon-vivo`): en su ficha se eligen hasta cuatro cosas que le gustaban
+  y hasta cuatro plantas. Cada planta trae su vida (mariposas, abejas, pájaros, luciérnagas…) y su
+  figura se va a sus cosas cuando te paras cerca. Sin niveles ni esperas, y nada se marchita.
+- **Arreglo**: los detalles de la aldea, las adegas de Belesar y las luces de Nadal tenían piezas que
+  no llegaban a dibujarse (índices guardados con decimales).
+- El rótulo del recuerdo ya no queda debajo del botón «Gente» en el móvil.

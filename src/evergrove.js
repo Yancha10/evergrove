@@ -13692,6 +13692,8 @@
             return this.index;
           }
           setIndex(e) {
+            // Los plugins solo tienen a mano el atributo de decimales: un índice así no se dibuja, se pasa a enteros.
+            e?.array instanceof Float32Array && (e = Array.from(e.array));
             return ((this.index = Array.isArray(e) ? new (Ei(e) ? Em : Tm)(e, 1) : e), this);
           }
           setIndirect(e, t = 0) {
@@ -44101,6 +44103,12 @@ void main(){
             g.progress,
           );
         }
+        // Rincón: un plugin puede dar un sitio cercano donde ponerse mientras estás parado (src/plugins/rincon-vivo.js).
+        let lvG = b || x ? null : globalThis.Evergrove?._petGoal?.(t.id, u);
+        if (lvG) {
+          let t = e.ground(s.copy(e.pos).setX(lvG.x).setZ(lvG.z));
+          t.distanceTo(u) < 4.8 && a.copy(t);
+        }
         let S = u.distanceTo(a);
         (d || S > 5) && u.copy(a);
         let C = v(_ * (b ? 13 : x ? 7 : 5)),
@@ -44117,6 +44125,7 @@ void main(){
             oD(l, s, c)),
           i.quaternion.slerp(l, d ? 1 : v(_ * 6.3)),
           i.position.copy(u),
+          lvG?.y && (i.position.y += lvG.y * v(1 - Math.hypot(u.x - lvG.x, u.z - lvG.z) * 1.6)),
           (d = !1),
           (m += ((h || p > 2 ? 0.88 : 0.28) - m) * v(_ * 3)),
           r.animate(f, T, g.progress, m, y));
