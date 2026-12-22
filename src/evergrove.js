@@ -6541,6 +6541,17 @@
     sanctuary: [`harp`, `kalimba`],
   };
   lvSolPatch(LV_STYLE), lvSolPatch(LV_NIGHT);
+  // Música por zonas (plugin musica-zonas.js): las tablas del compositor quedan a la vista de
+  // los plugins (lv.music) para añadir zonas nuevas, y lvMZ deja que un plugin elija otra zona
+  // de música según el sitio. Sin plugin, todo suena igual que antes.
+  var LV_MUSIC = { zones: yi, style: LV_STYLE, night: LV_NIGHT, song: (e, t, n) => lvSong(e, t, n) };
+  function lvMZ(e, t) {
+    try {
+      return globalThis.Evergrove?._musicZone?.(e, t) || e;
+    } catch {
+      return e;
+    }
+  }
   var LV_PROGS = [
     [0, 5, 3, 4],
     [0, 3, 5, 4],
@@ -48859,7 +48870,7 @@ void main(){
           p.active() ? 0 : f.speed,
           o,
           !1,
-          bn(),
+          lvMZ(bn(), st), // Música por zonas: el plugin puede dar otra zona según el sitio
           {
             place: f.inside
               ? Ct === `realm`
@@ -49150,6 +49161,8 @@ void main(){
           duck: (e) => k.duck?.(e),
           // Lavado: contexto de audio del juego y su canal de ambiente (null hasta que se active el sonido).
           audio: () => k.out?.() ?? null,
+          // Música por zonas: tablas del compositor (zonas, estilos, noche) y lvSong para escuchar piezas.
+          music: () => LV_MUSIC,
           gesture: (e) => (e === `wave` || e === `sit` || e === `flower` ? (Ca(e), !0) : !1),
           saveMine: () => lvMineSave(),
           calm: () => !!n.motion, // «Reducir movimiento» activado
