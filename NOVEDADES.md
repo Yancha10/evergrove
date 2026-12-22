@@ -181,3 +181,6 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - **Arreglo**: los detalles de la aldea, las adegas de Belesar y las luces de Nadal tenían piezas que
   no llegaban a dibujarse (índices guardados con decimales).
 - El rótulo del recuerdo ya no queda debajo del botón «Gente» en el móvil.
+- **Sin solapes en el móvil** (plugin `zz-sin-solapes`): el botón de acción, los avisos, el rótulo del
+  recuerdo y el chat buscan un hueco libre; la palanca queda siempre despejada. Medido en seis tamaños
+  de pantalla, con las dos manos y con una. «Charlar» ya no abre dos tarjetas.

@@ -267,6 +267,7 @@ body.cine .lv-chat{display:none!important}
         return b;
       }
       function card(text, buttons) {
+        for (const v of box.querySelectorAll(`.lv-chat-card`)) v.remove(); // una sola tarjeta a la vez
         const c = ui.el(`div`, ``, `lv-chat-card`);
         c.append(...(Array.isArray(text) ? text : [ui.el(`p`, text)]));
         const row = ui.el(`div`, ``, `row`);
