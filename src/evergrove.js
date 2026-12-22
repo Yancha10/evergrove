@@ -49540,6 +49540,8 @@ void main(){
             PlaneGeometry: u0,
             CylinderGeometry: f1,
             PointLight: ny,
+            DirectionalLight: ay, // Jardín
+            HemisphereLight: hv, // Jardín
             ShaderMaterial: v0,
             InstancedMesh: l_,
             Matrix4: df,

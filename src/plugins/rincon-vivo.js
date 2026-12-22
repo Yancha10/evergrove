@@ -467,7 +467,7 @@
         mine && box.append(ui.button(hay ? `Cambiar su rincón` : `Preparar su rincón`, () => editar(m), `leaf`, `line`));
         content.append(box);
       });
-      E.rincon = { editar, vivos, PLANTAS, GUSTOS }; // para pruebas
+      E.rincon = { editar, vivos, PLANTAS, GUSTOS, forma, material: matV }; // para pruebas
     },
   });
 })();

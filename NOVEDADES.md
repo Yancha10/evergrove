@@ -7,6 +7,23 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
   (los muebles tapaban el hueco). Al pie aparece «Subir al piso de arriba» o «Subir por la
   escalera», y arriba «Bajar por la escalera».
 
+## Su jardín
+- Cada recuerdo puede tener **un mundo propio** (`src/plugins/jardin-propio.js`): claro del bosque, playa,
+  prado nevado o casa al sol, de día, al atardecer o de noche. Se entra desde su ficha o por el arco de
+  flores que hay detrás de su piedra, y se sale con «Salir del jardín».
+- **Ya viene preparado** con sus fotos en marcos, sus cosas y sus plantas. «Decorar» deja poner, girar,
+  mover, quitar y deshacer, con hasta 80 objetos de unos 40 tipos. Los marcos se cuelgan si se
+  acercan a una pared de la casa.
+- **Su figura vive allí**: sale a recibirte, pasea, curiosea, se tumba en su cama y juega con la pelota.
+  Se le puede acariciar y lanzarle la pelota. También se puede quitar.
+- **Sus huellas** recorren los momentos de «Su vida» en orden; al acercarse a cada luz sale su texto y su foto.
+- **En familia**: quien cuida el recuerdo con el código decora el mismo jardín. Los cambios se mezclan objeto
+  a objeto y llegan en unos 20 segundos.
+- **Enlace directo**: `#jardin=<id>`. Otras personas solo lo ven si el recuerdo es público.
+- Sin tareas, niveles ni objetos que fabricar, y nada se marchita.
+- Falta ejecutar `supabase/migrations/20261223000000_evergrove_jardin.sql`. Sin ella todo funciona, pero decorar
+  el jardín de un recuerdo público lo manda otra vez a revisión.
+
 ## Con otras personas
 - **Chat de cercanía** (botón «Charlar»): hablas por escrito con quien esté a menos de 40 m.
   Se ven sus figuras andando, o un farolillo si están en otra zona. Filtro de enlaces,
