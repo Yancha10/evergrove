@@ -263,7 +263,8 @@ begin
     total = least(200, greatest(1, coalesce((p->>'total')::int, l.total))),
     por_dia = least(100, greatest(1, coalesce((p->>'por_dia')::int, l.por_dia))),
     global_dia = least(20000, greatest(0, coalesce((p->>'global_dia')::int, l.global_dia))),
-    pausado = coalesce((p->>'pausado')::boolean, l.pausado);
+    pausado = coalesce((p->>'pausado')::boolean, l.pausado)
+  where l.uno;
   return public.eg_admin_resumen();
 end $$;
 
