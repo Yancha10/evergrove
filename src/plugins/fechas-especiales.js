@@ -59,7 +59,7 @@
           const why = m && motivo(m);
           if (why) florecer(s.id, s.x, s.z, api.lv.ground?.(s.x, s.z) ?? 0);
           else if (flores.has(s.id)) (E.world.remove(flores.get(s.id)), flores.delete(s.id));
-          if (why && avisado !== hoy + s.id) {
+          if (why && !m.ajeno && avisado !== hoy + s.id) {
             ((avisado = hoy + s.id), E.storage.set(`fechas:avisado`, avisado));
             const years = R.hoy().y - +(why === `cumple` ? m.born : m.died).slice(0, 4);
             ui.notify(

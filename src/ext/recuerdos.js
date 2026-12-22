@@ -166,8 +166,8 @@
   };
   R.bajar = async (path, publico = !1) => {
     const s = publico ? null : await R.sesion();
-    const r = await fetch(base + `/storage/v1/object/` + (publico ? `public` : `authenticated`) + `/recuerdos/` + path, {
-      headers: { apikey: KEY, Authorization: `Bearer ` + (s ? s.access : KEY) },
+    const r = await fetch(base + `/storage/v1/object/authenticated/recuerdos/` + path, {
+      headers: { apikey: KEY, Authorization: `Bearer ` + (s ? s.access : KEY) }, // el depósito es privado: sin identidad, solo deja leer los publicados
     });
     if (!r.ok) throw new Error(`No se pudo bajar (${r.status})`);
     const type = r.headers.get(`content-type`) ?? `image/jpeg`;

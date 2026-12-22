@@ -84,7 +84,7 @@ header nav .tool.lv-etq:hover{background:rgba(255,255,255,.1)!important}
         [`Día y tiempo`, /^(Hora|Estación|Tiempo|Fiestas)/],
         [`Imagen y sonido`, /^(Calidad|Activar sonido|Reducir movimiento|Minimapa|Atenuar|Volumen|Música|Ambiente|Sensibilidad|Invertir)/i],
         [`Gente`, /^(Chat de cercanía|Voz de cercanía)/],
-        [`Tus recuerdos`, /^(Guardar mis|Un momento de calma|Unirme|Borrar mis datos|Privacidad|Mi llave|Tengo una llave|Descargar una copia|Recuperar de una copia)/],
+        [`Tus recuerdos`, /^(Guardar mis|Un momento de calma|Unirme|Borrar mis datos|Privacidad|Mi llave|Tengo una llave|Descargar una copia|Recuperar de una copia|Ver los recuerdos)/],
       ];
       function ordenarAjustes(dlg) {
         const h = dlg.querySelector(`h2`);
@@ -178,6 +178,7 @@ header nav .tool.lv-etq:hover{background:rgba(255,255,255,.1)!important}
           // al buscar, el dibujo del mapa se aparta para que los resultados queden a la vista
           for (const el of dlg.querySelectorAll(`.map, .map-switch, .credit-map, .maplist + p.muted, p.muted`)) right.contains(el) && el.matches(`.maplist, .lv-sin`) || el.classList.toggle(`lv-oculto-buscar`, !!q);
           sin.hidden = !q || n > 0;
+          E.bus.emit(`mapa:buscar`, { texto: input.value, antes: sin, vacio: n === 0 }); // recuerdos de otras familias
         };
         input.oninput();
         void misBtns;

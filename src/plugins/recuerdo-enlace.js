@@ -32,6 +32,7 @@
           ui.button(`Placa con QR para imprimir`, () => placa(m, link), `camera`, `line`),
         );
         box.append(row);
+        if (m.ajeno) return void content.append(box); // ya es público
         box.append(
           ui.el(
             `p`,

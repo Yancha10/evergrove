@@ -184,3 +184,11 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - **Sin solapes en el móvil** (plugin `zz-sin-solapes`): el botón de acción, los avisos, el rótulo del
   recuerdo y el chat buscan un hueco libre; la palanca queda siempre despejada. Medido en seis tamaños
   de pantalla, con las dos manos y con una. «Charlar» ya no abre dos tarjetas.
+
+## Recuerdos de todos (rama `recuerdos-de-todos`)
+- **Los recuerdos aprobados se ven en el mundo de todos**, en el buscador del mapa y en el panteón
+  (cuarenta por piso). Mirar no crea ninguna identidad. En Ajustes se pueden ocultar.
+- **Cada sitio es de una sola familia**: lo comprueba el servidor; si está ocupado, el recuerdo se
+  pone en el hueco libre más cercano y se avisa.
+- Migración `20261222190000_evergrove_mundo.sql`: hay que aplicarla **antes** de publicar.
+- `aligerar`: lo que queda más allá del alcance de la cámara ya no se repasa en cada fotograma.

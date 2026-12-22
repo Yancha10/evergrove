@@ -23,6 +23,7 @@
       const T = E.three();
       if (!T?.Box3) return;
       const LIMIT = +(E.config.aligerar?.metros ?? 380);
+      const FUERA = 1500;
       const info = new WeakMap(); // objeto -> { x, z, r, at }
       const box = new T.Box3();
       function bounds(o, t) {
@@ -66,9 +67,19 @@
           for (const o of hidden) show(o);
           hidden.clear();
           ((list = [...tracked].flatMap((o) => units(o, clock))), (listAt = clock));
+          // Lo del propio juego que queda más allá de lo que alcanza la cámara (1.400 m): no se ve,
+          // pero se repasaba en cada fotograma (desde Belesar, unas 280 piezas del valle).
+          for (const o of E.api.lv.scene().children) {
+            if (tracked.has(o) || o.isLight || o.isCamera || !(o.isMesh || o.children.length)) continue;
+            const partes = o.children.length > 40 && !o.isMesh ? o.children : [o];
+            for (const c of partes) {
+              const b = bounds(c, clock);
+              b && b.r < 600 && Math.hypot(b.x - p.x, b.z - p.z) - b.r > FUERA && list.push([c, b, FUERA]);
+            }
+          }
         }
-        for (const [o, b] of list) {
-          const far = Math.hypot(b.x - p.x, b.z - p.z) - b.r > LIMIT;
+        for (const [o, b, lim = LIMIT] of list) {
+          const far = Math.hypot(b.x - p.x, b.z - p.z) - b.r > lim;
           if (far && !hidden.has(o)) (hide(o), hidden.add(o));
           else if (!far && hidden.has(o)) (show(o), hidden.delete(o));
         }

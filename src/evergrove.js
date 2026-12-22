@@ -35817,7 +35817,7 @@ vec2 alongWind() {
     if (!lvMineOn()) return 0;
     for (let e = 0; e < 3; e++)
       try {
-        let t = dC.map((t) =>
+        let t = dC.filter((e) => !e.memorial.ajeno).map((t) =>
           e ? { ...t, memorial: { ...t.memorial, photos: e === 1 && t.memorial.image ? [t.memorial.image] : [], image: e === 1 ? t.memorial.image : null } } : t,
         );
         return (localStorage.setItem(`evergrove:lapidas`, JSON.stringify(t)), e + 1);
@@ -37452,6 +37452,11 @@ vec2 alongWind() {
               empty: !1,
             });
         }),
+      // Panteón: los recuerdos públicos de familias reales, repartidos por el piso
+      (globalThis.Evergrove?._nichos?.(t) ?? []).forEach((e, t) => {
+        let n = i[t * 13 + 5];
+        n && Object.assign(n, { record: e, familia: !0, name: e.name, years: [e.born?.slice(0, 4), e.died?.slice(0, 4)].filter(Boolean).join(` – `), words: e.epitaph ?? ``, species: e.species, empty: !1 });
+      }),
       i.forEach((n) => {
         let r = sT.get(e + `:` + t + `:` + n.i);
         r &&
@@ -47704,18 +47709,25 @@ void main(){
         new hg({ color: 0x9fe0a8, transparent: !0, opacity: 0.5, depthWrite: !1, side: 2 }),
       );
     ((rr.position.y = 0.08), tr.add(nr, rr), (tr.visible = !1));
-    let ir = new U();
+    let ir = new U(),
+      lvPiezas = new Map();
     function ar() {
       (Cx(er), (er = new W()), (er.name = `Lápidas libres`), (f.objects = f.objects.filter((e) => !(`free` in e))));
-      for (let e of Cn) {
-        let t = pS(u, e.memorial, i.portrait);
-        (t.position.set(e.x, z(e.x, e.z), e.z), (t.rotation.y = e.yaw), er.add(t));
-        let n = CE(e.memorial.name);
-        (n.position.copy(t.position),
-          er.add(n),
-          f.objects.push(Object.assign({ x: e.x, z: e.z, r: 0.69, h: 1.5 }, { free: !0 })));
-      }
+      (lvPiezas.clear(), Cn.forEach(lvPon));
       f.space === `earth` && !f.inside && I.add(er, tr);
+    }
+    // Vecinos: cada lápida libre se pone y se quita sola, sin rehacer las demás (src/plugins/recuerdos-de-todos.js)
+    function lvPon(e) {
+      let t = pS(u, e.memorial, i.portrait);
+      (t.position.set(e.x, z(e.x, e.z), e.z), (t.rotation.y = e.yaw), er.add(t));
+      let n = CE(e.memorial.name),
+        r = Object.assign({ x: e.x, z: e.z, r: 0.69, h: 1.5 }, { free: !0 });
+      (n.position.copy(t.position), er.add(n), f.objects.push(r), lvPiezas.set(e.memorial.id, [t, n, r]));
+    }
+    function lvQuita(e) {
+      let t = lvPiezas.get(e);
+      ((Cn = Cn.filter((t) => t.memorial.id !== e)), pC(Cn));
+      t && (Cx(t[0]), Cx(t[1]), (f.objects = f.objects.filter((e) => e !== t[2])), lvPiezas.delete(e));
     }
     function or(e = !Tn) {
       e && (f.space !== `earth` || f.inside || f.perch || f.lvDeck || p.active())
@@ -49285,7 +49297,23 @@ void main(){
             }
             return o.memorial.id;
           },
-          mine: () => Cn.map((e) => e.memorial),
+          mine: () => Cn.filter((e) => !e.memorial.ajeno).map((e) => e.memorial),
+          // Vecinos: recuerdos públicos de otras familias que hay cerca. Van marcados con «ajeno».
+          vecinos: {
+            ids: () => Cn.filter((e) => e.memorial.ajeno).map((e) => e.memorial.id),
+            add(e, t) {
+              if (f.space !== `earth` || Cn.some((t) => t.memorial.id === e.id || Math.hypot(t.x - e.x, t.z - e.z) < 3)) return !1;
+              let n = hC(e.x, e.z, e.yaw ?? 0, Cn.length, t.name ?? ``, t.species ?? `Perro`, t.epitaph ?? ``);
+              ((n.memorial = { ...n.memorial, ...t, id: e.id, plot: n.memorial.plot, role: `visitor`, offerings: [], ajeno: !0 }), (Cn = [...Cn, n]), pC(Cn), lvPon(n));
+              return !0;
+            },
+            drop: lvQuita,
+          },
+          // Cambia de sitio un recuerdo propio (si en la nube ese hueco ya era de otra familia)
+          move(e, t, n) {
+            let r = Cn.find((t) => t.memorial.id === e);
+            r && ((Cn = Cn.map((e) => (e === r ? { ...e, x: t, z: n } : e))), pC(Cn), ar());
+          },
           get: (e) => Cn.find((t) => t.memorial.id === e)?.memorial,
           restyle(e) {
             let t = Cn.find((t) => t.memorial.id === e.id);
@@ -49312,6 +49340,8 @@ void main(){
             rn?.filter(t ? (e) => !e.empty && t.some((t) => e.species.includes(t)) : null);
           },
           list: () => rn?.niches ?? [],
+          // Vuelve a montar el piso donde está, sin moverse (al llegar los recuerdos de la nube)
+          refresh: () => nn && Ct === `columbario` && (ao(`inside-burg`, f.pos.clone(), f.facing.clone(), void 0, `columbario`), i.vault?.(on())),
           show(e) {
             cn(e);
           },
@@ -49370,7 +49400,7 @@ void main(){
             t.anchor[1] === 0 &&
               !dt(t.region) &&
               e.push({ x: t.anchor[0], z: t.anchor[2], kind: `memorial`, label: `` });
-          for (let t of Cn) e.push({ x: t.x, z: t.z, kind: `mine`, label: t.memorial.name });
+          for (let t of Cn) t.memorial.ajeno || e.push({ x: t.x, z: t.z, kind: `mine`, label: t.memorial.name });
           for (let t of globalThis.Evergrove?._mapPoints({ space: f.space, x: f.pos.x, z: f.pos.z }) ?? []) e.push(t);
           return { x: f.pos.x, z: f.pos.z, yaw: Math.atan2(f.facing.x, f.facing.z), points: e };
         },
@@ -51791,6 +51821,7 @@ void main(){
         let n = r.search(e.value, t);
         n.length || p.append(a(`li`, `No hay ninguna mascota con ese nombre en los primeros 400 pisos.`));
         for (let e of n) p.append(m(e.niche, e.level));
+        globalThis.Evergrove?.bus?.emit(`panteon:buscar`, { lista: p, texto: e.value, grupo: t });
       };
       ((e.oninput = () => {
         ((n = e.value), i());
@@ -51838,6 +51869,7 @@ void main(){
     ((s.disabled = e.lit),
       Q.append(s),
       _L(Q, e.hall + `:` + e.level + `:` + e.i, e.name, () => t?.light(e.i)),
+      globalThis.Evergrove?.bus?.emit(`nicho`, { nicho: e, content: Q }),
       Q.append(o(`Ver más mascotas de este piso`, () => EI(`floor`), `book`, `line`)));
   }
   function tL(e) {
@@ -52182,6 +52214,7 @@ void main(){
     ((t ||= e.plot.includes(`-libre-`)), pL(e.name));
     let n = $?.memorials.get(e.id);
     n && (e = n);
+    n?.ajeno && (n = void 0); // de otra familia: se mira, no se cambia
     let r = a(`div`, ``, `tribute`),
       i = [e.born?.slice(0, 4), e.died?.slice(0, 4)].filter(Boolean).join(` – `);
     if (

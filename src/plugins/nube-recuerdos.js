@@ -37,7 +37,7 @@
         await R.subir(path, dataUrl);
         return ((subidos[path] = 1), E.storage.set(`nube:subidos`, subidos), path);
       }
-      const bajar = (p) => (p && !p.startsWith(`data:`) ? R.bajar(p) : Promise.resolve(p ?? null));
+      const bajar = (p, publico) => (p && !p.startsWith(`data:`) ? R.bajar(p, publico) : Promise.resolve(p ?? null));
       async function miniatura(src) {
         if (!src) return null;
         return new Promise((ok) => {
@@ -70,17 +70,17 @@
           role: undefined,
         };
       }
-      async function desempaquetar(d) {
+      async function desempaquetar(d, publico = !1) {
         const photos = [];
-        for (const p of d.photos ?? []) photos.push(await bajar(p).catch(() => null));
+        for (const p of d.photos ?? []) photos.push(await bajar(p, publico).catch(() => null));
         const moments = [];
-        for (const x of d.moments ?? []) moments.push({ ...x, photo: x.photo ? await bajar(x.photo).catch(() => null) : undefined });
+        for (const x of d.moments ?? []) moments.push({ ...x, photo: x.photo ? await bajar(x.photo, publico).catch(() => null) : undefined });
         const { thumb, ...rest } = d;
         return {
           ...rest,
-          image: d.image ? await bajar(d.image).catch(() => thumb ?? null) : null,
+          image: d.image ? await bajar(d.image, publico).catch(() => thumb ?? null) : null,
           photos: photos.filter(Boolean),
-          sound: d.sound ? await bajar(d.sound).catch(() => null) : undefined,
+          sound: d.sound ? await bajar(d.sound, publico).catch(() => null) : undefined,
           moments,
         };
       }
@@ -94,7 +94,30 @@
         if (!on || sinSitio.has(id)) return;
         (pendientes.add(id), clearTimeout(timer), (timer = setTimeout(vaciar, 2500)));
       }
-      async function guardar(id, publico) {
+      // Si ese sitio ya es de otra familia, se busca el hueco libre más cercano y se guarda ahí.
+      async function guardar(id, publico, intento = 0) {
+        try {
+          return await guardarAqui(id, publico);
+        } catch (e) {
+          if (!/sitio_ocupado/.test(e.message) || intento > 2 || !api.memorials.move) throw e;
+          const s = api.memorials.spots().find((x) => x.id === id),
+            xs = [],
+            zs = [];
+          for (let k = 0; k < 400 && xs.length < 40; k++) {
+            const a = k * 2.39996,
+              d = 3.8 + Math.sqrt(k + intento * 40) * 1.9,
+              x = s.x + Math.cos(a) * d,
+              z = s.z + Math.sin(a) * d;
+            api.memorials.free(x, z) && (xs.push(x), zs.push(z));
+          }
+          const libres = xs.length ? await R.rpc(`eg_mem_libres`, { p_id: id, p_x: xs, p_z: zs }) : [];
+          const i = (libres ?? []).indexOf(!0);
+          if (i < 0) throw e;
+          (api.memorials.move(id, xs[i], zs[i]), ui.notify(`Ese sitio ya era de otra familia. Lo hemos puesto unos pasos más allá.`));
+          return guardar(id, publico, intento + 1);
+        }
+      }
+      async function guardarAqui(id, publico) {
         const m = api.memorials.get(id),
           s = api.memorials.spots().find((x) => x.id === id);
         if (!m || !s || (m.role && m.role !== `owner` && m.role !== `family`)) return null;
@@ -139,24 +162,30 @@
         }, () => {});
         for (const row of rows) {
           estado.set(row.id, row.status);
+          if (api.memorials.get(row.id)?.ajeno) api.memorials.vecinos.drop(row.id); // es mío: se cambia por el completo
           if (api.memorials.get(row.id)) continue;
           const m = await desempaquetar(row.data);
           api.memorials.add({ ...m, id: row.id, role: row.role === `owner` ? `owner` : `family`, incompleto: void 0 }, { x: row.x, z: row.z, yaw: row.yaw }) && n++;
         }
         // Los que solo estaban en este dispositivo se suben ahora.
-        for (const s of api.memorials.spots()) if (!estado.has(s.id)) encolar(s.id);
+        for (const m of api.memorials.mine()) if (!estado.has(m.id)) encolar(m.id);
         n && ui.notify(n === 1 ? `Ha vuelto un recuerdo guardado en la nube.` : `Han vuelto ${n} recuerdos guardados en la nube.`);
       }
       // Recuerdo de otra persona por su enlace (si es público y está revisado)
       async function traer(id) {
-        const row = (await R.rpc(`eg_mem_get`, { p_id: id }))?.[0];
+        // Quien solo pasa a ver no necesita identidad: se lee como público
+        const row = (on ? await R.rpc(`eg_mem_get`, { p_id: id }) : await R.rpcPublico(`eg_mem_public`, { p_id: id }))?.[0];
         if (!row) return null;
-        estado.set(row.id, row.status);
-        const m = await desempaquetar(row.data);
-        const nid = api.memorials.add({ ...m, id: row.id, role: row.mine ? `owner` : `visitor` }, { x: row.x, z: row.z, yaw: row.yaw });
+        estado.set(row.id, row.status ?? `publicado`);
+        const m = await desempaquetar(row.data, !on);
+        if (!row.mine && api.memorials.vecinos) {
+          api.memorials.vecinos.drop(row.id);
+          if (api.memorials.vecinos.add(row, m)) return api.memorials.get(row.id);
+        }
+        const nid = api.memorials.add({ ...m, id: row.id, role: row.mine ? `owner` : `visitor`, ajeno: !row.mine || void 0 }, { x: row.x, z: row.z, yaw: row.yaw });
         return nid ? api.memorials.get(nid) : null;
       }
-      E.nube = { traer, guardar, activa: () => on, recargar: cargarMios };
+      E.nube = { traer, guardar, activa: () => on, recargar: cargarMios, desempaquetar };
 
       // ---------- Visitas ----------
       const visitadoHoy = new Set();
@@ -167,17 +196,17 @@
         if (!on || acc < 2 || !p || p.space !== `earth` || p.inside) return;
         acc = 0;
         for (const s of api.memorials.spots()) {
-          if (!estado.has(s.id) || visitadoHoy.has(s.id) || Math.hypot(s.x - p.x, s.z - p.z) > 6) continue;
+          if (!(estado.has(s.id) || api.memorials.get(s.id)?.ajeno) || visitadoHoy.has(s.id) || Math.hypot(s.x - p.x, s.z - p.z) > 6) continue;
           visitadoHoy.add(s.id);
           R.rpc(`eg_mem_visit`, { p_id: s.id }).then((n) => visitas.set(s.id, n), () => {});
         }
       });
 
       // ---------- Ficha ----------
-      const TXT = { privado: `Guardado en la nube · solo lo ves tú y tu familia`, pendiente: `Pendiente de revisión para ser público`, publicado: `Público · cualquiera con su enlace puede visitarlo`, retirado: `Retirado: ahora solo lo ves tú y tu familia` };
+      const TXT = { privado: `Guardado en la nube · solo lo ves tú y tu familia`, pendiente: `Pendiente de revisión para ser público`, publicado: `Público · cualquiera puede encontrarlo en el mundo y visitarlo`, retirado: `Retirado: ahora solo lo ves tú y tu familia` };
       E.bus.on(`card`, ({ memorial: m, mine, content }) => {
-        if (!on) return;
-        const st = estado.get(m.id);
+        if (!on && !m.ajeno) return;
+        const st = estado.get(m.id) ?? (m.ajeno ? `publicado` : void 0);
         const cuida = mine && (m.role === `owner` || m.role === `family`);
         const box = ui.el(`section`, ``, `lv-rc`);
         box.append(ui.el(`h3`, cuida ? `Guardado` : `Dejarle algo`));
@@ -190,7 +219,7 @@
             row.append(
               ui.button(`Hacerlo público`, async () => {
                 try {
-                  (await guardar(m.id, !0), notas.delete(m.id), ui.close(), ui.notify(`Enviado a revisión. Cuando se apruebe, su enlace funcionará para todo el mundo.`));
+                  (await guardar(m.id, !0), notas.delete(m.id), ui.close(), ui.notify(`Enviado a revisión. Cuando se apruebe, lo verá todo el que pase por aquí, y su enlace funcionará.`));
                 } catch {
                   ui.notify(`No se ha podido guardar ahora. Inténtalo en un rato.`);
                 }
@@ -223,6 +252,7 @@
               }, `leaf`, `line`),
             );
           box.append(row);
+          on || E.storage.get(`amigos:sesion`, null) || box.append(ui.el(`p`, `Al dejarle algo o enviar un aviso se crea una identidad anónima en este navegador. Puedes borrarla cuando quieras.`, `muted`));
           const rep = ui.el(`details`);
           const why = ui.el(`select`);
           for (const t of [`Contenido ofensivo`, `No es un recuerdo de una mascota`, `Datos personales de alguien`, `Spam o publicidad`, `Otro`]) why.add(new Option(t, t));
@@ -236,7 +266,8 @@
           );
           box.append(rep);
         }
-        R.rpc(`eg_mem_offerings`, { p_id: m.id }).then(
+        (on || E.storage.get(`amigos:sesion`, null)) &&
+          R.rpc(`eg_mem_offerings`, { p_id: m.id }).then(
           (rows) => {
             const txt = (rows ?? []).filter((r) => r.n > 0).map((r) => `${r.n} ${r.kind === `flor` ? (r.n === 1 ? `flor` : `flores`) : r.kind + (r.n === 1 ? `` : `s`)}`);
             txt.length && box.append(ui.el(`p`, `Esta semana le han dejado ${txt.join(`, `)}.`));
@@ -261,6 +292,15 @@
           ui.notify(/anonymous|signups|disabled/i.test(e.message) ? `La nube aún no está activada en el servidor.` : `No se ha podido conectar ahora.`);
         }
       }
+      const borrarMio = () =>
+        ui.button(`Borrar mis datos de la nube`, async () => {
+          if (!confirm(`Se borrarán de la nube tus recuerdos, fotos, sonidos, velas, visitas y amigos, y tu identidad. No se puede deshacer. ¿Seguir?`)) return;
+          try {
+            (await R.borrarArchivos((await R.rpc(`eg_mem_my_files`)) ?? []), await R.rpc(`eg_forget_me`), E.storage.set(`amigos:sesion`, null), E.storage.set(`nube:on`, !1), E.storage.set(`nube:subidos`, {}), (on = !1), ui.notify(`Tus datos se han borrado de la nube.`));
+          } catch {
+            ui.notify(`No se ha podido borrar ahora. Inténtalo más tarde.`);
+          }
+        }, `undo`, `line`);
       E.settings.add(() => {
         const out = [ui.toggle(`Guardar mis recuerdos en la nube`, on, activar)];
         if (on) {
@@ -280,16 +320,9 @@
           );
           out.push(
             unir,
-            ui.button(`Borrar mis datos de la nube`, async () => {
-              if (!confirm(`Se borrarán de la nube tus recuerdos, fotos, sonidos, velas, visitas y amigos, y tu identidad. No se puede deshacer. ¿Seguir?`)) return;
-              try {
-                (await R.borrarArchivos((await R.rpc(`eg_mem_my_files`)) ?? []), await R.rpc(`eg_forget_me`), E.storage.set(`amigos:sesion`, null), E.storage.set(`nube:on`, !1), E.storage.set(`nube:subidos`, {}), (on = !1), ui.notify(`Tus datos se han borrado de la nube.`));
-              } catch {
-                ui.notify(`No se ha podido borrar ahora. Inténtalo más tarde.`);
-              }
-            }, `undo`, `line`),
+            borrarMio(),
           );
-        }
+        } else if (E.storage.get(`amigos:sesion`, null)) out.push(borrarMio()); // quien solo dejó una vela también puede borrar su identidad
         return out;
       });
       on && setTimeout(() => activar(!0, !0), 2500);

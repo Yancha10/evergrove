@@ -70,7 +70,7 @@
       E.bus.on(`nube:guardado`, () => {
         if (E.storage.get(`llave:hecha`, !1) || E.storage.get(`llave:avisada`, !1)) return;
         E.storage.set(`llave:avisada`, !0);
-        ui.notify(`Guardado. Crea tu llave de recuperación en «A tu ritmo» para no perderlo si cambias de móvil.`);
+        setTimeout(() => ui.notify(`Guardado. Crea tu llave de recuperación en «A tu ritmo» para no perderlo si cambias de móvil.`), 7000); // deja leer antes el aviso de guardado
       });
 
       // ---------- Copia ----------
