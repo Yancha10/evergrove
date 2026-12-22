@@ -47488,7 +47488,8 @@ void main(){
       tt,
       nt;
     function rt(e) {
-      (nt?.dispose(), (nt = void 0), e && he(e) && ((nt = Ej(u, e)), I.add(nt.root)));
+      // Mascota: un plugin puede dar la figura del compañero (src/plugins/mascota.js); si no, la de siempre.
+      (nt?.dispose(), (nt = void 0), e && he(e) && ((nt = Ej(u, e, globalThis.Evergrove?._petBuild?.(e) || void 0)), I.add(nt.root)));
     }
     let it = new W(),
       at = null,
@@ -49115,6 +49116,28 @@ void main(){
           ground: (e, t) => (f.space === `earth` && !f.inside ? z(e, t) : 0),
           floor: () => (f.inside && f.lvFloor ? { stairs: !!f.lvFloor.stair, upstairs: !!R?.alto, attic: Ct === `alto`, church: Ct === `church` } : null),
           uniforms: () => u,
+          // Mascota: piezas para dibujar el compañero desde un plugin (mismo estilo que el de siempre).
+          pet: {
+            Shape: Y,
+            shadow: (e) => wk(u, e),
+            base: Tj,
+            kind: C9,
+            // Vista previa como la del vestidor: render(lienzo, figura, giro, alto visible, centro).
+            render(e, t, n = 0.5, r = 0.8, i = 0.36) {
+              let o = new yp(),
+                s = new ay(`#fff4ce`, 2.45),
+                a = (r / 2) * (e.width / e.height),
+                l = new ry(-a, a, r / 2, -r / 2, 0.1, 12),
+                g = new W();
+              ((o.background = new G(`#e6e8cf`)), s.position.set(2, 4, 3), l.position.set(0, i + 0.5, 4), l.lookAt(0, i, 0));
+              (g.add(t), (g.rotation.y = n), o.add(new hv(`#fffdf2`, `#ecdaba`, 1.93), s, g));
+              try {
+                mM(c, o, l, e);
+              } finally {
+                g.remove(t);
+              }
+            },
+          },
           // Lavado: calidad gráfica (0 baja, 1 media, 2 alta), campanita suave y soltar pájaros/luciérnagas desde plugins.
           quality: () => lvQ,
           // Arranque rápido: trozos de suelo y hierba que aún faltan por construir (0 = listo).
