@@ -103,6 +103,7 @@
         body: document.body.className,
         accion: a && { texto: a.textContent.trim(), hidden: a.hidden, display: cs.display, visibility: cs.visibility, opacity: cs.opacity, caja: r && [r.left, r.top, r.width, r.height].map(Math.round), tocable: this.tocable(a) },
         botones: this.botones().slice(0, 25),
+        vuelo: document.querySelector(`.flight-panel`)?.textContent.trim().slice(0, 80),
         fotogramas: this._fotos?.n,
       };
     },
