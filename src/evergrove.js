@@ -421,8 +421,11 @@
         (ye = 18.4));
     });
   function xe(e, t) {
-    if (t > 3545 && lvValIn(e, t)) return lvValPlace(e, t);
-    if (e > LVRS_X0) return lvRSPlace(e, t);
+    if (t > 3545 || e > LVRS_X0) {
+      let n = t > 3545 && lvValIn(e, t) ? lvValPlace(e, t) : lvRSPlace(e, t),
+        r = globalThis.Evergrove?._calle?.(e, t); // calle en la que estás (plugin calles.js)
+      return r ? n + ` · ` + r : n;
+    }
     let n = 164,
       r = ``;
     for (let i of R) {
@@ -4788,8 +4791,36 @@
       // Pueblos reales: Belesar y As Eiras con las plantas y calles del Catastro (src/ext/zona-pueblos.js).
       // Las casas de Belesar puestas a ojo (3000–3099) dejan su sitio a las de verdad.
       let lvP = globalThis.__LV_PUEBLOS;
-      lvP && (un = { ...un, homes: [...an.filter((e) => e[0] < 3000 || e[0] > 3099), ...lvP.casas], roads: [...rn, ...lvP.calles] });
+      // Las casas de As Eiras que ya estaban giran con el pueblo (lvEirasQ) para mirar al norte de verdad.
+      lvP &&
+        (un = {
+          ...un,
+          homes: [
+            ...an
+              .filter((e) => e[0] < 3000 || e[0] > 3099)
+              .map((e) => {
+                if (e[0] < 4000 || e[0] > 4999) return e;
+                let t = [e[0], e[1]];
+                for (let n = 2; n < e.length; n += 2) t.push(...lvEirasQ(e[n] / 10, e[n + 1] / 10).map((e) => e * 10));
+                return t;
+              }),
+            ...lvP.casas,
+          ],
+          roads: [...rn, ...lvP.calles],
+        });
     });
+  // As Eiras se dibujó girada 50,37° respecto al norte. lvEirasQ lleva un punto del plano antiguo a
+  // su sitio real y lvEirasI hace el camino contrario (para lo que está descrito en el plano antiguo).
+  function lvEirasQ(x, z) {
+    let e = x - 1467.67,
+      t = z - 4748.14;
+    return [e * 0.637804 + t * 0.770198 + 1461, -e * 0.770198 + t * 0.637804 + 4838];
+  }
+  function lvEirasI(x, z) {
+    let e = x - 1461,
+      t = z - 4838;
+    return [e * 0.637804 - t * 0.770198 + 1467.67, e * 0.770198 + t * 0.637804 + 4748.14];
+  }
   function fn(e) {
     let t = ir(e, 1),
       n = t.findIndex(([e, t]) => e === 1152 && t === 2732.6);
@@ -5070,19 +5101,27 @@
         [4540, 5950],
         [4300, 6085],
         [3700, 6110],
-        [3000, 5910],
-        [2400, 5610],
-        [1900, 5408], // Pueblos reales: la orilla norte queda al sur del Camiño do Río y de la playa
-        [1480, 5470],
-        [1090, 5380],
-        [600, 5330],
-        [-300, 5350],
-        [-1300, 5400],
-        [-1950, 5450],
+        [3300, 6010],
+        [3080, 5770],
+        [3010, 5450],
+        [3010, 5150],
+        [2980, 4860],
+        [2860, 4640],
+        [2640, 4560], // sube hacia el norte y baja a As Eiras de nordeste a suroeste, como el de verdad
+        [2420, 4690],
+        [2245, 4926],
+        [2025, 5289],
+        [1707, 5532],
+        [1356, 5877],
+        [1050, 6090],
+        [600, 6170],
+        [-300, 6170],
+        [-1300, 6170],
+        [-1950, 6170],
       ];
     // curvas suaves aguas abajo: con esquinas, la lámina de agua se pisaba a sí misma
     P = P.flatMap((e, t) => {
-      if (t < 7 || t === P.length - 1) return [e];
+      if (t < 3 || t === P.length - 1) return [e];
       let n = (r) => {
           let i = Math.hypot(r[0] - e[0], r[1] - e[1]),
             a = Math.min(190, i * 0.45) / i;
@@ -5098,7 +5137,10 @@
     });
     let S = [0];
     for (let e = 1; e < P.length; e++) S.push(S[e - 1] + Math.hypot(P[e][0] - P[e - 1][0], P[e][1] - P[e - 1][1]));
-    return (LVVAL = { P, S, L: S[S.length - 1], sE: S[6] });
+    // donde el río alcanza su ancho de estuario: a la altura de As Eiras
+    let lvE = 0;
+    P.forEach((e, t) => Math.hypot(e[0] - 2245, e[1] - 4926) < Math.hypot(P[lvE][0] - 2245, P[lvE][1] - 4926) && (lvE = t));
+    return (LVVAL = { P, S, L: S[S.length - 1], sE: S[lvE] });
   }
   // distancia al eje del río, su nivel y su medio ancho en ese punto
   // Se llama miles de veces por trozo de suelo: tramos en una tabla plana, se empieza por el
@@ -5212,6 +5254,9 @@
   // Pueblos reales: 2 en la arena de la Praia das Eiras y 1 en la terraza de Chapiñas (ahí no
   // crecen árboles ni hierba, y el suelo va del color que toca)
   function lvPraia(x, z) {
+    if (x < 1600 || x > 2110 || z < 4900 || z > 5400) return 0;
+    let r = lvValRiver(x, z);
+    [x, z] = lvEirasI(x, z);
     if (x < 1350 || x > 1610 || z < 5130 || z > 5420) return 0;
     if (z < 5190) {
       let a = (x - 1383.5) * 0.945 + (z - 5151.5) * 0.328,
@@ -5220,9 +5265,13 @@
     }
     let t = (x - 1372) / 228;
     if (z < 5225 || t <= 0 || t >= 1) return 0;
-    let r = lvValRiver(x, z),
-      s = r.d - r.hw;
+    let s = r.d - r.hw;
     return s > -8 && s < 27 * Math.sqrt(Math.sin(Math.PI * t)) + 1.5 * m(x * 0.12, z * 0.12) ? 2 : 0;
+  }
+  function lvPasarela(x, z) {
+    if (x < 1780 || x > 1920 || z < 5110 || z > 5210) return !1;
+    [x, z] = lvEirasI(x, z);
+    return x > 1440 && x < 1505 && z > 5190 && z < 5312 && Math.abs((x - 1456) * 0.957 - (z - 5203) * 0.291) < 5;
   }
   // línea de agua de la playa, de oeste a este
   function lvPraiaOrla() {
@@ -5232,14 +5281,15 @@
         b = 5400;
       for (let i = 0; i < 20; i++) {
         let c = (a + b) / 2;
-        lvValWet(x, c) ? (b = c) : (a = c);
+        lvValWet(...lvEirasQ(x, c)) ? (b = c) : (a = c);
       }
-      e.push([x, a, lvValRiver(x, a).wl]);
+      let [n, r] = lvEirasQ(x, a);
+      e.push([n, r, lvValRiver(n, r).wl]);
     }
     return e;
   }
   // Iglesia de San Bartolomé de Eiras: nave de granito con espadaña (la dibuja el plugin eiras)
-  var LVEIRAS_CH = { x: 1560, z: 4800, ax: 0.889, az: 0.457, L: 31, W: 9.5 };
+  var LVEIRAS_CH = { x: 1559.8, z: 4800, ax: 0.919, az: -0.3932, L: 31, W: 9.5 };
   function lvEirasHit(e, t) {
     let n = LVEIRAS_CH;
     if (!n || Math.abs(e - n.x) > 18 || Math.abs(t - n.z) > 18) return !1;
@@ -5248,10 +5298,12 @@
     return Math.abs(r) < n.L / 2 + 0.3 && Math.abs(i) < n.W / 2 + 0.3;
   }
   var lvValPlaces = [
-    [`Praia das Eiras`, 1470, 5280, 105],
+    [`Praia das Eiras`, 1872, 5175, 105],
     [`As Eiras`, 1560, 4780, 390],
-    [`As Eiras`, 1950, 4560, 360],
-    [`As Eiras`, 930, 4500, 360],
+    [`As Eiras`, 1624, 4440, 330],
+    [`As Eiras`, 1000, 5050, 400],
+    [`As Eiras`, 1500, 5080, 300],
+    [`As Eiras`, 1760, 5000, 270],
     [`Río Miño`, 0, 0, 0],
   ];
   function lvValPlace(x, z) {
@@ -5408,7 +5460,7 @@
         vn(i, a, !0) > 1.28 &&
         !Sn(i, a) &&
         !lvPraia(i, a) &&
-        !(i > 1440 && i < 1505 && a > 5190 && a < 5312 && Math.abs((i - 1456) * 0.957 - (a - 5203) * 0.291) < 5) && // pasarela a la playa
+        !lvPasarela(i, a) && // pasarela a la playa
         !xn(i, a, 26) &&
         !bn(i, a, s * 2.15) &&
         !lvHorreoHit(i, a, 2.5) &&
@@ -41081,7 +41133,7 @@ void main(){
           if ((N.lerp(Ex(`#407256`), 0.15 + 0.18 * m(b * 0.032, x * 0.031)), O > 0)) {
             let e = yn(b, x);
             // Pueblos reales: las calles de Belesar y As Eiras están asfaltadas
-            e < 3 && ((b > 4230 && b < 4800 && x > 4720 && x < 5620) || (b > 640 && b < 2220 && x > 4260 && x < 5230)) && (e = 0);
+            e < 3 && ((b > 4230 && b < 4800 && x > 4720 && x < 5620) || (b > 640 && b < 2220 && x > 4260 && x < 5420)) && (e = 0);
             e < 2 && M.lerp(J(`#726e68`, `#b3aa95`, 0.52 + 0.26 * k + A * 0.32), e === 0 ? 0.9 : 0.55);
           }
           let e = 1 - d(0.86, 1.68, vn(b, x, !0));
@@ -47574,6 +47626,9 @@ void main(){
       let e = ir.clone(),
         t = tr.rotation.y;
       if (mC(e.x, e.z, St.values(), Cn)) return;
+      // tope de recuerdos por persona y día (src/ext/cupo.js)
+      let lvTope = globalThis.Evergrove?.recuerdos?.cupo?.();
+      if (lvTope) return (or(!1), i.warn(lvTope));
       let n = i.placeStone ? await i.placeStone() : { name: `Mi compañero`, species: `Perro`, epitaph: `` };
       if (!n || mC(e.x, e.z, St.values(), Cn)) return;
       let r = hC(e.x, e.z, t, Cn.length, n.name, n.species, n.epitaph, !!n.alive);
@@ -47583,6 +47638,7 @@ void main(){
         or(!1),
         ar(),
         k.chime(),
+        globalThis.Evergrove?.bus?.emit(`recuerdo:creado`, { id: r.memorial.id, memorial: r.memorial }),
         rt(r.memorial),
         window.setTimeout(() => i.workshop?.(r.memorial), n.alive ? 1200 : 4200),
         n.alive
@@ -48316,7 +48372,7 @@ void main(){
       else if (e === `portal`) ao(`earth`, TP([ht[0], ht[1] + 3.3]));
       else if (e === `belesar`) (ao(`earth`, TP([4526, 5213]), new U(-0.87, 0, 0.49)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
       else if (e === `embalse`) (ao(`earth`, TP([5644, 1046]), new U(-0.2, 0, -0.98)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
-      else if (e === `eiras`) (ao(`earth`, TP([1548, 4835]), new U(0, 0, -1)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
+      else if (e === `eiras`) (ao(`earth`, TP([1579, 4831]), new U(-0.77, 0, -0.64)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
       // Auditoría: la llegada a Burgueira caía sobre un punto bloqueado y no se podía andar.
       else if (e === `burgueira`) (ao(`earth`, TP([800, 3000]), new U(0, 0, -1)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
       // Estación Espacial: el paseante queda en tierra bajo la estación y el plugin
@@ -48397,7 +48453,9 @@ void main(){
                       : yt
                       ? mw(yt).title
                       : ft[f.room].name
-              : (ot === `burg` && f.space === `earth` ? (f.pos.z > 3545 && lvValIn(f.pos.x, f.pos.z) ? `Baixo Miño` : f.pos.x > LVRS_X0 ? `Ribeira Sacra` : ct[ot]) : ct[ot]) + (t ? ` · ` + t : ``));
+              : t.includes(` · `) // pueblo y calle: con eso basta
+                ? t
+                : (ot === `burg` && f.space === `earth` ? (f.pos.z > 3545 && lvValIn(f.pos.x, f.pos.z) ? `Baixo Miño` : f.pos.x > LVRS_X0 ? `Ribeira Sacra` : ct[ot]) : ct[ot]) + (t ? ` · ` + t : ``));
       // Estación Espacial: el plugin da el nombre del lugar (y del módulo) mientras se está a bordo.
       let lvP = f.lvDeck ? globalThis.Evergrove?._place?.() : null;
       lvP && (r = lvP);
@@ -49034,6 +49092,7 @@ void main(){
           church: () => ({ x: L[0], z: L[1] }),
           river: () => lvValSamples(),
           praia: () => lvPraiaOrla(),
+          eirasQ: (e, t) => lvEirasQ(e, t),
           eirasChurch: () => LVEIRAS_CH,
           // ¿agua donde no se puede estar de pie? (el puente y la presa cuentan como suelo)
           wet: (e, t) => (e > LVRS_X - 5 && lvRSWet(e, t) > 0 && lvBridgeY(e, t) == null) || !1,
@@ -49045,6 +49104,7 @@ void main(){
           roadsNear: (x, z, rad) => lvRoadsNear(x, z, rad),
           door: (e) => { let t = xt().find((t) => t.h.id === e); return t ? [+t.x.toFixed(1), +t.z.toFixed(1), Math.round((t.yaw * 180) / Math.PI)] : null; },
           enterHouse: (e) => { let t = xt().find((t) => t.h.id === e); return t && f.space === `earth` && !f.inside ? (_n(t.h), !0) : !1; },
+          shop: (e) => lvLook[e]?.shop ?? null,
           houses: () => ur.map((e) => [e.id, e.kind, Math.round(e.area), +e.x.toFixed(1), +e.z.toFixed(1), +e.w.toFixed(1), +e.d.toFixed(1), +e.yaw.toFixed(3)]),
           parras: () => lvParras().map((e) => [Math.round(e.x), Math.round(e.z), e.house]),
           cierres: () => lvCierres().map((e) => [Math.round(e.segs[0][0][0]), Math.round(e.segs[0][0][1]), e.house, e.style, e.segs.length]),
@@ -49866,7 +49926,7 @@ void main(){
       [ex, ez] = P([LVEIRAS_CH.x, LVEIRAS_CH.z]),
       [px, pz] = P([5518, 1088]),
       [vx, vz] = P([4340, 5300]),
-      [bx, bz] = P([1420, 5060]),
+      [bx, bz] = P([1872, 5175]),
       lab = (n, p, o) => {
         let [x, y] = P(p);
         return lvgLabel(x, y, n, o);
@@ -49884,10 +49944,17 @@ void main(){
         lvgBuildings(tf, inV) +
         lab(`RIBEIRA SACRA`, [5150, 3350], { fs: 6, col: `#80868b`, ls: 1.1 }) +
         lab(`Encoro de Belesar`, [5080, 640], { fs: 6, col: LVG.wtxt, italic: !0, anchor: `end`, dx: -4 }) +
-        lab(`Río Miño`, [-300, 5300], { fs: 6.4, col: LVG.wtxt, italic: !0, dy: 12 }) +
+        lab(`Río Miño`, [900, 6120], { fs: 6.4, col: LVG.wtxt, italic: !0, dy: 0 }) +
         lab(`Burgueira`, [700, 2900], { fs: 8, bold: !0, dy: -8 }) +
         lab(`Belesar`, [4550, 5250], { fs: 8, bold: !0, anchor: `end`, dx: -6, dy: -4 }) +
         lab(`As Eiras`, [1560, 4820], { fs: 8, bold: !0, dy: -9 }) +
+        (globalThis.__LV_PUEBLOS?.nombres ?? [])
+          .map(([, n, p]) => {
+            let e = p[p.length >> 1],
+              t = p[(p.length >> 1) - 1] ?? e;
+            return lab(n, [(e[0] + t[0]) / 2, (e[1] + t[1]) / 2], { fs: 5.4, col: `#5f6368`, minz: 7 });
+          })
+          .join(``) +
         lvgPin(px, pz, `dam`, `Presa de Belesar`, { left: !0 }) +
         lvgPin(vx, vz, `view`, `Miradoiro`, { left: !0, minz: 1 }) +
         lvgPin(cx, cz, `church`, `San Pedro`, { minz: 3 }) +

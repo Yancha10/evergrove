@@ -84,7 +84,7 @@ header nav .tool.lv-etq:hover{background:rgba(255,255,255,.1)!important}
         [`Día y tiempo`, /^(Hora|Estación|Tiempo|Fiestas)/],
         [`Imagen y sonido`, /^(Calidad|Activar sonido|Reducir movimiento|Minimapa|Atenuar|Volumen|Música|Ambiente|Sensibilidad|Invertir)/i],
         [`Gente`, /^(Chat de cercanía|Voz de cercanía)/],
-        [`Tus recuerdos`, /^(Guardar mis|Un momento de calma|Unirme|Borrar mis datos)/],
+        [`Tus recuerdos`, /^(Guardar mis|Un momento de calma|Unirme|Borrar mis datos|Privacidad)/],
       ];
       function ordenarAjustes(dlg) {
         const h = dlg.querySelector(`h2`);
@@ -127,7 +127,7 @@ header nav .tool.lv-etq:hover{background:rgba(255,255,255,.1)!important}
         right.querySelector(`:scope > .maplist`)?.classList.add(`lv-destinos`);
         const box = ui.el(`div`, ``, `lv-buscar`);
         const input = ui.el(`input`);
-        ((input.type = `search`), (input.placeholder = `Busca un lugar o un recuerdo`), input.setAttribute(`aria-label`, `Buscar en el mapa`));
+        ((input.type = `search`), (input.placeholder = `Busca un lugar, una calle o un recuerdo`), input.setAttribute(`aria-label`, `Buscar en el mapa`));
         box.append(input);
         const layout = dlg.querySelector(`.map-layout`);
         layout ? layout.before(box) : right.prepend(box);
@@ -145,6 +145,15 @@ header nav .tool.lv-etq:hover{background:rgba(255,255,255,.1)!important}
           });
           right.prepend(h, grid);
         }
+        // Lo que otros plugins aportan al buscador (calles, casas…): solo sale al buscar
+        const extra = ui.el(`div`, ``, `maplist lv-extra`);
+        for (const { label, note, run, siempre } of (E._buscables ?? []).flatMap((f) => f() ?? [])) {
+          const b = ui.button(label, () => (ui.close(), run()), `pin`, `line`);
+          note && b.querySelector(`span`)?.append(ui.el(`small`, note));
+          siempre || ((b.dataset.soloBuscar = `1`), b.classList.add(`lv-oculto-buscar`));
+          extra.append(b);
+        }
+        extra.children.length && right.append(ui.el(`h3`, `Calles y casas`, `lv-extra-t`), extra);
         const sin = ui.el(`p`, `No hay ningún lugar con ese nombre.`, `lv-sin`);
         sin.hidden = !0;
         right.append(sin);
@@ -157,17 +166,20 @@ header nav .tool.lv-etq:hover{background:rgba(255,255,255,.1)!important}
           let n = 0;
           for (const b of right.querySelectorAll(`.maplist button`)) {
             const t = b.textContent.toLowerCase().normalize(`NFD`).replace(/[\u0300-\u036f]/g, ``);
-            const ok = !q || t.includes(q);
+            const ok = q ? t.includes(q) : !b.dataset.soloBuscar;
             (b.classList.toggle(`lv-oculto-buscar`, !ok), ok && n++);
           }
           for (const d of right.querySelectorAll(`details`)) q ? (d.dataset.lvWas ??= d.open ? `1` : `0`, (d.open = !0)) : d.dataset.lvWas != null && ((d.open = d.dataset.lvWas === `1`), delete d.dataset.lvWas);
           for (const el of right.querySelectorAll(`h3, .maplist, p.muted, .south-map > .map`)) {
             const list = el.matches(`.maplist`) ? el : el.nextElementSibling?.matches?.(`.maplist`) ? el.nextElementSibling : null;
-            el.classList.toggle(`lv-oculto-buscar`, !!q && (!list || !list.querySelector(`button:not(.lv-oculto-buscar)`)));
+            el.classList.toggle(`lv-oculto-buscar`, (!!q || el.matches(`.lv-extra, .lv-extra-t`)) && (!list || !list.querySelector(`button:not(.lv-oculto-buscar)`)));
           }
           for (const d of right.querySelectorAll(`details`)) d.classList.toggle(`lv-oculto-buscar`, !!q && !d.querySelector(`.maplist button:not(.lv-oculto-buscar)`));
+          // al buscar, el dibujo del mapa se aparta para que los resultados queden a la vista
+          for (const el of dlg.querySelectorAll(`.map, .map-switch, .credit-map, .maplist + p.muted, p.muted`)) right.contains(el) && el.matches(`.maplist, .lv-sin`) || el.classList.toggle(`lv-oculto-buscar`, !!q);
           sin.hidden = !q || n > 0;
         };
+        input.oninput();
         void misBtns;
       }
 

@@ -8,9 +8,15 @@
   },
   "plugins": {},
   "recuerdos": {
-    "nube": true
+    "nube": true,
+    "maximo": 12,
+    "porDia": 5
   },
   "aligerar": {
     "metros": 380
+  },
+  "privacidad": {
+    "responsable": "Dani Otero (Evergrove)",
+    "contacto": "https://github.com/Yancha10/evergrove/issues"
   }
 }

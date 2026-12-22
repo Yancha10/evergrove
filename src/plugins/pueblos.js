@@ -131,7 +131,7 @@
         // nombre, centro, radio al que está la entrada y tipos de carretera que cuentan
         { name: `Burgueira`, x: 816, z: 2963, rad: 250, kinds: [0] },
         { name: `Burgueira`, x: 816, z: 2963, rad: 235, kinds: [1], max: 1 },
-        { name: `As Eiras`, x: 1500, z: 4760, rad: 640, kinds: [0, 1], max: 3 },
+        { name: `As Eiras`, x: 1400, z: 4830, rad: 620, kinds: [0, 1], max: 3 },
         { name: `Belesar`, x: 4470, z: 5240, rad: 175, kinds: [1, 2], max: 3 },
       ];
       const carteles = [];
@@ -196,8 +196,10 @@
         if (!e) return;
         // el Camiño do Río pasa por delante, al sur de la casa
         const [cx, cz] = [e[3], e[4]],
-          ux = 0.945,
-          uz = 0.328,
+          [ox, oz] = lv.eirasQ(0, 0),
+          [px, pz] = lv.eirasQ(0.945, 0.328),
+          ux = px - ox,
+          uz = pz - oz,
           yaw = Math.atan2(-uz, ux), // x a lo largo del camino, z hacia el camino
           y0 = lv.ground(cx - uz * 12, cz + ux * 12),
           b = Builder().at(cx, 0, cz, yaw),
@@ -453,7 +455,7 @@
         for (const h of [0.4, 0.85, 1.3]) m.box(0, h, 0.52, 1.1, 0.07, 0.06, `#f5f3ec`);
         // pasarela de madera desde el Camiño do Río hasta la arena
         const fin = en(0.5, 6),
-          ini = [1456, 5203],
+          ini = lv.eirasQ(1456, 5203),
           L = Math.hypot(fin.x - ini[0], fin.z - ini[1]),
           yw = Math.atan2(fin.x - ini[0], fin.z - ini[1]);
         for (let k = 0; k * 0.5 < L; k++) {

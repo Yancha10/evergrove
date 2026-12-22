@@ -37,6 +37,8 @@
       ];
 
       function crear() {
+        const tope = R.cupo?.();
+        if (tope) return ui.notify(tope);
         const d = { name: ``, species: `Perro`, design: `stone`, material: `arenisca`, epitaph: ``, image: null };
         let paso = 0;
         const pintar = () => {

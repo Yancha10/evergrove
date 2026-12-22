@@ -85,10 +85,12 @@
       }
 
       // ---------- Guardar ----------
-      const pendientes = new Set();
+      const pendientes = new Set(),
+        sinSitio = new Set(); // hoy no caben más en la nube: siguen en el dispositivo
+      let avisado = !1;
       let timer = 0;
       function encolar(id) {
-        if (!on) return;
+        if (!on || sinSitio.has(id)) return;
         (pendientes.add(id), clearTimeout(timer), (timer = setTimeout(vaciar, 2500)));
       }
       async function guardar(id, publico) {
@@ -112,7 +114,11 @@
           try {
             await guardar(id);
           } catch (e) {
-            console.warn(`[nube]`, e);
+            const t = R.topes?.[/tope_\w+/.exec(e.message)?.[0]];
+            if (t) {
+              sinSitio.add(id);
+              avisado || ((avisado = !0), ui.notify(t));
+            } else console.warn(`[nube]`, e);
           }
         }
       }
@@ -170,7 +176,7 @@
         const box = ui.el(`section`, ``, `lv-rc`);
         box.append(ui.el(`h3`, cuida ? `Guardado` : `Dejarle algo`));
         if (cuida) {
-          box.append(ui.el(`p`, st ? TXT[st] : `Guardándose…`, `muted`));
+          box.append(ui.el(`p`, st ? TXT[st] : sinSitio.has(m.id) ? `Solo en este dispositivo. Mañana se intentará guardar en la nube.` : `Guardándose…`, `muted`));
           visitas.get(m.id) > 1 && box.append(ui.el(`p`, `Esta semana han pasado ${visitas.get(m.id)} personas a visitarle.`));
           const row = ui.el(`div`, ``, `row`);
           if (st === `privado`)
@@ -234,7 +240,9 @@
       });
 
       // ---------- Ajustes ----------
-      async function activar(v) {
+      async function activar(v, sabe = !1) {
+        // antes de guardar nada fuera del dispositivo, se cuenta en dos líneas y se acepta
+        if (v && !sabe && !E.storage.get(`nube:acepta`, !1) && E.privacidad) return E.privacidad.pedir(() => (E.storage.set(`nube:acepta`, !0), activar(!0, !0)));
         on = v;
         E.storage.set(`nube:on`, v);
         if (!v) return ui.notify(`Ya no se guarda en la nube. Lo guardado sigue allí hasta que lo borres.`);
@@ -276,7 +284,7 @@
         }
         return out;
       });
-      on && setTimeout(() => activar(!0), 2500);
+      on && setTimeout(() => activar(!0, !0), 2500);
     },
   });
 })();

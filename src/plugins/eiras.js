@@ -142,7 +142,7 @@
         const R = lv.river?.() ?? [];
         let best = null;
         for (const r of R) {
-          const d = Math.hypot(r.x - 1470, r.z - 5470);
+          const d = Math.hypot(r.x - 2018, r.z - 5295);
           (!best || d < best.d) && (best = { r, d });
         }
         if (best) {
@@ -168,7 +168,7 @@
       // Los postes de camino entre pueblos están ahora en sendeiros.js (caminos señalizados).
       E.bus.on(`frame`, ({ player }) => {
         const p = player ?? E.player();
-        const on = !!p && p.space === `earth` && !p.inside && p.z > 4200 && Math.abs(p.x - 1560) < 900;
+        const on = !!p && p.space === `earth` && !p.inside && p.z > 4200 && Math.abs(p.x - 1560) < 1000;
         group.visible = on;
         on && !built && build();
       });

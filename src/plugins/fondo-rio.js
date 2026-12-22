@@ -174,7 +174,7 @@
 
       // barca hundida cerca de As Eiras
       function buildBoat() {
-        const n = near(1580, 5090);
+        const n = near(2090, 5180);
         if (!n) return;
         const r = n.r,
           x = r.x + r.nx * r.hw * 0.3,

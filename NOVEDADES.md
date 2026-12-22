@@ -20,6 +20,13 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - **Enlace a un sitio**: «···» del chat → «Copiar enlace a este sitio» para quedar en un punto.
 - Para que funcione entre personas de verdad hace falta conectar Supabase (ver `LAVADO.md`).
 
+## Topes y privacidad
+- Tope de recuerdos: 12 por persona y 5 al día, 12 al día por conexión y 400 al día en total. Lo
+  comprueba el servidor (`supabase/migrations/20261222120000_evergrove_topes.sql`); se cambia con
+  `update public.eg_mem_limits set …`, sin publicar nada. `pausado = true` corta los nuevos.
+- **Privacidad** en «A tu ritmo», y un resumen antes de guardar en la nube por primera vez. Quién
+  responde y cómo escribirle: `"privacidad"` en `evergrove.config.json`.
+
 ## Pueblos reales
 - **Belesar** y **As Eiras** siguen el plano del Catastro: edificios de las dos orillas con su
   planta y su número de pisos, y las calles por donde van. Se puede entrar en todos. Las
@@ -36,6 +43,12 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
   `#ir=eiras`, `#ir=burgueira`.
 - Menos tirones al andar: el suelo junto al río se calcula mucho más rápido y las casas entran
   poco a poco. En consolas se empieza en calidad media.
+- **As Eiras mira al norte de verdad**: el pueblo entero estaba girado 50°. Se han girado casas,
+  calles, iglesia, playa y Chapiñas, y el Miño pasa de nordeste a suroeste.
+- **Calles con nombre** en As Eiras (25) y carreteras de Belesar: placas en la calle, en el rótulo de
+  arriba y en el mapa al acercarlo. Burgueira y Belesar no tienen calles con nombre en la
+  cartografía pública.
+- **Buscador** del mapa con calles, bares y adegas, y «Esta es mi casa» para volver a la tuya.
 - Fuente de las plantas, alturas y calles: © D. G. del Catastro (`src/ext/zona-pueblos.js`).
 
 ## El mundo
