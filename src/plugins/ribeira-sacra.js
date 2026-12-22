@@ -263,32 +263,49 @@
           quad(at(0, -w, 0), at(1, -w, 0), at(1, w, 0), at(0, w, 0));
           quad(at(0, -w, -0.9), at(1, -w, -0.9), at(1, w, -0.9), at(0, w, -0.9));
           for (const o of [-w, w]) {
-            quad(at(0, o, -0.9), at(1, o, -0.9), at(1, o, 1.05), at(0, o, 1.05));
-            quad(at(0, o * 0.96, 0), at(1, o * 0.96, 0), at(1, o * 0.96, 1.05), at(0, o * 0.96, 1.05));
+            quad(at(0, o, -0.9), at(1, o, -0.9), at(1, o, 0.16), at(0, o, 0.16));
+            quad(at(0, o * 0.92, 0), at(1, o * 0.92, 0), at(1, o * 0.92, 0.16), at(0, o * 0.92, 0.16));
+            quad(at(0, o * 0.92, 0.16), at(1, o * 0.92, 0.16), at(1, o, 0.16), at(0, o, 0.16));
           }
-          const deck = new T.Mesh(geo(pp, ii), mat(`#d8d2c4`));
+          const dg = geo(pp, ii); // las caras van por los dos lados: la normal se pone a mano
+          dg.setAttribute(`normal`, new T.BufferAttribute(new Float32Array(pp.map((_, i) => (i % 3 === 1 ? 1 : 0))), 3));
+          const deck = new T.Mesh(dg, mat(`#8b867c`));
           deck.name = `Puente de Belesar`;
           group.add(deck);
-          for (let k = 1; k < Math.floor(L / 24); k++) {
-            const t = (k * 24) / L,
+          // Pueblos reales: puente estrecho de carretera, con poyos de granito y barandilla amarilla
+          const yaw = Math.atan2(dz, dx),
+            n = Math.round(L / 6);
+          for (const o of [-w - 0.02, w + 0.02])
+            for (let k = 0; k <= n; k++) {
+              const [x, y, z] = at(k / n, o, 0);
+              box(x, z, k % 3 ? 0.14 : 0.75, k % 3 ? 0.14 : 0.42, k % 3 ? 1.02 : 1.22, yaw, k % 3 ? `#c99a2e` : `#8d8678`, y - 0.05);
+              if (k < n)
+                for (const h of [0.45, 0.95]) {
+                  const [mx, my, mz] = at((k + 0.5) / n, o, h);
+                  box(mx, mz, L / n, 0.07, 0.07, yaw, `#c99a2e`, my);
+                }
+            }
+          for (let k = 1; k < Math.round(L / 14); k++) {
+            const t = k / Math.round(L / 14),
               [x, y, z] = at(t, 0, -0.9);
-            box(x, z, 2.6, w * 1.6, y - (D.riv - 14), Math.atan2(dz, dx), `#c9c2b2`, D.riv - 14);
+            box(x, z, 1.9, w * 2, y - (D.riv - 9), yaw, `#7f786b`, D.riv - 9);
+            box(x, z, 2.7, w * 2 + 0.5, 0.45, yaw, `#8d8678`, y - 0.45);
           }
         }
         // Embarcaderos y el catamarán de la Ribeira Sacra
         for (const [x, z, yaw, len] of [
-          [4506, 5180, 0.12, 26],
-          [4513, 5290, 0.1, 22],
-          [4404, 5215, 0.1 + Math.PI, 18],
+          [4491, 5180, 0.12, 26],
+          [4538, 5290, 0.1, 22],
+          [4396, 5215, 0.1 + Math.PI, 18],
         ]) {
           const c = Math.cos(yaw),
             s = Math.sin(yaw);
           box(x - (c * len) / 2, z - (s * len) / 2, len, 2.6, 0.5, yaw, `#8a6a4a`, D.riv + 0.15);
         }
-        const boat = box(4480, 5176, 22, 6.5, 2.2, 0.1, `#f4f2ec`, D.riv - 0.6);
+        const boat = box(4464, 5176, 22, 6.5, 2.2, 0.1, `#f4f2ec`, D.riv - 0.6);
         boat.name = `Catamarán`;
-        box(4480, 5176, 13, 5.2, 2.4, 0.1, `#dfe6ea`, D.riv + 1.6);
-        box(4480, 5176, 14, 5.8, 0.3, 0.1, `#2f5d8a`, D.riv + 4);
+        box(4464, 5176, 13, 5.2, 2.4, 0.1, `#dfe6ea`, D.riv + 1.6);
+        box(4464, 5176, 14, 5.8, 0.3, 0.1, `#2f5d8a`, D.riv + 4);
       }
       // El Miño que baja de Belesar hasta As Eiras: una cinta de agua a su nivel en cada tramo
       const mino = new T.Group();
@@ -304,12 +321,19 @@
         const p = [],
           ix = [];
         R.forEach((r, k) => {
-          const w = r.hw + 4;
-          p.push(r.x + r.nx * w, r.wl + 0.05, r.z + r.nz * w, r.x - r.nx * w, r.wl + 0.05, r.z - r.nz * w);
+          // normal suavizada: en las curvas las franjas no se pisan unas a otras
+          let nx = 0,
+            nz = 0;
+          for (let j = Math.max(0, k - 14); j <= Math.min(R.length - 1, k + 14); j++) (nx += R[j].nx), (nz += R[j].nz);
+          const l = Math.hypot(nx, nz) || 1,
+            w = r.hw + 5;
+          nx = (nx / l) * w;
+          nz = (nz / l) * w;
+          p.push(r.x + nx, r.wl + 0.05, r.z + nz, r.x - nx, r.wl + 0.05, r.z - nz);
           if (k) {
             const a = (k - 1) * 2,
               b = k * 2;
-            ix.push(a, b, a + 1, b, b + 1, a + 1, a, a + 1, b, b, a + 1, b + 1);
+            ix.push(a, b, a + 1, b, b + 1, a + 1);
           }
         });
         const m = new T.Mesh(geo(p, ix), mat(`#3b6d6c`, { transparent: !0, opacity: 0.9 }));

@@ -142,11 +142,12 @@
         const R = lv.river?.() ?? [];
         let best = null;
         for (const r of R) {
-          const d = Math.hypot(r.x - 1420, r.z - 5100);
+          const d = Math.hypot(r.x - 1470, r.z - 5470);
           (!best || d < best.d) && (best = { r, d });
         }
         if (best) {
-          const r = best.r,
+          // la normal del río mira a la orilla norte; aquí interesa hacia el agua
+          const r = { ...best.r, nx: -best.r.nx, nz: -best.r.nz },
             bx = r.x - r.nx * r.hw,
             bz = r.z - r.nz * r.hw,
             py = Math.atan2(r.nz, r.nx);

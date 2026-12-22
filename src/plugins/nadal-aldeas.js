@@ -348,7 +348,12 @@ float a=mix(core*0.85,max(core,glow*0.85)*vI,uK);if(a<0.01)discard;gl_FragColor=
         const nearLamp = (x, y, z) => lamps.some(([a, b, c]) => Math.abs(a - x) < 1.1 && Math.abs(c - z) < 1.1 && Math.abs(b - y) < 1.6);
         const count = { casas: 0, bombillas: 0, guirnaldas: 0, belenes: 0, tris: 0 };
         const eave = new Map();
-        for (const [id, top, ...fs] of rows(A.H)) {
+        // casas nuevas de As Eiras y Belesar: luces en la fachada de la puerta, en dos de cada tres
+        const nuevas = Object.entries(globalThis.__LV_PUEBLOS?.aspecto ?? {})
+          .map(([id, l]) => [+id, 0, l.e ?? 0])
+          .filter(([id]) => id % 3 && lv.eave?.(id) != null && (A.id === `belesar` ? id < 4000 : A.id === `eiras` && id > 4000));
+        for (const [id, top0, ...fs] of [...rows(A.H).filter((r) => A.id !== `belesar`), ...nuevas]) {
+          const top = lv.eave?.(id) ?? top0; // Pueblos reales: el alero sigue los pisos de cada casa
           eave.set(id, top);
           const seed = (id * 2654435761) >>> 0,
             multi = seed % 3 === 0;

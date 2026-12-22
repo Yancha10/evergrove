@@ -20,6 +20,18 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - **Enlace a un sitio**: «···» del chat → «Copiar enlace a este sitio» para quedar en un punto.
 - Para que funcione entre personas de verdad hace falta conectar Supabase (ver `LAVADO.md`).
 
+## Pueblos reales
+- **Belesar** y **As Eiras** siguen el plano del Catastro: edificios de las dos orillas con su
+  planta y su número de pisos, y las calles por donde van. Se puede entrar en todos. Las
+  fachadas, los colores y los interiores son diseño propio.
+- El Miño pasa entre sus orillas de verdad y el **puente de Belesar** está en su sitio: se
+  cruza andando y no se puede pasar por debajo.
+- **Bar Chapiñas** en el Camiño do Río, con terraza, sombrillas y barra por dentro, y la
+  **Praia das Eiras** con arena, sombrillas, toallas, tumbonas y pasarela de madera.
+- **Burgueira**: cada casa con los pisos que le da el Catastro (si desde la calle se ven más, se
+  dejan los que se ven) y carteles de carretera a la entrada. También en As Eiras y Belesar.
+- Fuente de las plantas, alturas y calles: © D. G. del Catastro (`src/ext/zona-pueblos.js`).
+
 ## El mundo
 - Bandadas de pájaros al amanecer y al atardecer (en uve en primavera y otoño).
 - Neblina de madrugada en los llanos y sombras de nubes en los días nublados.

@@ -222,11 +222,11 @@
         const H = (lv.houses?.() ?? []).filter((h) => h[4] > 3900).map((h) => [h[3], h[4], Math.hypot(h[5], h[6]) / 2 + 3]);
         const BR = lv.bridges?.() ?? [];
         const AVOID = [
-          [4480, 5176, 32],
-          [4506, 5180, 22],
-          [4513, 5290, 20],
-          [4404, 5215, 18],
-          [1420, 5100, 45],
+          [4464, 5176, 32],
+          [4491, 5180, 22],
+          [4538, 5290, 20],
+          [4396, 5215, 18],
+          [1470, 5310, 45],
         ];
         const free = (x, z, pad = 0) => {
           for (const [hx, hz, r] of H) if (Math.abs(hx - x) < 40 && Math.hypot(hx - x, hz - z) < r + pad) return !1;
@@ -369,7 +369,7 @@
         }
         const posts = Builder();
         for (const [tx, tz] of [
-          [1700, 5235],
+          [1700, 5275],
           [2350, 5600],
           [2420, 5640],
           [3050, 5960],
@@ -420,7 +420,7 @@
           legs = col(`#7b6a3d`);
         const HERONS = [];
         for (const [tx, tz] of [
-          [1760, 5250],
+          [1760, 5275],
           [3300, 6040],
           [4560, 5660],
           [200, 5290],
@@ -456,7 +456,7 @@
         const fish = Builder(),
           FISHERS = [];
         for (const [tx, tz] of [
-          [1300, 5150],
+          [1300, 5300],
           [4560, 5540],
         ]) {
           const f = findBank(tx, tz, -0.8, (g, wl) => g < wl - 0.3, 3);
@@ -515,7 +515,7 @@
         const dm = mesh(duckGeo(!0), matSolid),
           df = mesh(duckGeo(!1), matSolid);
         for (const [tx, tz, n] of [
-          [1560, 5180, 4],
+          [1560, 5330, 4],
           [2700, 5800, 3],
           [4470, 5520, 4],
           [820, 5245, 3],
