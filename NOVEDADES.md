@@ -106,7 +106,7 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - **Sus fechas**: su rincón florece el día que llegó y en el aniversario; se pueden añadir al
   calendario.
 - **Un momento de calma**: un rincón para el duelo, con carta que no se envía y ayuda.
-- **Nube** (preparada, apagada hasta aplicar la migración): guardar de verdad, público con
+- **Nube** (activa desde el 22 de diciembre; migraciones aplicadas): guardar de verdad, público con
   revisión, familia, visitas, velas y flores de otros, avisos y borrar mis datos.
 - **Más ligero**: lo lejano de los plugins no se dibuja y el chat envía menos mensajes.
 - **Pantalla más clara** (plugin `interfaz-clara`): nombres bajo los iconos, «Crear su recuerdo»
@@ -130,4 +130,11 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - **Llave de recuperación** para no perder los recuerdos al cambiar de móvil.
 - **Copia descargable** que se abre como una página y se puede volver a cargar.
 - **Servidor**: comprueba lo que se guarda, avisos por conexiones distintas, intentos de códigos
-  limitados y limpieza diaria (`20261222140000_evergrove_seguridad.sql`; hay que aplicarla antes de publicar).
+  limitados y limpieza diaria (`20261222140000_evergrove_seguridad.sql`; aplicada el 22 de diciembre).
+
+## Trabajo de Duet, revisado y unido (22 de diciembre)
+- **Tu compañero, a su imagen**: especie, tamaño, orejas, cola, pelo, manchas y colores sugeridos
+  desde una foto que no sale del dispositivo.
+- **Menos parones** al llegar a los pueblos y al andar (medidas en `RENDIMIENTO.md`).
+- **Accesibilidad**: letra grande, contraste, lector de pantalla y uso con una sola mano.
+- **Pruebas automáticas** en `pruebas/` (móvil y escritorio).
