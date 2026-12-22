@@ -48883,10 +48883,11 @@ void main(){
             ((t.style.opacity = `0`), setTimeout(() => t.remove(), 700));
           }));
       }
-      // Calidad automática: si la media de los fotogramas pasa de unos 31 ms durante 5 s
+      // Calidad automática: si la media de los fotogramas pasa de unos 40 ms durante 5 s (no menos: hay
+      // navegadores y móviles en ahorro de batería que van a 30 por segundo, 33 ms, por norma)
       // seguidos, se baja un punto la calidad y se avisa (sin contar mientras se construye el
       // paisaje ni justo después de otro cambio).
-      n.quality === `auto` && ma > 120 && oa > 0 && da > 31 && t - fa > 7100 && !Se?.loading?.()
+      n.quality === `auto` && ma > 120 && oa > 0 && da > 40 && t - fa > 7100 && !Se?.loading?.()
         ? (lvSlow += Math.min(r, 140)) >= 5e3 &&
           ((lvSlow = 0),
           (pa = oa - 1),
