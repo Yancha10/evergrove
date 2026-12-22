@@ -131,3 +131,18 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - **Copia descargable** que se abre como una página y se puede volver a cargar.
 - **Servidor**: comprueba lo que se guarda, avisos por conexiones distintas, intentos de códigos
   limitados y limpieza diaria (`20261222140000_evergrove_seguridad.sql`; hay que aplicarla antes de publicar).
+
+## Rama `duet/musica` (22 de diciembre)
+- **Música propia en cada sitio** (plugin `musica-zonas`): 15 piezas originales por zona,
+  compuestas por código al vuelo con el mismo compositor del juego, sin archivos de audio.
+- Los **planetas** ya no repiten la música de otra zona: Mercurio, Venus, Marte, Júpiter,
+  Saturno, Urano, Neptuno, Ceres, Plutón, Brío y Ocaso tienen sus títulos y sus instrumentos.
+- En la Tierra suenan aparte **Belesar** (encoro, presa y puente), la **Ribeira Sacra**
+  (socalcos), **As Eiras** (y la praia), el **Río Miño**, la **Estación Espacial** y el
+  **fondo del Miño** al bucear. Burgueira, casas, iglesia y el resto siguen como estaban.
+- Dentro de cada zona, ninguna pieza repite escala e instrumento de melodía; de noche la
+  melodía pasa a instrumentos más dulces. Al cruzar de un pueblo a otro se espera unos
+  segundos antes de cambiar de pieza.
+- Todas aparecen en el **Cancionero** (29 zonas, 435 piezas).
+- En el juego: `lv.music()` da las tablas del compositor y `Evergrove._musicZone(zona, sitio)`
+  deja que un plugin elija la zona de música (cambio mínimo en `src/evergrove.js`).
