@@ -1,20 +1,12 @@
-node:internal/modules/run_main:123
-    triggerUncaughtException(
-    ^
-
-page.screenshot: Timeout 60000ms exceeded.
-Call log:
-  - taking page screenshot
-  - waiting for fonts to load...
-  - fonts loaded
-
-    at /home/runner/work/evergrove/evergrove/tools/capturas-presa.mjs:67:18 {
-  log: [
-    '  - taking page screenshot',
-    '  - waiting for fonts to load...',
-    '  - fonts loaded'
-  ],
-  name: 'TimeoutError'
-}
-
-Node.js v22.24.0
+escritorio-rio-abajo {"space":"earth","inside":false,"interior":null,"templo":"","x":5612,"y":-313.6613823629387,"z":1212,"yaw":3.141592653589793,"flying":false,"deck":false}
+escritorio-rio-lejos {"space":"earth","inside":false,"interior":null,"templo":"","x":5742,"y":-323.36712211340955,"z":1335,"yaw":3.141592653589793,"flying":false,"deck":false}
+escritorio-coronacion {"space":"earth","inside":false,"interior":null,"templo":"","x":5608,"y":-206.8,"z":1053,"yaw":3.141592653589793,"flying":false,"deck":false}
+escritorio-ladera {"space":"earth","inside":false,"interior":null,"templo":"","x":5480,"y":-195.65130508992553,"z":1318,"yaw":3.141592653589793,"flying":false,"deck":false}
+escritorio-aliviadero {"space":"earth","inside":false,"interior":null,"templo":"","x":5715,"y":-310.9027501023275,"z":1190,"yaw":3.141592653589793,"flying":false,"deck":false}
+escritorio-embalse {"space":"earth","inside":false,"interior":null,"templo":"","x":5745,"y":-199.89393554497752,"z":985,"yaw":3.141592653589793,"flying":false,"deck":false}
+escritorio-aire {"space":"earth","inside":false,"interior":null,"templo":"","x":5560,"y":-249.56871283429265,"z":1240,"yaw":3.141592653589793,"flying":false,"deck":false}
+errores: console.error: Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector
+movil-rio-abajo {"space":"earth","inside":false,"interior":null,"templo":"","x":5612,"y":-313.6613823629387,"z":1212,"yaw":3.141592653589793,"flying":false,"deck":false}
+movil-coronacion {"space":"earth","inside":false,"interior":null,"templo":"","x":5608,"y":-206.8,"z":1053,"yaw":3.141592653589793,"flying":false,"deck":false}
+movil-ladera {"space":"earth","inside":false,"interior":null,"templo":"","x":5480,"y":-195.65130508992553,"z":1318,"yaw":3.141592653589793,"flying":false,"deck":false}
+errores: console.error: Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector
