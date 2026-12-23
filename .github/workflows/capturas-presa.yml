@@ -29,20 +29,15 @@ jobs:
       - run: npm i --no-save --no-package-lock esbuild playwright
       - run: npx playwright install --with-deps chromium
       - if: matrix.version == 'antes'
-        run: |
-          git rm -q --cached src/ext/zpresa-belesar.js src/plugins/presa-belesar.js || true
-          rm -f src/ext/zpresa-belesar.js src/plugins/presa-belesar.js
+        run: rm -f src/ext/zpresa-belesar.js src/plugins/presa-belesar.js
       - run: node tools/build.mjs
-      - run: rm -rf out && node tools/capturas-presa.mjs out 2>&1 | tee out/../registro-${{ matrix.version }}.txt
+      - run: node tools/capturas-presa.mjs out 2>&1 | tee registro-${{ matrix.version }}.txt
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
-          git stash -u -q || true
-          git checkout -q capturas-presa
-          git stash pop -q || true
-          git reset -q
-          rm -rf capturas/${{ matrix.version }} && mkdir -p capturas && mv out capturas/${{ matrix.version }} && mv registro-${{ matrix.version }}.txt capturas/${{ matrix.version }}/
-          git checkout -q -- src index.html 2>/dev/null || true
+          git checkout -q -- src index.html
+          mkdir -p capturas && rm -rf capturas/${{ matrix.version }} && mv out capturas/${{ matrix.version }}
+          mv registro-${{ matrix.version }}.txt capturas/${{ matrix.version }}/
           git add capturas/${{ matrix.version }}
           git commit -q -m "Capturas de la presa (${{ matrix.version }}) [skip ci]" || exit 0
-          for i in 1 2 3 4 5; do git pull -q --rebase origin capturas-presa && git push -q origin HEAD:capturas-presa && break; sleep 5; done
+          for i in 1 2 3 4 5; do git pull -q --rebase --autostash origin capturas-presa && git push -q origin HEAD:capturas-presa && break; sleep 7; done
