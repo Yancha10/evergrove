@@ -28,7 +28,7 @@ const TAMANOS = [
 const solo = process.env.VISTAS?.split(`,`);
 for (const [tam, ancho, alto, movil] of TAMANOS) {
   const d = await abrir({ ancho, alto, movil, hash: `#ir=embalse`, almacen: { "evergrove:ajustes": JSON.stringify({ quality: process.env.EVERGROVE_CALIDAD || `medium` }) } });
-  await d.esperar(4000);
+  await d.page.waitForTimeout(6000);
   await d.page.addStyleTag({ content: `*{visibility:hidden!important;transition:none!important}canvas{visibility:visible!important}` });
   for (const [nombre, px, pz, cx, cy, cz, mx, my, mz] of VISTAS) {
     if (solo && !solo.includes(nombre)) continue;
@@ -48,10 +48,11 @@ for (const [tam, ancho, alto, movil] of TAMANOS) {
       },
       px, pz, [cx, cy, cz], [mx, my, mz],
     );
-    // que se construya el suelo y los plugins de la zona
-    await d.esperar(5000);
-    for (let i = 0; i < 20 && (await d.evaluar(() => Evergrove.api.lv.paisaje())) > 0; i++) await d.esperar(1000);
-    await d.esperar(1500);
+    // que se construya el suelo y los plugins de la zona (tiempo real: con WebGL por software
+    // el juego va a pocos fotogramas por segundo)
+    await d.page.waitForTimeout(8000);
+    for (let i = 0; i < 15 && (await d.evaluar(() => Evergrove.api.lv.paisaje())) > 0; i++) await d.page.waitForTimeout(2000);
+    await d.page.waitForTimeout(3000);
     await d.page.screenshot({ path: new URL(`${tam}-${nombre}.png`, dir).pathname });
     console.log(`${tam}-${nombre}${ok ? `` : ` (sin teleport)`}`, JSON.stringify(await d.evaluar(() => Evergrove.api.lv.player())));
   }
