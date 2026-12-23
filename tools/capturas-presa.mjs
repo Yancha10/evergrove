@@ -10,18 +10,21 @@ import { abrir, terminar } from "../pruebas/lib/navegador.mjs";
 const dir = new URL((process.argv[2] ?? `capturas-presa`).replace(/\/?$/, `/`), `file://${process.cwd()}/`);
 mkdirSync(dir, { recursive: true });
 
-// [nombre, paseante x, z, cámara x, y, z, mira x, y, z]  (y en metros del mundo; el embalse está a -210)
+// Cada vista: dónde se pone el paseante (x, z), la cámara a una altura h sobre el suelo de ese
+// punto (o a una altura fija y) y hacia dónde mira. La cámara va junto al paseante para que el
+// juego tenga cargado el suelo y el cielo alrededor. El embalse está a y = -210 y el río a -326.
 export const VISTAS = [
-  [`rio-abajo`, 5660, 1300, 5664, -318, 1322, 5585, -262, 1118],
-  [`coronacion`, 5600, 1103, 5596, -204.9, 1108, 5700, -212, 1040],
-  [`ladera`, 5470, 1300, 5476, -190, 1302, 5660, -250, 1085],
-  [`aliviadero`, 5800, 1200, 5810, -225, 1215, 5690, -245, 1080],
-  [`embalse`, 5600, 1103, 5390, -203, 930, 5590, -228, 1110],
-  [`aire`, 5660, 1300, 5800, -40, 1600, 5590, -260, 1110],
+  { nombre: `rio-abajo`, x: 5612, z: 1212, h: 2, mira: [5560, -255, 1100] },
+  { nombre: `rio-lejos`, x: 5742, z: 1335, h: 3, mira: [5570, -250, 1100] },
+  { nombre: `coronacion`, x: 5608, z: 1053, y: -205.1, mira: [5705, -206, 1040] },
+  { nombre: `ladera`, x: 5480, z: 1318, h: 2.5, mira: [5650, -245, 1085] },
+  { nombre: `aliviadero`, x: 5722, z: 1150, h: 2, mira: [5668, -228, 1060] },
+  { nombre: `embalse`, x: 5745, z: 985, h: 3, mira: [5560, -222, 1110] },
+  { nombre: `aire`, x: 5480, z: 1318, h: 75, mira: [5590, -262, 1115] },
 ];
 
 // en móvil, solo unas pocas (Chromium por software va lento)
-const MOVIL = [`rio-abajo`, `coronacion`, `aire`];
+const MOVIL = [`rio-abajo`, `coronacion`, `ladera`];
 const TAMANOS = [
   [`escritorio`, 1280, 800, false],
   [`movil`, 390, 844, true],
@@ -32,25 +35,24 @@ for (const [tam, ancho, alto, movil] of TAMANOS) {
   await d.page.waitForTimeout(6000);
   await d.page.addStyleTag({ content: `*{visibility:hidden!important;transition:none!important}.lv-foto{visibility:visible!important}` });
   await d.evaluar(() => Evergrove.api.lv.renderer().domElement.classList.add(`lv-foto`));
-  for (const [nombre, px, pz, cx, cy, cz, mx, my, mz] of VISTAS) {
+  for (const { nombre, x: px, z: pz, h, y, mira } of VISTAS) {
     if ((solo && !solo.includes(nombre)) || (movil && !MOVIL.includes(nombre))) continue;
     const ok = await d.evaluar(
-      (px, pz, c, m) => {
+      (px, pz, h, y, m) => {
         const E = Evergrove, lv = E.api.lv;
         const llego = lv.teleport(px, pz, 0);
         // la cámara se fija justo antes de dibujar (después de que el juego la mueva)
         const sc = lv.scene();
         sc.onBeforeRender = () => {
-          const cam = lv.camera();
-          cam.position.set(...c);
+          const cam = lv.camera(),
+            g = lv.ground(px, pz);
+          cam.position.set(px, y ?? (Number.isFinite(g) ? g : -200) + h, pz);
           cam.lookAt(...m);
-          cam.far = Math.max(cam.far, 4000);
-          cam.updateProjectionMatrix();
           cam.updateMatrixWorld(!0);
         };
         return llego;
       },
-      px, pz, [cx, cy, cz], [mx, my, mz],
+      px, pz, h ?? 2, y ?? null, mira,
     );
     // que se construya el suelo y los plugins de la zona (tiempo real: con WebGL por software
     // el juego va a pocos fotogramas por segundo)
