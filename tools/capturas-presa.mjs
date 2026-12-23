@@ -35,7 +35,22 @@ for (const [tam, ancho, alto, movil] of TAMANOS) {
   const d = await abrir({ ancho, alto, movil, hash: `#ir=embalse`, almacen: { "evergrove:ajustes": JSON.stringify({ quality: process.env.EVERGROVE_CALIDAD || `medium` }) } });
   // Un día de junio a primera hora de la tarde, con cielo despejado (el tiempo del juego sale de la
   // fecha): se fija el reloj de la página y se recarga.
-  await d.page.clock.setFixedTime(new Date(`2026-06-18T12:00:00Z`));
+  // (solo Date: los fotogramas siguen corriendo con normalidad)
+  await d.page.addInitScript(() => {
+    const D0 = Date,
+      base = D0.UTC(2026, 5, 18, 12, 0, 0),
+      t0 = D0.now(),
+      now = () => base + (D0.now() - t0);
+    class F extends D0 {
+      constructor(...a) {
+        a.length ? super(...a) : super(now());
+      }
+      static now() {
+        return now();
+      }
+    }
+    globalThis.Date = F;
+  });
   await d.recargar();
   await d.page.waitForTimeout(6000);
   await d.page.addStyleTag({ content: `*{visibility:hidden!important;transition:none!important}.lv-foto{visibility:visible!important}` });
