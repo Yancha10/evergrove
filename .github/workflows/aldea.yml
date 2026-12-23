@@ -1,0 +1,41 @@
+# A aldea asolagada: recorrido y capturas en Chromium (móvil y escritorio). Ver pruebas/aldea.mjs.
+# Las capturas salen en el registro (base64) y como artefacto. Sin red ni Supabase; no publica nada.
+name: Aldea
+on:
+  push:
+    branches: ["duet/aldea-asolagada"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aldea-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  aldea:
+    name: Aldea (${{ matrix.tamano }}, ${{ matrix.parte }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        tamano: [movil, escritorio]
+        parte: [capturas, recorrido]
+    env:
+      EVERGROVE_IMPRIMIR: "1"
+      EVERGROVE_ALDEA: ${{ matrix.parte }}
+      EVERGROVE_CALIDAD: ${{ matrix.parte == 'capturas' && 'medium' || 'low' }}
+      EVERGROVE_DPR: ${{ matrix.parte == 'recorrido' && '0.5' || '1' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-package-lock esbuild playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tools/build.mjs
+      - run: node pruebas/aldea.mjs --${{ matrix.tamano }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aldea-${{ matrix.tamano }}-${{ matrix.parte }}
+          path: pruebas/resultados/aldea/

@@ -642,6 +642,7 @@
         const o = W(built.def, R);
         at && (o.at = at);
         Number.isFinite(face) && (o.face = face);
+        built.def.libre?.cubierta(o, R, at); // Aldea: sitio abierto, con su relieve y sus muros
         if (!L.deck(o)) return !1;
         cur = R;
         return !0;
@@ -731,7 +732,8 @@
         const x = p.x - O.x,
           z = p.z - O.z;
         // de un rectángulo al de al lado, si se camina hacia él
-        if (cur) {
+        if (def.libre) cur = def.libre.zona(x, z, p.y - O.y);
+        else if (cur) {
           const fx = Math.sin(p.yaw),
             fz = Math.cos(p.yaw),
             qx = x + fx * 0.75,
