@@ -13,13 +13,14 @@ concurrency:
   cancel-in-progress: true
 jobs:
   escritorio:
-    name: Escritorio (${{ matrix.tanda }})
+    name: Escritorio (${{ matrix.tanda }}, ${{ matrix.version }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        tanda: ["arranque recuerdo", "mapa ajustes", "volar", "casa", "puente"]
+        tanda: ["volar", "ajustes"]
+        version: [main, presa]
     env:
       EVERGROVE_CALIDAD: low
     steps:
@@ -29,5 +30,7 @@ jobs:
           node-version: 22
       - run: npm i --no-save --no-package-lock esbuild playwright
       - run: npx playwright install --with-deps chromium
+      - if: matrix.version == 'main'
+        run: rm -f src/ext/zpresa-belesar.js src/plugins/presa-belesar.js
       - run: node tools/build.mjs
       - run: node pruebas/navegador.mjs --escritorio ${{ matrix.tanda }}
