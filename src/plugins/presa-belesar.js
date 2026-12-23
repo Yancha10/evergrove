@@ -30,7 +30,7 @@
   const D = globalThis.__LV_RS,
     G = globalThis.__LV_PRESA;
   if (!D || !G) return;
-  const { TOP, RES, RIV, ARC, AL, L, CEN, MID, SPA, CH0, CH1, along, nearest, found, thick, faceOff, cambiado } = G;
+  const { TOP, RES, RIV, ARC, AL, L, CEN, MID, SPA, CH0, CH1, LANDING, along, nearest, found, thick, faceOff, cambiado } = G;
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)),
     lerp = (a, b, t) => a + (b - a) * t;
   // ---------------------------------------------------------------- 2. la presa
@@ -389,6 +389,17 @@
           }
         }
 
+        // --- balcón de aguas abajo junto a la bajada a la aldea asolagada (tapa el rellano del terreno)
+        if (LANDING) {
+          const nr = nearest(LANDING[0], LANDING[1]),
+            q = along(nr.a),
+            yaw = Math.atan2(q.tz, q.tx),
+            cx = q.x + q.nx * 8,
+            cz = q.z + q.nz * 8;
+          box(cx, cz, 26, 7.5, 16, yaw, `#d3cec2`, TOP - 16.2);
+          box(q.x + q.nx * 11.6, q.z + q.nz * 11.6, 26, 0.3, 1.05, yaw, `#e6e2d8`, TOP);
+          for (const o of [-13, 13]) box(cx + q.tx * o, cz + q.tz * o, 0.3, 7.5, 1.05, yaw, `#e6e2d8`, TOP);
+        }
         // --- pasarela a la torre de toma (la torre la dibuja ribeira-sacra.js)
         const X = D.damX ?? {};
         if (X.intake) {

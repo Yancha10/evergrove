@@ -3,7 +3,7 @@
 //      node tools/build.mjs && node tools/capturas-presa.mjs [carpeta]
 // Deja la cámara quieta en unos cuantos puntos de vista (río abajo, coronación, ladera,
 // embalse, desde el aire), en escritorio y en móvil, y guarda un PNG de cada uno sin la interfaz.
-// Con luz de mediodía, cielo despejado y verano (ajustes del juego), para comparar.
+// Con luz de día, cielo despejado y verano (reloj de la página fijado), para comparar.
 // No toca el juego: solo mueve al paseante con lv.teleport y fija la cámara mientras dura la foto.
 import { mkdirSync } from "node:fs";
 import { abrir, terminar } from "../pruebas/lib/navegador.mjs";
@@ -32,7 +32,11 @@ const TAMANOS = [
 ];
 const solo = process.env.VISTAS?.split(`,`);
 for (const [tam, ancho, alto, movil] of TAMANOS) {
-  const d = await abrir({ ancho, alto, movil, hash: `#ir=embalse`, almacen: { "evergrove:ajustes": JSON.stringify({ quality: process.env.EVERGROVE_CALIDAD || `medium`, hour: 11.5, weather: 0, season: 1 }) } });
+  const d = await abrir({ ancho, alto, movil, hash: `#ir=embalse`, almacen: { "evergrove:ajustes": JSON.stringify({ quality: process.env.EVERGROVE_CALIDAD || `medium` }) } });
+  // Un día de junio a primera hora de la tarde, con cielo despejado (el tiempo del juego sale de la
+  // fecha): se fija el reloj de la página y se recarga.
+  await d.page.clock.setFixedTime(new Date(`2026-06-18T12:00:00Z`));
+  await d.recargar();
   await d.page.waitForTimeout(6000);
   await d.page.addStyleTag({ content: `*{visibility:hidden!important;transition:none!important}.lv-foto{visibility:visible!important}` });
   await d.evaluar(() => Evergrove.api.lv.renderer().domElement.classList.add(`lv-foto`));
