@@ -1,5 +1,5 @@
-# Rama auxiliar: hace capturas de la presa de Belesar en Chromium y las guarda en capturas/.
-# No se fusiona en main.
+# Rama auxiliar: hace capturas de la presa de Belesar en Chromium, antes (main) y después (esta
+# rama), y las guarda en capturas/. No se fusiona en main.
 name: Capturas presa
 on:
   push:
@@ -15,19 +15,34 @@ jobs:
   capturas:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [antes, despues]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm i --no-save --no-package-lock esbuild playwright
       - run: npx playwright install --with-deps chromium
+      - if: matrix.version == 'antes'
+        run: |
+          git rm -q --cached src/ext/zpresa-belesar.js src/plugins/presa-belesar.js || true
+          rm -f src/ext/zpresa-belesar.js src/plugins/presa-belesar.js
       - run: node tools/build.mjs
-      - run: rm -rf capturas && node tools/capturas-presa.mjs capturas 2>&1 | tee capturas.log
+      - run: rm -rf out && node tools/capturas-presa.mjs out 2>&1 | tee out/../registro-${{ matrix.version }}.txt
       - run: |
-          mv capturas.log capturas/registro.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
-          git add capturas
-          git commit -m "Capturas de la presa [skip ci]" || exit 0
-          git push origin HEAD:capturas-presa
+          git stash -u -q || true
+          git checkout -q capturas-presa
+          git stash pop -q || true
+          git reset -q
+          rm -rf capturas/${{ matrix.version }} && mkdir -p capturas && mv out capturas/${{ matrix.version }} && mv registro-${{ matrix.version }}.txt capturas/${{ matrix.version }}/
+          git checkout -q -- src index.html 2>/dev/null || true
+          git add capturas/${{ matrix.version }}
+          git commit -q -m "Capturas de la presa (${{ matrix.version }}) [skip ci]" || exit 0
+          for i in 1 2 3 4 5; do git pull -q --rebase origin capturas-presa && git push -q origin HEAD:capturas-presa && break; sleep 5; done
