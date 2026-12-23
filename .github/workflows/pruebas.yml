@@ -45,7 +45,7 @@ jobs:
           - grupo: casas
             escenarios: casa
           - grupo: puente
-            escenarios: puente
+            escenarios: puente cielo
           - tamano: movil
             dpr: 1
           # El escritorio pinta con la mitad de píxeles para que el WebGL por software no tarde horas

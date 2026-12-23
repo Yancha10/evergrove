@@ -169,6 +169,77 @@ for (const t of pedidos) {
       return `sala «${sala}»`;
     });
 
+  // Cielo en Belesar (lejos del centro del mapa, donde antes salía negro): se rueda en bici un rato
+  // y se mide qué parte de la franja de arriba de la pantalla sale casi negra.
+  await paso(`cielo belesar`, async () => {
+    await d.evaluar(() => Evergrove.api.go(`belesar`));
+    await d.esperar(2000);
+    await d.hasta(() => Evergrove.api.lv.player().space === `earth` && !Evergrove.api.lv.player().inside, { ms: 20000, que: `llegar a Belesar` });
+    if (!d.movil) await d.tecla(`KeyX`);
+    const t0 = Date.now();
+    while (Date.now() - t0 < 20000) {
+      if (d.movil) await d.palanca(0, -0.8, 500);
+      else await d.mantener([`KeyW`], 500);
+    }
+    await guardar(d, `${t}-6-cielo-belesar`);
+    if (!d.movil) await d.tecla(`KeyX`);
+    if (!d.page) return ``;
+    const b64 = (await d.page.screenshot({ type: `png` })).toString(`base64`);
+    const negro = await d.evaluar(async (src) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,` + src;
+      await img.decode();
+      const c = document.createElement(`canvas`);
+      ((c.width = img.width), (c.height = Math.round(img.height * 0.3)));
+      const g = c.getContext(`2d`);
+      g.drawImage(img, 0, 0);
+      const px = g.getImageData(0, 0, c.width, c.height).data;
+      let n = 0, k = 0;
+      for (let i = 0; i < px.length; i += 28) (k++, px[i] + px[i + 1] + px[i + 2] < 36 && n++);
+      return n / k;
+    }, b64);
+    if (negro >= 0.2) throw new Error(`la franja de arriba sale negra en un ${(negro * 100).toFixed(0)} %`);
+    return `franja de arriba negra en un ${(negro * 100).toFixed(0)} %`;
+  });
+
+  // Presa de Belesar: dos puntos de vista con la cámara quieta (río abajo y desde la coronación),
+  // como tools/capturas-presa.mjs. Se suelta la cámara al acabar.
+  await paso(`presa`, async () => {
+    const vistas = [
+      [`rio-abajo`, 5612, 1212, 2, null, [5560, -255, 1100]],
+      [`coronacion`, 5608, 1053, 0, -205.1, [5705, -206, 1040]],
+    ];
+    await d.evaluar(() => Evergrove.api.go(`embalse`));
+    await d.esperar(2000);
+    const notas = [];
+    for (const [nombre, px, pz, h, y, mira] of vistas) {
+      const llego = await d.evaluar(
+        (px, pz, h, y, m) => {
+          const lv = Evergrove.api.lv, llego = lv.teleport(px, pz, 0);
+          lv.scene().onBeforeRender = () => {
+            const cam = lv.camera(), g = lv.ground(px, pz);
+            cam.position.set(px, y ?? (Number.isFinite(g) ? g : -200) + h, pz);
+            cam.lookAt(...m);
+            cam.updateMatrixWorld(!0);
+          };
+          return llego;
+        },
+        px, pz, h, y, mira,
+      );
+      if (d.page) {
+        await d.page.waitForTimeout(8000);
+        for (let i = 0; i < 15 && (await d.evaluar(() => Evergrove.api.lv.paisaje?.() ?? 0)) > 0; i++) await d.page.waitForTimeout(2000);
+        await d.page.waitForTimeout(2000);
+      } else await d.esperar(2000);
+      await guardar(d, `${t}-7-presa-${nombre}`);
+      notas.push(`${nombre}${llego ? `` : ` (sin teleport)`}`);
+    }
+    await d.evaluar(() => { Evergrove.api.lv.scene().onBeforeRender = () => {}; return true; });
+    const plugin = await d.evaluar(() => Evergrove.plugins.find((p) => p.id === `presa-belesar`)?.started ?? null);
+    if (!plugin) throw new Error(`el plugin presa-belesar no ha arrancado (${plugin})`);
+    return notas.join(`, `);
+  });
+
   await paso(`musica por zonas`, async () => {
     const zonas = [];
     for (const s of [`burgueira`, `belesar`, `eiras`]) {
