@@ -13,7 +13,6 @@ mkdirSync(dir, { recursive: true });
 // [nombre, paseante x, z, cámara x, y, z, mira x, y, z]  (y en metros del mundo; el embalse está a -210)
 export const VISTAS = [
   [`rio-abajo`, 5660, 1300, 5664, -318, 1322, 5585, -262, 1118],
-  [`rio-lejos`, 5740, 1430, 5748, -312, 1470, 5590, -255, 1110],
   [`coronacion`, 5600, 1103, 5596, -204.9, 1108, 5700, -212, 1040],
   [`ladera`, 5470, 1300, 5476, -190, 1302, 5660, -250, 1085],
   [`aliviadero`, 5800, 1200, 5810, -225, 1215, 5690, -245, 1080],
@@ -21,6 +20,8 @@ export const VISTAS = [
   [`aire`, 5660, 1300, 5800, -40, 1600, 5590, -260, 1110],
 ];
 
+// en móvil, solo unas pocas (Chromium por software va lento)
+const MOVIL = [`rio-abajo`, `coronacion`, `aire`];
 const TAMANOS = [
   [`escritorio`, 1280, 800, false],
   [`movil`, 390, 844, true],
@@ -29,21 +30,24 @@ const solo = process.env.VISTAS?.split(`,`);
 for (const [tam, ancho, alto, movil] of TAMANOS) {
   const d = await abrir({ ancho, alto, movil, hash: `#ir=embalse`, almacen: { "evergrove:ajustes": JSON.stringify({ quality: process.env.EVERGROVE_CALIDAD || `medium` }) } });
   await d.page.waitForTimeout(6000);
-  await d.page.addStyleTag({ content: `*{visibility:hidden!important;transition:none!important}canvas{visibility:visible!important}` });
+  await d.page.addStyleTag({ content: `*{visibility:hidden!important;transition:none!important}.lv-foto{visibility:visible!important}` });
+  await d.evaluar(() => Evergrove.api.lv.renderer().domElement.classList.add(`lv-foto`));
   for (const [nombre, px, pz, cx, cy, cz, mx, my, mz] of VISTAS) {
-    if (solo && !solo.includes(nombre)) continue;
+    if ((solo && !solo.includes(nombre)) || (movil && !MOVIL.includes(nombre))) continue;
     const ok = await d.evaluar(
       (px, pz, c, m) => {
         const E = Evergrove, lv = E.api.lv;
         const llego = lv.teleport(px, pz, 0);
-        globalThis.__camFija?.();
-        globalThis.__camFija = E.bus.on(`frame`, () => {
+        // la cámara se fija justo antes de dibujar (después de que el juego la mueva)
+        const sc = lv.scene();
+        sc.onBeforeRender = () => {
           const cam = lv.camera();
           cam.position.set(...c);
           cam.lookAt(...m);
           cam.far = Math.max(cam.far, 4000);
           cam.updateProjectionMatrix();
-        });
+          cam.updateMatrixWorld(!0);
+        };
         return llego;
       },
       px, pz, [cx, cy, cz], [mx, my, mz],

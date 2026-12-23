@@ -30,7 +30,7 @@
   const D = globalThis.__LV_RS,
     G = globalThis.__LV_PRESA;
   if (!D || !G) return;
-  const { TOP, RES, RIV, ARC, AL, L, CEN, MID, along, nearest, found, thick, faceOff, cambiado } = G;
+  const { TOP, RES, RIV, ARC, AL, L, CEN, MID, SPA, CH0, CH1, along, nearest, found, thick, faceOff, cambiado } = G;
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)),
     lerp = (a, b, t) => a + (b - a) * t;
   // ---------------------------------------------------------------- 2. la presa
@@ -177,6 +177,24 @@
           }
           const m = add(geo(pos, ix, uv), face, `Bóveda de Belesar`);
           m.renderOrder = 1;
+          // tapas de los extremos (empotradas en la ladera, pero que no se vea hueco)
+          const cp = [],
+            ci = [];
+          for (const k of [0, ARC.length - 1]) {
+            const A = k * row,
+              b0 = cp.length / 3,
+              ring = [];
+            for (let j = 0; j <= R; j++) ring.push(A + j);
+            for (let j = R; j >= 0; j--) ring.push(A + R + 1 + j);
+            let cx = 0,
+              cy = 0,
+              cz = 0;
+            for (const v of ring) ((cx += pos[v * 3]), (cy += pos[v * 3 + 1]), (cz += pos[v * 3 + 2]));
+            cp.push(cx / ring.length, cy / ring.length, cz / ring.length);
+            for (const v of ring) cp.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]);
+            for (let r = 0; r < ring.length; r++) ci.push(b0, b0 + 1 + r, b0 + 1 + ((r + 1) % ring.length));
+          }
+          add(geo(cp, ci), mat(`#cfcabf`, { side: DOUBLE }));
         }
         // --- impostas: dos líneas de galería que recorren el paramento de aguas abajo
         {
@@ -237,31 +255,21 @@
         }
         // --- rápidas: bajan pegadas al paramento y siguen por la ladera hasta un trampolín
         {
-          const aC = (SP0 + SP1) / 2,
+          const aC = SPA,
             q0 = along(aC),
-            WD = SP1 - SP0 - 2;
-          // camino en planta: por el paramento, luego girando hacia el cauce del Miño
+            WD = 26;
+          // por el paramento, desde debajo de los vanos hasta el pie
           const pts = [];
-          const yBase = found(aC) + 2;
           for (let t = 0; t <= 1.0001; t += 1 / 10) {
-            const y = lerp(TOP - 3, yBase, t),
+            const y = lerp(TOP - 3, CH0[1], t),
               o = faceOff(aC, y) + 0.3;
             pts.push([q0.x + q0.nx * o, y, q0.z + q0.nz * o]);
           }
-          // por la ladera de la orilla izquierda (norte/este) hasta el río
-          const last = pts[pts.length - 1];
-          const end = [5694, 1226];
-          const ctrl = [last[0] + q0.nx * 45, last[2] + q0.nz * 45];
-          const NS = 16;
+          // y ladera abajo, en línea, hasta el río (el terreno ya tiene su caja abierta)
+          const NS = 14;
           for (let i = 1; i <= NS; i++) {
-            const t = i / NS,
-              x = (1 - t) * (1 - t) * last[0] + 2 * (1 - t) * t * ctrl[0] + t * t * end[0],
-              z = (1 - t) * (1 - t) * last[2] + 2 * (1 - t) * t * ctrl[1] + t * t * end[1];
-            const gy = lv.ground(x, z);
-            let y = Number.isFinite(gy) && gy !== 0 ? gy + 0.6 : lerp(last[1], RIV + 8, t);
-            y = Math.min(y, pts[pts.length - 1][1] - 0.4);
-            if (i === NS) y = Math.max(RIV + 7, y);
-            pts.push([x, y, z]);
+            const t = i / NS;
+            pts.push([lerp(CH0[0], CH1[0], t), lerp(CH0[1], CH1[1], t), lerp(CH0[2], CH1[2], t)]);
           }
           // trampolín: el último tramo sube un poco
           const pe = pts[pts.length - 1],
@@ -341,8 +349,8 @@
             pz = q.z - q.tz * 22 - q.nz * 12,
             gy = lv.ground(px, pz);
           const R = 19;
-          const disc = new T.Mesh(new T.CylinderGeometry(R, R + 1.5, TOP - (Math.min(gy, RES) - 25), 40), mat(`#bdb7aa`));
-          disc.position.set(px, (TOP + Math.min(gy, RES) - 25) / 2 - 0.15, pz);
+          const disc = new T.Mesh(new T.CylinderGeometry(R, R + 1.5, TOP - (RES - 10), 40), mat(`#bdb7aa`));
+          disc.position.set(px, (TOP + RES - 10) / 2 - 0.15, pz);
           group.add(disc);
           const top = new T.Mesh(new T.CylinderGeometry(R - 0.6, R - 0.6, 0.3, 40), mat(`#9f9a90`));
           top.position.set(px, TOP, pz);
@@ -420,7 +428,7 @@
           box(tx + MID.tx * 5, tz + MID.tz * 5, 5.6, 4.6, 0.3, yaw, `#f4f3ef`, y0 + 4.4);
           box(tx, tz, 1.6, 1.6, 1.6, yaw, `#6f7376`, y0 + 2.2); // boca del desagüe
           // chorro: un cono blanco y espuma en la poza
-          const jet = new T.Mesh(new T.CylinderGeometry(0.6, 4.5, 26, 12, 1, !0), mat(`#f4f7f6`, { transparent: !0, opacity: 0.55, depthWrite: !1, side: DOUBLE }));
+          const jet = new T.Mesh(new T.CylinderGeometry(4.5, 0.6, 26, 12, 1, !0), mat(`#f4f7f6`, { transparent: !0, opacity: 0.55, depthWrite: !1, side: DOUBLE }));
           jet.position.set(tx + MID.nx * 14, y0 + 6, tz + MID.nz * 14);
           jet.lookAt(tx + MID.nx * 30, y0 + 12, tz + MID.nz * 30);
           jet.rotateX(Math.PI / 2);
