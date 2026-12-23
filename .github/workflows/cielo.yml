@@ -1,0 +1,50 @@
+# Cielo lejos del centro del mapa: capturas en Chromium en bici por Burgueira y Belesar, con el
+# código de main («antes») y con el de esta rama («despues»), para comparar. No aprueba ni
+# suspende: es para mirar. Las capturas quedan como artefacto y también en el registro (base64).
+# Sin red ni Supabase. No publica nada.
+name: Cielo
+on:
+  push:
+    branches: ["duet/cielo"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cielo-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  cielo:
+    name: Cielo (${{ matrix.tamano }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        tamano: [movil, escritorio]
+    env:
+      EVERGROVE_CALIDAD: medium
+      EVERGROVE_IMPRIMIR: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-package-lock esbuild playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Antes (main)
+        run: |
+          git worktree add /tmp/antes origin/main
+          ln -s "$GITHUB_WORKSPACE/node_modules" /tmp/antes/node_modules
+          cp pruebas/cielo.mjs /tmp/antes/pruebas/cielo.mjs
+          cd /tmp/antes && node tools/build.mjs && EVERGROVE_ETIQUETA=antes node pruebas/cielo.mjs --${{ matrix.tamano }}
+      - name: Después (esta rama)
+        run: node tools/build.mjs && EVERGROVE_ETIQUETA=despues node pruebas/cielo.mjs --${{ matrix.tamano }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cielo-${{ matrix.tamano }}
+          path: |
+            pruebas/resultados/cielo/
+            /tmp/antes/pruebas/resultados/cielo/

@@ -38,8 +38,24 @@
       const hide = (o) => o.traverse((c) => ((c.userData.lvMask = c.layers.mask), (c.layers.mask = 0)));
       const show = (o) => o.traverse((c) => c.userData.lvMask != null && ((c.layers.mask = c.userData.lvMask), delete c.userData.lvMask));
       const hidden = new Set();
+      // Cielo: lo que se dibuja «en el infinito» (el cielo, las estrellas y la luna de ceo-noite,
+      // las auroras, la estación en el cielo) sigue a la cámara aunque su geometría esté en el
+      // centro del mapa, así que nunca está lejos. Antes se medía por esa geometría y, a más de
+      // 1,5 km del centro (Burgueira, Belesar, As Eiras, el camino desde Torroña), el cielo dejaba
+      // de dibujarse y se veía negro; las estrellas y las auroras, ya a 380 m.
+      const inf = new WeakMap();
+      const infinito = (o) => {
+        if (inf.has(o)) return inf.get(o);
+        let s = !1;
+        o.traverse((c) => {
+          const v = c.material?.vertexShader;
+          typeof v == `string` && /\.xyww\b/.test(v) && (s = !0);
+        });
+        return (inf.set(o, s), s);
+      };
       // Lo muy grande (un río entero, todos los postes) se mira pieza a pieza, hasta dos niveles.
       function units(o, t, depth = 0, out = []) {
+        if (infinito(o)) return out; // Cielo
         const b = bounds(o, t);
         if (!b) return out;
         if (b.r > 600) {
@@ -70,9 +86,10 @@
           // Lo del propio juego que queda más allá de lo que alcanza la cámara (1.400 m): no se ve,
           // pero se repasaba en cada fotograma (desde Belesar, unas 280 piezas del valle).
           for (const o of E.api.lv.scene().children) {
-            if (tracked.has(o) || o.isLight || o.isCamera || !(o.isMesh || o.children.length)) continue;
+            if (tracked.has(o) || o.isLight || o.isCamera || !(o.isMesh || o.children.length) || infinito(o)) continue; // Cielo: infinito()
             const partes = o.children.length > 40 && !o.isMesh ? o.children : [o];
             for (const c of partes) {
+              if (infinito(c)) continue; // Cielo
               const b = bounds(c, clock);
               b && b.r < 600 && Math.hypot(b.x - p.x, b.z - p.z) - b.r > FUERA && list.push([c, b, FUERA]);
             }

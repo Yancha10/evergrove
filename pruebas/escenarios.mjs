@@ -281,4 +281,48 @@ export const escenarios = [
       return `${pu.L.toFixed(0)} m cruzados sin caer`;
     },
   },
+  {
+    id: `cielo`,
+    nombre: `El cielo se sigue viendo lejos del centro del mapa (Burgueira, en bici)`,
+    async run(d) {
+      // Antes, a más de 1,5 km del centro el plugin aligerar dejaba de dibujar el cielo y se veía negro.
+      await ir(d, `burgueira`);
+      await d.tecla(`KeyX`); // en bici
+      // aligerar mira cada 0,7 s de reloj real y rehace su lista cada 15 s: se deja pasar ese tiempo.
+      const t0 = Date.now();
+      while (Date.now() - t0 < 20000) {
+        await andar(d, 400);
+        await new Promise((r) => setTimeout(r, 400));
+      }
+      const r = await d.evaluar(() => {
+        const lv = Evergrove.api.lv, sc = lv.scene(), p = lv.player();
+        const cielo = sc.children.find((o) => o.renderOrder === -100 && o.material?.uniforms?.topSky);
+        const ocultos = [];
+        sc.traverse((o) => /\.xyww\b/.test(o.material?.vertexShader ?? ``) && o.layers.mask === 0 && ocultos.push(o.name || o.type));
+        return { hay: !!cielo, visible: !!cielo?.visible, lejos: Math.round(Math.hypot(p.x, p.z)), ocultos };
+      });
+      ok(r.hay && r.visible, `no hay cielo en la escena`);
+      ok(r.lejos > 1500, `el paseante solo está a ${r.lejos} m del centro`);
+      ok(!r.ocultos.length, `a ${r.lejos} m del centro no se dibuja: ${r.ocultos.join(`, `)}`);
+      if (d.page) {
+        // En el navegador, además, que la franja de arriba de la pantalla no salga negra.
+        const b64 = (await d.page.screenshot({ type: `png` })).toString(`base64`);
+        const negro = await d.evaluar(async (src) => {
+          const img = new Image();
+          img.src = `data:image/png;base64,` + src;
+          await img.decode();
+          const c = document.createElement(`canvas`);
+          (c.width = img.width), (c.height = Math.round(img.height * 0.3));
+          const g = c.getContext(`2d`);
+          g.drawImage(img, 0, 0);
+          const px = g.getImageData(0, 0, c.width, c.height).data;
+          let n = 0, k = 0;
+          for (let i = 0; i < px.length; i += 28) (k++, px[i] + px[i + 1] + px[i + 2] < 36 && n++);
+          return n / k;
+        }, b64);
+        ok(negro < 0.2, `la franja de arriba sale negra en un ${(negro * 100).toFixed(0)} %`);
+      }
+      return `cielo visible a ${r.lejos} m del centro`;
+    },
+  },
 ];
