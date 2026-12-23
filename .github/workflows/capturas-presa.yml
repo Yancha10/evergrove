@@ -1,5 +1,5 @@
-# Rama auxiliar: hace capturas de la presa de Belesar en Chromium, antes (main) y después (esta
-# rama), y las guarda en capturas/. No se fusiona en main.
+# Rama auxiliar (no se fusiona): pruebas de escritorio de duet/presa repartidas en tandas,
+# porque en una sola pasan de los 60 minutos con WebGL por software.
 name: Capturas presa
 on:
   push:
@@ -7,37 +7,27 @@ on:
     paths-ignore: ["capturas/**"]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: capturas-presa
   cancel-in-progress: true
 jobs:
-  capturas:
+  escritorio:
+    name: Escritorio (${{ matrix.tanda }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        version: [antes, despues]
+        tanda: ["arranque recuerdo", "mapa ajustes", "volar", "casa", "puente"]
+    env:
+      EVERGROVE_CALIDAD: low
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm i --no-save --no-package-lock esbuild playwright
       - run: npx playwright install --with-deps chromium
-      - if: matrix.version == 'antes'
-        run: rm -f src/ext/zpresa-belesar.js src/plugins/presa-belesar.js
       - run: node tools/build.mjs
-      - run: node tools/capturas-presa.mjs out 2>&1 | tee registro-${{ matrix.version }}.txt
-      - run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
-          git checkout -q -- src index.html
-          mkdir -p capturas && rm -rf capturas/${{ matrix.version }} && mv out capturas/${{ matrix.version }}
-          mv registro-${{ matrix.version }}.txt capturas/${{ matrix.version }}/
-          git add capturas/${{ matrix.version }}
-          git commit -q -m "Capturas de la presa (${{ matrix.version }}) [skip ci]" || exit 0
-          for i in 1 2 3 4 5; do git pull -q --rebase --autostash origin capturas-presa && git push -q origin HEAD:capturas-presa && break; sleep 7; done
+      - run: node pruebas/navegador.mjs --escritorio ${{ matrix.tanda }}
