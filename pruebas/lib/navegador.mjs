@@ -44,7 +44,8 @@ export async function abrir({ ancho, alto, movil, hash = ``, dirResultados, alma
   await preparar();
   const ctx = await navegador.newContext({
     viewport: { width: ancho, height: alto },
-    deviceScaleFactor: 1,
+    // EVERGROVE_DPR=0.5 pinta con la mitad de píxeles (la maquetación es la misma): más rápido con WebGL por software
+    deviceScaleFactor: Number(process.env.EVERGROVE_DPR || 1),
     isMobile: movil,
     hasTouch: movil,
     locale: `es-ES`,
@@ -79,7 +80,9 @@ export async function abrir({ ancho, alto, movil, hash = ``, dirResultados, alma
     const t0 = await juego(), fin = tope(ms);
     while (Date.now() < fin && (await juego()) - t0 < ms) await page.waitForTimeout(Math.min(250, Math.max(40, ms / 4)));
   };
-  await page.goto(base + `index.html` + hash, { waitUntil: `load` });
+  // La página es grande (todo va dentro) y el mundo se construye al cargar: se espera solo a que
+  // llegue y luego al juego, con plazos largos para el WebGL por software.
+  await page.goto(base + `index.html` + hash, { waitUntil: `commit`, timeout: 300000 });
   await esperarJuego();
   const soltarFoco = () => page.evaluate(() => document.activeElement?.blur?.());
   const tocar = async (sel) => (movil ? page.locator(sel).tap() : page.locator(sel).click());
@@ -149,7 +152,7 @@ export async function abrir({ ancho, alto, movil, hash = ``, dirResultados, alma
     diagnostico: () => evaluar(() => __pr.estado()),
     async recargar() {
       await page.evaluate(() => dispatchEvent(new Event(`pagehide`)));
-      await page.reload({ waitUntil: `load` });
+      await page.reload({ waitUntil: `commit`, timeout: 300000 });
       await esperarJuego();
     },
     async captura(nombre) {

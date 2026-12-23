@@ -124,6 +124,7 @@ export const escenarios = [
   {
     id: `ajustes`,
     nombre: `Cambiar los ajustes y que se recuerden al volver`,
+    calidadPropia: true, // empieza con los ajustes de fábrica aunque se pida EVERGROVE_CALIDAD
     async run(d) {
       await d.pulsar(`Ajustes`, { exacto: true });
       ok((await d.evaluar(() => __pr.ventana())) === `a tu ritmo`, `no se abre «A tu ritmo»`);
@@ -162,6 +163,8 @@ export const escenarios = [
       else await d.tecla(`KeyV`);
       await d.hasta(() => Evergrove.api.lv.player().flying, { ms: 5000, que: `despegar` });
       await d.hasta((y) => Evergrove.api.lv.player().y > y + 5, { ms: 10000, que: `subir al despegar` }, p0.y);
+      // Hasta los ~23 m sobre el suelo el juego está «despegando» y no deja avanzar.
+      await d.hasta(() => { const lv = Evergrove.api.lv, p = lv.player(); return p.y - lv.ground(p.x, p.z) >= 23; }, { ms: 20000, que: `terminar de despegar (23 m sobre el suelo)` });
       const p1 = await jugador(d);
       if (!d.movil) {
         await d.mantener([`Space`], 1500);

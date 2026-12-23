@@ -31,16 +31,30 @@ jobs:
           name: resultados-sin-navegador
           path: pruebas/resultados/
   navegador:
-    name: Navegador (Chromium, ${{ matrix.tamano }})
+    name: Navegador (Chromium, ${{ matrix.tamano }}, ${{ matrix.grupo }})
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         tamano: [movil, escritorio]
+        grupo: [pantallas, casas, puente]
+        include:
+          - grupo: pantallas
+            escenarios: arranque recuerdo mapa ajustes volar
+          - grupo: casas
+            escenarios: casa
+          - grupo: puente
+            escenarios: puente
+          - tamano: movil
+            dpr: 1
+          # El escritorio pinta con la mitad de píxeles para que el WebGL por software no tarde horas
+          - tamano: escritorio
+            dpr: 0.5
     env:
       # WebGL por software: con la calidad baja va bastante más rápido
       EVERGROVE_CALIDAD: low
+      EVERGROVE_DPR: ${{ matrix.dpr }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,9 +63,9 @@ jobs:
       - run: npm i --no-save --no-package-lock esbuild playwright
       - run: npx playwright install --with-deps chromium
       - run: node tools/build.mjs
-      - run: node pruebas/navegador.mjs --${{ matrix.tamano }}
+      - run: node pruebas/navegador.mjs ${{ matrix.escenarios }} --${{ matrix.tamano }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: resultados-navegador-${{ matrix.tamano }}
+          name: resultados-navegador-${{ matrix.tamano }}-${{ matrix.grupo }}
           path: pruebas/resultados/
