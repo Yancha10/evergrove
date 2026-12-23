@@ -92,10 +92,13 @@ for (const t of pedidos) {
     await d.pulsar(`Birra`, { exacto: true });
     await d.esperar(1500);
     await guardar(d, `${t}-3-bar-birra`);
-    await d.esperar(3600); // a mitad del sorbo
+    await d.pulsar(`Birra`, { exacto: true }); // otra vez: un sorbo
+    await d.esperar(1100);
     await guardar(d, `${t}-4-bar-birra-sorbo`);
     await d.pulsar(`Café`, { exacto: true });
-    await d.esperar(5600);
+    await d.esperar(1200);
+    await d.pulsar(`Café`, { exacto: true });
+    await d.esperar(1100);
     await guardar(d, `${t}-5-bar-cafe-sorbo`);
     const e1 = await estado(d);
     return `antes: botón «${e0.accion}», cerca ${e0.cerca?.kind}; ${como}; sentado en ${e1.asiento?.kind}, bebida ${e1.bebida}, panel ${e1.panel}`;
@@ -111,7 +114,8 @@ for (const t of pedidos) {
     await d.pulsar(`Refresco`, { exacto: true });
     await d.esperar(1500);
     await guardar(d, `${t}-6-bar-mesa-refresco`);
-    await d.esperar(3600); // a mitad del sorbo
+    await d.pulsar(`Refresco`, { exacto: true }); // otra vez: un sorbo
+    await d.esperar(1100);
     await guardar(d, `${t}-6b-bar-mesa-refresco-sorbo`);
     const e = await estado(d);
     return `${como}; ${e.asiento?.kind}, ${e.bebida}`;

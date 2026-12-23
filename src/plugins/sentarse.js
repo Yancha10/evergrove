@@ -301,10 +301,10 @@
         seat: () => (seat && sitting() ? { ...seat } : null),
         sit: () => (E.player() ? sit(E.player()) : void 0),
         stand,
-        pedir: (q) => drinks[q] && order(q),
+        pedir: (q) => (drink?.q === q ? sip() : drinks[q] && order(q)),
         accion: (q) => church[q] && pray(q),
         get estado() {
-          return { bebida: drink?.q ?? null, iglesia: act?.q ?? null };
+          return { bebida: drink?.q ?? null, iglesia: act?.q ?? null, tomando: drink ? +(clock - drink.t0).toFixed(1) : null };
         },
       };
 
@@ -445,7 +445,8 @@
       function drinkPose(t0) {
         return (t) => {
           const e = t - t0,
-            ph = (e % SIP) - (SIP - SIPLEN),
+            // tocar otra vez la bebida da un sorbo en ese momento
+            ph = drink?.sip != null && t - drink.sip < SIPLEN ? t - drink.sip : (e % SIP) - (SIP - SIPLEN),
             k = ph > 0 ? ease(Math.sin((ph / SIPLEN) * Math.PI)) : 0,
             calm = lv.calm?.() ? 0.75 : 1;
           return { r: [-1.05 - 0.95 * k * calm, 0.22 + 0.3 * k], l: null, tilt: -0.6 * k * calm };
@@ -466,6 +467,9 @@
         lv.chime?.();
         say(drinks[q].line);
         paint();
+      }
+      function sip() {
+        drink && (drink.sip = clock);
       }
       function endDrink() {
         drink = null;
@@ -583,9 +587,10 @@ body.cine .lv-sit{display:none!important}
           b.innerHTML = svg(k);
           b.append(E.t?.(o.label) ?? o.label);
           b.setAttribute(`aria-pressed`, String(ctx === `bar` ? drink?.q === k : act?.q === k));
+          ctx === `bar` && drink?.q === k && (b.title = E.t?.(`Dar un sorbo`) ?? `Dar un sorbo`);
           b.onclick = (e) => {
             e.stopPropagation();
-            if (ctx === `bar`) drink?.q === k ? endDrink() : order(k);
+            if (ctx === `bar`) drink?.q === k ? sip() : order(k);
             else if (act?.q === k) endChurch();
             else pray(k);
             paint();
