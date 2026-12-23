@@ -3,6 +3,7 @@
 //      node tools/build.mjs && node tools/capturas-presa.mjs [carpeta]
 // Deja la cámara quieta en unos cuantos puntos de vista (río abajo, coronación, ladera,
 // embalse, desde el aire), en escritorio y en móvil, y guarda un PNG de cada uno sin la interfaz.
+// Con luz de mediodía, cielo despejado y verano (ajustes del juego), para comparar.
 // No toca el juego: solo mueve al paseante con lv.teleport y fija la cámara mientras dura la foto.
 import { mkdirSync } from "node:fs";
 import { abrir, terminar } from "../pruebas/lib/navegador.mjs";
@@ -18,9 +19,9 @@ export const VISTAS = [
   { nombre: `rio-lejos`, x: 5742, z: 1335, h: 3, mira: [5570, -250, 1100] },
   { nombre: `coronacion`, x: 5608, z: 1053, y: -205.1, mira: [5705, -206, 1040] },
   { nombre: `ladera`, x: 5480, z: 1318, h: 2.5, mira: [5650, -245, 1085] },
-  { nombre: `aliviadero`, x: 5722, z: 1150, h: 2, mira: [5668, -228, 1060] },
+  { nombre: `aliviadero`, x: 5715, z: 1190, h: 3, mira: [5668, -245, 1075] },
   { nombre: `embalse`, x: 5745, z: 985, h: 3, mira: [5560, -222, 1110] },
-  { nombre: `aire`, x: 5480, z: 1318, h: 75, mira: [5590, -262, 1115] },
+  { nombre: `aire`, x: 5560, z: 1240, h: 60, mira: [5600, -262, 1110] },
 ];
 
 // en móvil, solo unas pocas (Chromium por software va lento)
@@ -31,7 +32,7 @@ const TAMANOS = [
 ];
 const solo = process.env.VISTAS?.split(`,`);
 for (const [tam, ancho, alto, movil] of TAMANOS) {
-  const d = await abrir({ ancho, alto, movil, hash: `#ir=embalse`, almacen: { "evergrove:ajustes": JSON.stringify({ quality: process.env.EVERGROVE_CALIDAD || `medium` }) } });
+  const d = await abrir({ ancho, alto, movil, hash: `#ir=embalse`, almacen: { "evergrove:ajustes": JSON.stringify({ quality: process.env.EVERGROVE_CALIDAD || `medium`, hour: 11.5, weather: 0, season: 1 }) } });
   await d.page.waitForTimeout(6000);
   await d.page.addStyleTag({ content: `*{visibility:hidden!important;transition:none!important}.lv-foto{visibility:visible!important}` });
   await d.evaluar(() => Evergrove.api.lv.renderer().domElement.classList.add(`lv-foto`));

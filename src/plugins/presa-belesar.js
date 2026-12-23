@@ -233,24 +233,24 @@
               q = along(a),
               yaw = Math.atan2(q.tz, q.tx);
             // pila: sobresale hacia el embalse (la carretera pasa por detrás, libre) y sube sobre la coronación
-            box(q.x - q.nx * 9.2, q.z - q.nz * 9.2, PIER, 9.2, TOP + 9 - (RES - 10), yaw, `#d9d4c8`, RES - 10);
+            box(q.x - q.nx * 8, q.z - q.nz * 8, PIER, 6.6, TOP + 6 - (RES - 6), yaw, `#d9d4c8`, RES - 6);
             // tajamar redondeado hacia el embalse
-            box(q.x - q.nx * 14.3, q.z - q.nz * 14.3, PIER * 0.7, 1.4, TOP - 1 - (RES - 10), yaw, `#cfcabe`, RES - 10);
+            box(q.x - q.nx * 12, q.z - q.nz * 12, PIER * 0.7, 1.4, TOP - 1 - (RES - 6), yaw, `#cfcabe`, RES - 6);
             // caseta de maquinaria encima de cada pila
-            box(q.x - q.nx * 9.2, q.z - q.nz * 9.2, PIER + 1.2, 4.4, 2.6, yaw, `#ece9e1`, TOP + 9);
-            box(q.x - q.nx * 9.2, q.z - q.nz * 9.2, PIER + 1.6, 4.8, 0.35, yaw, `#9a6b52`, TOP + 11.6);
+            box(q.x - q.nx * 8, q.z - q.nz * 8, PIER + 0.8, 3.4, 2, yaw, `#ece9e1`, TOP + 6);
+            box(q.x - q.nx * 8, q.z - q.nz * 8, PIER + 1.2, 3.8, 0.3, yaw, `#9a6b52`, TOP + 8);
           }
           // puente de maniobra: viga entre pilas, con los huecos debajo (los «marcos» que se ven de lejos)
           for (let b = 0; b < NB; b++) {
             const a = SP0 + PIER + bayW / 2 + b * (bayW + PIER),
               q = along(a),
               yaw = Math.atan2(q.tz, q.tx);
-            box(q.x - q.nx * 9.2, q.z - q.nz * 9.2, bayW + 0.4, 3.4, 1.8, yaw, `#d4cfc3`, TOP + 7.2);
+            box(q.x - q.nx * 8, q.z - q.nz * 8, bayW + 0.4, 2.4, 1.3, yaw, `#d4cfc3`, TOP + 4.6);
             // compuerta de segmento (verde gris) que cierra el vano, con sus nervios
-            box(q.x - q.nx * 11.6, q.z - q.nz * 11.6, bayW - 0.2, 0.8, 10, yaw, `#5b7272`, TOP - 11);
-            for (let r = 0; r < 4; r++) box(q.x - q.nx * 12.1, q.z - q.nz * 12.1, bayW - 0.4, 0.3, 0.3, yaw, `#46595a`, TOP - 10 + r * 2.5);
+            box(q.x - q.nx * 10.6, q.z - q.nz * 10.6, bayW - 0.2, 0.7, 8.5, yaw, `#5b7272`, TOP - 9.5);
+            for (let r = 0; r < 4; r++) box(q.x - q.nx * 11.05, q.z - q.nz * 11.05, bayW - 0.4, 0.25, 0.25, yaw, `#46595a`, TOP - 8.8 + r * 2.2);
             // umbral del vano: el agua pasa por encima hacia las rápidas
-            box(q.x - q.nx * 7.5, q.z - q.nz * 7.5, bayW, 6, TOP - 10 - (RES - 10), yaw, `#cdc8bc`, RES - 10);
+            box(q.x - q.nx * 7.6, q.z - q.nz * 7.6, bayW, 5.6, TOP - 9.5 - (RES - 6), yaw, `#cdc8bc`, RES - 6);
           }
         }
         // --- rápidas: bajan pegadas al paramento y siguen por la ladera hasta un trampolín
@@ -349,8 +349,8 @@
             pz = q.z - q.tz * 22 - q.nz * 12,
             gy = lv.ground(px, pz);
           const R = 19;
-          const disc = new T.Mesh(new T.CylinderGeometry(R, R + 1.5, TOP - (RES - 10), 40), mat(`#bdb7aa`));
-          disc.position.set(px, (TOP + RES - 10) / 2 - 0.15, pz);
+          const disc = new T.Mesh(new T.CylinderGeometry(R, R + 0.6, TOP - (RES - 3), 40), mat(`#bdb7aa`));
+          disc.position.set(px, (TOP + RES - 3) / 2 - 0.15, pz);
           group.add(disc);
           const top = new T.Mesh(new T.CylinderGeometry(R - 0.6, R - 0.6, 0.3, 40), mat(`#9f9a90`));
           top.position.set(px, TOP, pz);
