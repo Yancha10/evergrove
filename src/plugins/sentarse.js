@@ -333,16 +333,24 @@
       let pose = null; // (t) => { r: [x, z], l: [x, z] | null, tilt }
       const qa = new T.Quaternion(),
         qb = new T.Quaternion(),
-        ea = new T.Vector3();
+        ea = new T.Vector3(),
+        hp = new T.Vector3(),
+        fw = new T.Vector3();
+      // reloj del juego (se para si el juego va a pocos fotogramas o está en pausa)
+      let clock = 0;
       function applyPose() {
         if (!pose || !figure) return;
-        const t = performance.now() / 1000,
-          k = pose(t);
+        const k = pose(clock);
         if (k.r) ((figure.right.rotation.x = k.r[0]), (figure.right.rotation.z = k.r[1]), figure.right.updateMatrixWorld(!0));
         if (k.l) ((figure.left.rotation.x = k.l[0]), (figure.left.rotation.z = k.l[1]), figure.left.updateMatrixWorld(!0));
         if (held) {
-          // el vaso sigue derecho (algo inclinado al dar un sorbo) aunque gire el brazo
+          // el vaso va en la mano, un poco por delante de ella para que se vea, y sigue derecho
+          // (algo inclinado al dar un sorbo) aunque gire el brazo
           figure.root.getWorldQuaternion(qb);
+          hp.set(-0.053, -0.4, 0.07);
+          figure.right.localToWorld(hp);
+          hp.addScaledVector(fw.set(0, 0, 1).applyQuaternion(qb), 0.07).y -= 0.07;
+          held.position.copy(figure.right.worldToLocal(hp));
           qb.multiply(qa.setFromAxisAngle(ea.set(1, 0, 0), k.tilt ?? 0));
           figure.right.getWorldQuaternion(qa);
           held.quaternion.copy(qa.invert().multiply(qb));
@@ -392,10 +400,10 @@
           (asa.position.set(0.038, 0.03, 0), (asa.rotation.y = Math.PI / 2), g.add(asa));
         } else if (q === `birra`) {
           // caña: vaso con cerveza dorada y dos dedos de espuma
-          g.add(cyl(0.038, 0.032, 0.1, `#e8a92e`, 0.92), cyl(0.04, 0.038, 0.025, `#fbf6e8`, void 0, 0.1), cyl(0.041, 0.034, 0.128, `#f4f7f6`, 0.25));
+          g.add(cyl(0.037, 0.031, 0.1, `#e9a21f`), cyl(0.039, 0.037, 0.026, `#fbf6e8`, void 0, 0.1), cyl(0.041, 0.034, 0.128, `#f4f7f6`, 0.18));
         } else {
           // refresco: vaso alto con hielo, rodaja de limón y pajita
-          g.add(cyl(0.034, 0.03, 0.12, `#b2441e`, 0.85), cyl(0.036, 0.031, 0.14, `#f4f7f6`, 0.22));
+          g.add(cyl(0.033, 0.029, 0.115, `#e2672a`), cyl(0.036, 0.031, 0.14, `#f4f7f6`, 0.18));
           for (let i = 0; i < 3; i++) {
             const c = new T.Mesh(new T.BoxGeometry(0.02, 0.02, 0.02), M(`#eef6f8`, 0.75));
             (c.position.set(Math.cos(i * 2.1) * 0.012, 0.115, Math.sin(i * 2.1) * 0.012), (c.rotation.y = i), g.add(c));
@@ -439,18 +447,17 @@
             ph = (e % SIP) - (SIP - SIPLEN),
             k = ph > 0 ? ease(Math.sin((ph / SIPLEN) * Math.PI)) : 0,
             calm = lv.calm?.() ? 0.75 : 1;
-          return { r: [-1.0 - 1.3 * k * calm, 0.22 + 0.25 * k], l: null, tilt: -0.75 * k * calm };
+          return { r: [-1.05 - 0.95 * k * calm, 0.22 + 0.3 * k], l: null, tilt: -0.6 * k * calm };
         };
       }
       function order(q) {
         act && endChurch();
         const a = arms();
         dropHeld();
-        drink = { q, t0: performance.now() / 1000 };
+        drink = { q, t0: clock };
         if (a) {
           held = cup(q);
-          held.position.set(-0.055, -0.46, 0.1);
-          held.scale.setScalar(1.6); // un poco más grande que de verdad, para que se vea
+          held.scale.setScalar(1.8); // un poco más grande que de verdad, para que se vea
           a.right.add(held);
           if (q === `cafe` && !lv.calm?.()) ((steam = makeSteam()), held.add(steam));
           setPose(drinkPose(drink.t0));
@@ -482,7 +489,7 @@
           return;
         }
         act && endChurch();
-        act = { q, t0: performance.now() / 1000 };
+        act = { q, t0: clock };
         if (q === `rezar`) {
           // manos juntas delante del pecho
           setPose((t) => {
@@ -587,7 +594,8 @@ body.cine .lv-sit{display:none!important}
       }
 
       // ================= Cada fotograma =================
-      E.bus.on(`frame`, ({ player: p }) => {
+      E.bus.on(`frame`, ({ dt, player: p }) => {
+        clock += Math.min(0.1, dt || 0);
         const on = !!seat && sitting();
         if (!on) {
           if (seat || drink || act || shown) {
@@ -601,7 +609,7 @@ body.cine .lv-sit{display:none!important}
         const ctx = seat.bar ? `bar` : seat.kind === `banco` && seat.pew && p.inside && p.interior === `church` ? `iglesia` : ``;
         ctx !== shown && ((shown = ctx), paint());
         if (drink) {
-          const e = performance.now() / 1000 - drink.t0;
+          const e = clock - drink.t0;
           if (e > LASTS) {
             say(drink.q === `cafe` ? `Te has terminado el café.` : drink.q === `birra` ? `Te has terminado la caña.` : `Te has terminado el refresco.`);
             endDrink();

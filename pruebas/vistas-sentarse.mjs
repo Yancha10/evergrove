@@ -123,6 +123,10 @@ for (const t of pedidos) {
     await d.esperar(1800);
     await andar(d, 2600);
     await d.esperar(400);
+    // si aún no hay un banco a mano, se sigue andando un poco por el pasillo
+    for (let i = 0; i < 4 && !(await d.evaluar(() => !!Evergrove.sentarse.nearest())); i++) (await andar(d, 500), await d.esperar(300));
+    const pos = await d.evaluar(() => Evergrove.api.lv.player());
+    if (!(await d.evaluar(() => !!Evergrove.sentarse.nearest()))) throw new Error(`no hay banco libre a mano en (${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}, ${pos.z.toFixed(1)})`);
     const e0 = await estado(d);
     const como = await sentarse(d);
     await guardar(d, `${t}-7-iglesia-banco`);
