@@ -1,0 +1,16 @@
+escritorio-rio-abajo {"space":"earth","inside":false,"interior":null,"templo":"","x":5660,"y":-297.05032924163976,"z":1300,"yaw":3.141592653589793,"flying":false,"deck":false}
+escritorio-rio-lejos {"space":"earth","inside":false,"interior":null,"templo":"","x":5740,"y":-253.8970107242447,"z":1430,"yaw":3.141592653589793,"flying":false,"deck":false}
+escritorio-coronacion {"space":"earth","inside":false,"interior":null,"templo":"","x":5603,"y":-316.8000522065728,"z":1106,"yaw":3.141592653589793,"flying":false,"deck":false}
+escritorio-ladera {"space":"earth","inside":false,"interior":null,"templo":"","x":5470,"y":-194.84056309111006,"z":1300,"yaw":3.141592653589793,"flying":false,"deck":false}
+escritorio-aliviadero {"space":"earth","inside":false,"interior":null,"templo":"","x":5800,"y":-256.799083252479,"z":1200,"yaw":3.141592653589793,"flying":false,"deck":false}
+escritorio-embalse {"space":"earth","inside":false,"interior":null,"templo":"","x":5603,"y":-316.8000522065728,"z":1106,"yaw":3.141592653589793,"flying":false,"deck":false}
+escritorio-aire {"space":"earth","inside":false,"interior":null,"templo":"","x":5660,"y":-297.05032924163976,"z":1300,"yaw":3.141592653589793,"flying":false,"deck":false}
+errores: console.error: Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector
+movil-rio-abajo {"space":"earth","inside":false,"interior":null,"templo":"","x":5660,"y":-297.05032924163976,"z":1300,"yaw":3.141592653589793,"flying":false,"deck":false}
+movil-rio-lejos {"space":"earth","inside":false,"interior":null,"templo":"","x":5740,"y":-253.8970107242447,"z":1430,"yaw":3.141592653589793,"flying":false,"deck":false}
+movil-coronacion {"space":"earth","inside":false,"interior":null,"templo":"","x":5603,"y":-316.8000522065728,"z":1106,"yaw":3.141592653589793,"flying":false,"deck":false}
+movil-ladera {"space":"earth","inside":false,"interior":null,"templo":"","x":5470,"y":-194.84056309111006,"z":1300,"yaw":3.141592653589793,"flying":false,"deck":false}
+movil-aliviadero {"space":"earth","inside":false,"interior":null,"templo":"","x":5800,"y":-256.799083252479,"z":1200,"yaw":3.141592653589793,"flying":false,"deck":false}
+movil-embalse {"space":"earth","inside":false,"interior":null,"templo":"","x":5603,"y":-316.8000522065728,"z":1106,"yaw":3.141592653589793,"flying":false,"deck":false}
+movil-aire {"space":"earth","inside":false,"interior":null,"templo":"","x":5660,"y":-297.05032924163976,"z":1300,"yaw":3.141592653589793,"flying":false,"deck":false}
+errores: console.error: Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector
