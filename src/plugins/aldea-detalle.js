@@ -253,6 +253,7 @@
         for (const s of [-0.65, 0.65]) box(b, x + ax * s, y, z + az * s, 0.22, f.hi - y + 0.42, 0.42, yaw, GD);
         box(b, x, f.hi + 0.42, z, 1.8, 0.12, 0.5, yaw, GL);
         catHex && cats.push([x + ax * 0.4, f.hi + 0.54, z + az * 0.4, yaw + 0.6, catHex]);
+        (E.bancos ??= []).push([x, f.hi + 0.54, z, yaw, catHex ? 1 : 0]); // Sentarse: el plugin sentarse.js deja sentarse aquí (1 = hay un gato en un lado)
         return !0;
       }
       function fonte(b, x, z, yaw, cats, catHex) {

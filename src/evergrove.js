@@ -44188,9 +44188,9 @@ void main(){
     return [{ center: t, rotation: oD(new _d(), mj, t.clone().normalize()), reach: 2.31 }];
   }
   function uj(e, t) {
-    return (e.startsWith(`garden-`) ? hj : e.startsWith(`inside-`) ? gj : dt(e) ? lj(e) : _j).find(
+    return globalThis.Evergrove?._asiento?.(t, e) ?? (e.startsWith(`garden-`) ? hj : e.startsWith(`inside-`) ? gj : dt(e) ? lj(e) : _j).find(
       (e) => e.center.distanceTo(t) < e.reach,
-    );
+    ); // Sentarse: antes mira las sillas, taburetes y bancos de iglesia del plugin sentarse.js
   }
   function dj(e) {
     let t = new U(),
