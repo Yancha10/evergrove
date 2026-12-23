@@ -200,7 +200,7 @@
           { a, s } = nearest(x, z),
           inSpan = a > -6 && a < L + 6,
           lat = Math.abs(a - CEN) + Math.max(0, -a, a - L) * 2;
-        if (Math.hypot(x - LANDING[0], z - LANDING[1]) < 13 && s > -16 && s < 4) {
+        if (Math.hypot(x - LANDING[0], z - LANDING[1]) < 13 && s > -16 && s < 10) {
           set(k, TOP, 0); // rellano de la aldea asolagada
           continue;
         }
@@ -287,6 +287,6 @@
     D.presa = { celdas: n };
     return !0;
   })();
-  globalThis.__LV_PRESA = { TOP, RES, RIV, ARC, AL, L, CEN, MID, SPA, CH0, CH1, along, nearest, found, thick, faceOff, cambiado, celdas: D.presa?.celdas ?? 0 };
+  globalThis.__LV_PRESA = { TOP, RES, RIV, ARC, AL, L, CEN, MID, SPA, CH0, CH1, LANDING, along, nearest, found, thick, faceOff, cambiado, celdas: D.presa?.celdas ?? 0 };
 })();
 
