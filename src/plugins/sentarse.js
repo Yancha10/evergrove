@@ -449,7 +449,8 @@
         drink = { q, t0: performance.now() / 1000 };
         if (a) {
           held = cup(q);
-          held.position.set(-0.055, -0.42, 0.09);
+          held.position.set(-0.055, -0.46, 0.1);
+          held.scale.setScalar(1.6); // un poco más grande que de verdad, para que se vea
           a.right.add(held);
           if (q === `cafe` && !lv.calm?.()) ((steam = makeSteam()), held.add(steam));
           setPose(drinkPose(drink.t0));
@@ -468,7 +469,7 @@
       const church = {
         rezar: { label: `Rezar` },
         vela: { label: `Encender una vela` },
-        silencio: { label: `Quedarse en silencio` },
+        silencio: { label: `Silencio` },
       };
       let act = null; // { q, t0 }
       function pray(q) {
@@ -510,7 +511,7 @@
       // ================= Interfaz =================
       const css = document.createElement(`style`);
       css.textContent = `
-.lv-sit{position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(max(18px,var(--inset-bottom,0px)) + 96px);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;font:15px/1.3 Georgia,serif;color:var(--ink,#153c33);max-width:calc(100vw - 24px)}
+.lv-sit{position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(max(18px,var(--inset-bottom,0px)) + 132px);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;font:15px/1.3 Georgia,serif;color:var(--ink,#153c33);max-width:calc(100vw - 24px)}
 .lv-sit>*{pointer-events:auto}
 .lv-sit-card{background:rgba(250,247,234,.94);border-radius:18px;padding:8px 10px 9px;box-shadow:0 2px 12px rgba(0,0,0,.13);display:flex;flex-direction:column;align-items:center;gap:6px}
 .lv-sit-q{font-size:13px;opacity:.8}
@@ -524,7 +525,8 @@
 .lv-sit-veil{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity 2.5s;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 45%,rgba(20,14,8,.55) 100%)}
 .lv-sit-veil.on{opacity:1}
 body.cine .lv-sit{display:none!important}
-@media (pointer:coarse){.lv-sit{bottom:calc(max(84px,80px + var(--inset-bottom,0px)) + 96px)}.lv-sit-row button{min-height:44px}}
+@media (pointer:coarse){.lv-sit{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 212px);width:calc(100vw - 24px)}.lv-sit-card{padding:6px 8px 8px}.lv-sit-line{order:2}.lv-sit-row button{min-height:44px;padding:8px 12px}}
+@media (pointer:coarse) and (max-height:520px){.lv-sit{top:auto;bottom:max(10px,var(--inset-bottom,0px))}}
 @media (prefers-reduced-motion:reduce){.lv-sit-veil,.lv-sit-line{transition:none}}
 `;
       document.head.append(css);

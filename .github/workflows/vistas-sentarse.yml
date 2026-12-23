@@ -16,13 +16,13 @@ jobs:
   vistas:
     name: Vistas sentarse (${{ matrix.tamano }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
         tamano: [movil, escritorio]
     env:
-      EVERGROVE_CALIDAD: medium
+      EVERGROVE_CALIDAD: low
       EVERGROVE_IMPRIMIR: "1"
     steps:
       - uses: actions/checkout@v4

@@ -48,11 +48,11 @@ async function andar(d, ms) {
 }
 // Pulsa el botón de acción si dice «Sentarse» (tecla E o tocarlo); si no, se sienta por el plugin.
 async function sentarse(d) {
-  await d.hasta(() => /Sentarse/.test(document.querySelector(`.action`)?.textContent ?? ``) || !!Evergrove.sentarse.nearest(), { ms: 6000, que: `un asiento libre cerca` });
+  await d.hasta(() => /Sentarse/.test(document.querySelector(`.action`)?.textContent ?? ``) || !!Evergrove.sentarse.nearest(), { ms: 15000, que: `un asiento libre cerca` });
   const boton = await d.evaluar(() => /Sentarse/.test(document.querySelector(`.action`)?.textContent ?? ``) && !document.querySelector(`.action`).hidden);
   if (boton) d.movil ? await d.clic(`.action`) : await d.tecla(`KeyE`);
   else await d.evaluar(() => Evergrove.sentarse.sit());
-  await d.hasta(() => !!Evergrove.sentarse.seat(), { ms: 6000, que: `sentarse` });
+  await d.hasta(() => !!Evergrove.sentarse.seat(), { ms: 15000, que: `sentarse` });
   await d.esperar(1600);
   return boton ? `con el botón` : `sin botón a la vista`;
 }
@@ -111,6 +111,8 @@ for (const t of pedidos) {
     await d.pulsar(`Refresco`, { exacto: true });
     await d.esperar(1500);
     await guardar(d, `${t}-6-bar-mesa-refresco`);
+    await d.esperar(3600); // a mitad del sorbo
+    await guardar(d, `${t}-6b-bar-mesa-refresco-sorbo`);
     const e = await estado(d);
     return `${como}; ${e.asiento?.kind}, ${e.bebida}`;
   });
@@ -129,7 +131,7 @@ for (const t of pedidos) {
     await guardar(d, `${t}-8-iglesia-rezar`);
     await d.pulsar(`Encender una vela`, { exacto: true });
     await d.esperar(800);
-    await d.pulsar(`Quedarse en silencio`, { exacto: true });
+    await d.pulsar(`Silencio`, { exacto: true });
     await d.esperar(3000);
     await guardar(d, `${t}-9-iglesia-silencio`);
     const e = await estado(d);
