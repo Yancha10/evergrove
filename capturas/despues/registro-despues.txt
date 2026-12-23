@@ -1,11 +1,12 @@
-escritorio-rio-abajo {"space":"earth","inside":false,"interior":null,"templo":"","x":5660,"y":-297.05032924163976,"z":1300,"yaw":3.141592653589793,"flying":false,"deck":false}
-escritorio-coronacion {"space":"earth","inside":false,"interior":null,"templo":"","x":5603,"y":-316.8000522065728,"z":1106,"yaw":3.141592653589793,"flying":false,"deck":false}
-escritorio-ladera {"space":"earth","inside":false,"interior":null,"templo":"","x":5470,"y":-194.84056309111006,"z":1300,"yaw":3.141592653589793,"flying":false,"deck":false}
-escritorio-aliviadero {"space":"earth","inside":false,"interior":null,"templo":"","x":5800,"y":-256.799083252479,"z":1200,"yaw":3.141592653589793,"flying":false,"deck":false}
-escritorio-embalse {"space":"earth","inside":false,"interior":null,"templo":"","x":5603,"y":-316.8000522065728,"z":1106,"yaw":3.141592653589793,"flying":false,"deck":false}
-escritorio-aire {"space":"earth","inside":false,"interior":null,"templo":"","x":5660,"y":-297.05032924163976,"z":1300,"yaw":3.141592653589793,"flying":false,"deck":false}
+escritorio-rio-abajo {"space":"earth","inside":false,"interior":null,"templo":"","x":5612,"y":-313.6613823629387,"z":1212,"yaw":3.141592653589793,"flying":false,"deck":false}
+escritorio-rio-lejos {"space":"earth","inside":false,"interior":null,"templo":"","x":5742,"y":-323.36712211340955,"z":1335,"yaw":3.141592653589793,"flying":false,"deck":false}
+escritorio-coronacion {"space":"earth","inside":false,"interior":null,"templo":"","x":5608,"y":-206.8,"z":1053,"yaw":3.141592653589793,"flying":false,"deck":false}
+escritorio-ladera {"space":"earth","inside":false,"interior":null,"templo":"","x":5480,"y":-195.65130508992553,"z":1318,"yaw":3.141592653589793,"flying":false,"deck":false}
+escritorio-aliviadero {"space":"earth","inside":false,"interior":null,"templo":"","x":5722,"y":-261.7051358755641,"z":1150,"yaw":3.141592653589793,"flying":false,"deck":false}
+escritorio-embalse {"space":"earth","inside":false,"interior":null,"templo":"","x":5745,"y":-199.89393554497752,"z":985,"yaw":3.141592653589793,"flying":false,"deck":false}
+escritorio-aire {"space":"earth","inside":false,"interior":null,"templo":"","x":5480,"y":-195.65130508992553,"z":1318,"yaw":3.141592653589793,"flying":false,"deck":false}
 errores: console.error: Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector
-movil-rio-abajo {"space":"earth","inside":false,"interior":null,"templo":"","x":5660,"y":-297.05032924163976,"z":1300,"yaw":3.141592653589793,"flying":false,"deck":false}
-movil-coronacion {"space":"earth","inside":false,"interior":null,"templo":"","x":5603,"y":-316.8000522065728,"z":1106,"yaw":3.141592653589793,"flying":false,"deck":false}
-movil-aire {"space":"earth","inside":false,"interior":null,"templo":"","x":5660,"y":-297.05032924163976,"z":1300,"yaw":3.141592653589793,"flying":false,"deck":false}
+movil-rio-abajo {"space":"earth","inside":false,"interior":null,"templo":"","x":5612,"y":-313.6613823629387,"z":1212,"yaw":3.141592653589793,"flying":false,"deck":false}
+movil-coronacion {"space":"earth","inside":false,"interior":null,"templo":"","x":5608,"y":-206.8,"z":1053,"yaw":3.141592653589793,"flying":false,"deck":false}
+movil-ladera {"space":"earth","inside":false,"interior":null,"templo":"","x":5480,"y":-195.65130508992553,"z":1318,"yaw":3.141592653589793,"flying":false,"deck":false}
 errores: console.error: Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector
