@@ -268,7 +268,8 @@
       let hint = { t: -1, f: null };
       function here(p) {
         const now = performance.now();
-        if (now - hint.t > 200) hint = { t: now, f: p.flying || p.deck ? null : nearest(p, !0) };
+        // volando, en el catamarán o en marcha (andando deprisa o en bici) no se ofrece
+        if (now - hint.t > 200) hint = { t: now, f: p.flying || p.deck || (E.api?.location?.()?.s ?? 0) > 0.6 ? null : nearest(p, !0) };
         return hint.f;
       }
       function sit(p) {
