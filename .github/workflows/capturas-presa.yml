@@ -1,0 +1,33 @@
+# Rama auxiliar: hace capturas de la presa de Belesar en Chromium y las guarda en capturas/.
+# No se fusiona en main.
+name: Capturas presa
+on:
+  push:
+    branches: ["capturas-presa"]
+    paths-ignore: ["capturas/**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: capturas-presa
+  cancel-in-progress: true
+jobs:
+  capturas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-package-lock esbuild playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tools/build.mjs
+      - run: rm -rf capturas && node tools/capturas-presa.mjs capturas 2>&1 | tee capturas.log
+      - run: |
+          mv capturas.log capturas/registro.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add capturas
+          git commit -m "Capturas de la presa [skip ci]" || exit 0
+          git push origin HEAD:capturas-presa
