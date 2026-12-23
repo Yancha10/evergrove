@@ -5090,8 +5090,45 @@
   // el muro de la presa no se atraviesa; por arriba, la carretera de la coronación sí se camina
   function lvRSDam(x, z) {
     let d = lvRSDamD(x, z);
-    return d < 7 && d >= 3.6;
+    return d < 7 && d >= 3.6 && !lvRSDamFuera(x, z); // Pulido (presa): sin muro pasado los extremos
   }
+  // Pulido (presa): antes el muro cerraba en redondo los dos extremos de la coronación y no se podía
+  // salir de la presa. Ahora pasado cada extremo no hay muro, y la carretera sigue en línea recta
+  // hasta encontrar el terreno de la orilla (que en el sur queda varios metros más bajo).
+  var lvRSDamX = null;
+  function lvRSDamEnds() {
+    let o = globalThis.__LV_RS;
+    if (lvRSDamX || !o?.dam?.length) return lvRSDamX ?? [];
+    let D = (lvRSDamP ??= o.dam.map(([a, b]) => [LVRS_X + b, LVRS_Z + a])),
+      top = o.res + 3.2,
+      mk = (p, q) => {
+        let dx = p[0] - q[0],
+          dz = p[1] - q[1],
+          l = Math.hypot(dx, dz) || 1,
+          len = 24;
+        ((dx /= l), (dz /= l));
+        for (let s = 1; s <= 24; s++)
+          if (z(p[0] + dx * s, p[1] + dz * s) >= top - 0.35) {
+            len = s;
+            break;
+          }
+        return { x: p[0], z: p[1], dx, dz, len, top, y1: Math.min(top + 1.5, z(p[0] + dx * len, p[1] + dz * len)) };
+      };
+    return (lvRSDamX = [mk(D[0], D[1]), mk(D[D.length - 1], D[D.length - 2])]);
+  }
+  function lvRSDamFuera(x, z, m = -0.5) {
+    for (let e of lvRSDamEnds()) if ((x - e.x) * e.dx + (z - e.z) * e.dz > m) return !0;
+    return !1;
+  }
+  // altura de la prolongación (rampa suave de la coronación al terreno de la orilla), o null
+  function lvRSDamExt(x, z) {
+    for (let e of lvRSDamEnds()) {
+      let s = (x - e.x) * e.dx + (z - e.z) * e.dz;
+      if (s > 0 && s <= e.len && Math.abs((x - e.x) * e.dz - (z - e.z) * e.dx) < 3.6) return e.top + (e.y1 - e.top) * (s / e.len);
+    }
+    return null;
+  }
+  globalThis.__LV_RS && (globalThis.__LV_RS.extremos = () => lvRSDamEnds()); // para presa-coronacion.js
   // Lavado: el Baixo Miño. Al sur de Burgueira, el Miño sale del cañón de Belesar y baja
   // hacia el oeste, ancho y tranquilo, hasta As Eiras y la desembocadura. Se llega a pie
   // bajando por el monte desde Burgueira o siguiendo la orilla desde Belesar.
@@ -5433,8 +5470,8 @@
     }
     // Lavado: la coronación de la presa de Belesar es una carretera; se camina por ella
     let o = globalThis.__LV_RS;
-    if (o && lvRSDamD(x, z) < 3.6) return o.res + 3.2;
-    return null;
+    if (o && lvRSDamD(x, z) < 3.6 && !lvRSDamFuera(x, z, 0)) return o.res + 3.2;
+    return o ? lvRSDamExt(x, z) : null; // Pulido (presa): la prolongación hasta la orilla
   }
   var lvRSPlaces = [
     [`Belesar`, 4600, 5254],
@@ -46086,7 +46123,12 @@ void main(){
       if (e.speed > 0) {
         if ((r.copy(g).addScaledVector(b, e.speed * h), Tn(r.x, r.z))) {
           let t = g.y - lvSuelo(r.x, r.z);
-          t >= 21.94 && t <= 59.78 ? ((g.x = r.x), (g.z = r.z)) : (e.speed = 0);
+          // Pulido (presa): en el cañón de Belesar los desniveles pasan de cien metros. Antes, volando,
+          // una caída grande o una ladera alta paraban en seco y el cañón era un pasillo. Aquí se
+          // sube al encontrar ladera y se puede seguir sobre el vacío (luego se baja poco a poco).
+          let lvC = r.x > LVRS_X - 5;
+          lvC && t < 21.94 && ((g.y += Math.min(21.94 - t, 16 * h)), (t = g.y - lvSuelo(r.x, r.z)));
+          t >= 21.94 && (t <= 59.78 || lvC) ? ((g.x = r.x), (g.z = r.z)) : (e.speed = 0);
         } else e.speed = 0;
       }
       i === `land` && !p() && (i = `launch`);

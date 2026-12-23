@@ -152,7 +152,9 @@ for (const t of pedidos) {
     return vistos.join(` | `);
   });
 
-  for (const [id, nombre] of [[`moura`, `cueva`], [`aldea`, `fondo-agua`]])
+  // Cuevas y fondos bajo el agua: se entra, se anda un poco, se mira que la cámara siga dentro
+  // y que no estén los botones de volar, bici, lápida ni crear recuerdo.
+  for (const [id, nombre] of [[`moura`, `cueva-moura`], [`fontes`, `cueva-fontes`], [`aldea`, `fondo-aldea`], [`bosque`, `fondo-bosque`]])
     await paso(nombre, async () => {
       await d.evaluar(() => Evergrove.api.go(`burgueira`));
       await d.esperar(1500);
@@ -163,10 +165,14 @@ for (const t of pedidos) {
       if (d.movil) await d.palanca(0, -0.7, 1500); else await d.mantener([`KeyW`], 1500);
       await d.esperar(800);
       await guardar(d, `${t}-5-${nombre}`);
-      const sala = await d.evaluar(() => Evergrove.lugares?.sala);
+      const r = await d.evaluar(() => ({
+        sala: Evergrove.lugares?.sala,
+        botones: [...document.querySelectorAll(`.flight-panel, .lv-crear`)].filter((e) => getComputedStyle(e).display !== `none` && !e.hidden).length,
+      }));
       await d.evaluar(() => Evergrove.lugares?.leave?.());
       await d.esperar(1500);
-      return `sala «${sala}»`;
+      if (r.botones) throw new Error(`dentro siguen a la vista ${r.botones} botones de volar o crear (sala «${r.sala}»)`);
+      return `sala «${r.sala}», sin botones de volar ni crear`;
     });
 
   // Cielo en Belesar (lejos del centro del mapa, donde antes salía negro): se rueda en bici un rato
@@ -208,6 +214,9 @@ for (const t of pedidos) {
     const vistas = [
       [`rio-abajo`, 5612, 1212, 2, null, [5560, -255, 1100]],
       [`coronacion`, 5608, 1053, 0, -205.1, [5705, -206, 1040]],
+      // desde la coronación, asomándose hacia el embalse y hacia el vacío de aguas abajo
+      [`coronacion-embalse`, 5620, 1049, 0, -205, [5560, -212, 960]],
+      [`coronacion-vacio`, 5620, 1049, 0, -205, [5640, -300, 1150]],
     ];
     await d.evaluar(() => Evergrove.api.go(`embalse`));
     await d.esperar(2000);
@@ -237,7 +246,8 @@ for (const t of pedidos) {
     await d.evaluar(() => { Evergrove.api.lv.scene().onBeforeRender = () => {}; return true; });
     const plugin = await d.evaluar(() => Evergrove.plugins.find((p) => p.id === `presa-belesar`)?.started ?? null);
     if (!plugin) throw new Error(`el plugin presa-belesar no ha arrancado (${plugin})`);
-    return notas.join(`, `);
+    const c = await d.evaluar(() => Evergrove.presaCoronacion ? { q: Evergrove.presaCoronacion.quitados, v: Evergrove.presaCoronacion.murosViejos } : null);
+    return notas.join(`, `) + (c ? ` · vegetación quitada de la coronación: ${c.q}, muros viejos ocultos: ${c.v ? `sí` : `no`}` : ``);
   });
 
   await paso(`musica por zonas`, async () => {
