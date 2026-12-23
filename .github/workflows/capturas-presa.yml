@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tanda: ["volar", "ajustes"]
+        tanda: ["volar", "ajustes", "puente"]
         version: [main, presa]
     env:
       EVERGROVE_CALIDAD: low
