@@ -134,6 +134,20 @@
   }
   // Rellano de la bajada a la aldea asolagada (plugin fondos-agua.js), a la altura de la coronación
   const LANDING = [5643, 1043.5];
+  // Rápidas del aliviadero: del pie del paramento, bajo los vanos del estribo norte, ladera abajo
+  // hasta el río. Aquí se abre su caja en el terreno; las dibuja el plugin.
+  const SPA = 36,
+    SPQ = along(SPA),
+    CH0 = [SPQ.x + SPQ.nx * thick(SPA), found(SPA) + 2, SPQ.z + SPQ.nz * thick(SPA)],
+    CH1 = [5673, RIV + 8, 1176];
+  function onChute(x, z) {
+    const dx = CH1[0] - CH0[0],
+      dz = CH1[2] - CH0[2],
+      ll = dx * dx + dz * dz,
+      t = ((x - CH0[0]) * dx + (z - CH0[2]) * dz) / ll,
+      tc = clamp(t);
+    return { t, d: Math.hypot(x - CH0[0] - dx * tc, z - CH0[2] - dz * tc), y: lerp(CH0[1], CH1[1], tc) };
+  }
 
   // ---------------------------------------------------------------- 1. el terreno
   // Se hace al cargar este archivo, antes de que el juego lea el terreno por primera vez.
@@ -200,6 +214,9 @@
             w = clamp((s - 40) / 70),
             latF = lerp(lat, c.d * 1.25, w);
           let y = vee(latF) + Math.max(0, c.u - 330) * 2.2;
+          // caja de las rápidas
+          const ch = onChute(x, z);
+          if (ch.t > -0.05 && ch.t < 1.08 && ch.d < 24) y = Math.min(y, ch.y - 1.2 + Math.max(0, ch.d - 17) * 1.2);
           if (inSpan && s < 40) y = Math.min(y, faceY(a, s) - 4);
           if (y < old) {
             if (y <= RIV + 0.5) set(k, Math.min(y, RIV - 2.5), 2);
@@ -270,6 +287,6 @@
     D.presa = { celdas: n };
     return !0;
   })();
-  globalThis.__LV_PRESA = { TOP, RES, RIV, ARC, AL, L, CEN, MID, along, nearest, found, thick, faceOff, cambiado, celdas: D.presa?.celdas ?? 0 };
+  globalThis.__LV_PRESA = { TOP, RES, RIV, ARC, AL, L, CEN, MID, SPA, CH0, CH1, along, nearest, found, thick, faceOff, cambiado, celdas: D.presa?.celdas ?? 0 };
 })();
 
