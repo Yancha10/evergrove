@@ -1,0 +1,40 @@
+# Vistas: capturas de lo nuevo (accesibilidad, mascota, interiores, cueva, fondo bajo el agua y
+# música por zonas) en Chromium, en móvil y escritorio. No aprueba ni suspende: es para mirar.
+# Las capturas quedan como artefacto y también en el registro (base64) por si no se pueden bajar.
+# Sin red ni Supabase: la página de prueba solo se sirve a sí misma. No publica nada.
+name: Vistas
+on:
+  push:
+    branches: ["duet/conjunto"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vistas-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  vistas:
+    name: Vistas (${{ matrix.tamano }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        tamano: [movil, escritorio]
+    env:
+      EVERGROVE_CALIDAD: medium
+      EVERGROVE_IMPRIMIR: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-package-lock esbuild playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tools/build.mjs
+      - run: node pruebas/vistas.mjs --${{ matrix.tamano }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vistas-${{ matrix.tamano }}
+          path: pruebas/resultados/vistas/
