@@ -181,10 +181,12 @@ for (const t of pedidos) {
     return zonas.join(`, `);
   });
 
-  if (d.errores.length) {
+  // La página de prueba no tiene red: los avisos de peticiones cortadas no son fallos del juego.
+  const errores = d.errores.filter((e) => !/ERR_BLOCKED_BY_CLIENT/.test(e));
+  if (errores.length) {
     fallos++;
-    console.log(`  ✗ errores en la página (${d.errores.length}):`);
-    for (const e of [...new Set(d.errores)].slice(0, 12)) console.log(`      ${e}`);
+    console.log(`  ✗ errores en la página (${errores.length}):`);
+    for (const e of [...new Set(errores)].slice(0, 12)) console.log(`      ${e}`);
   } else console.log(`  ✓ sin errores en la página`);
   const avisos = [...new Set(d.avisos)].filter((a) => /Evergrove/.test(a)).slice(0, 12);
   if (avisos.length) console.log(`  · avisos del juego:\n      ${avisos.join(`\n      `)}`);
