@@ -22,6 +22,8 @@ export const VISTAS = [
   { nombre: `aliviadero`, x: 5715, z: 1190, h: 3, mira: [5668, -245, 1075] },
   { nombre: `embalse`, x: 5745, z: 985, h: 3, mira: [5560, -222, 1110] },
   { nombre: `aire`, x: 5560, z: 1240, h: 60, mira: [5600, -262, 1110] },
+  // control: en Burgueira, para ver si el cielo sale bien con WebGL por software
+  { nombre: `control-burgueira`, x: 0, z: 11, h: 2, mira: [60, 25, -80] },
 ];
 
 // en móvil, solo unas pocas (Chromium por software va lento)
