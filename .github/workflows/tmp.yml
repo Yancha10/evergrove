@@ -1,0 +1,23 @@
+name: Temporal
+on:
+  push:
+    branches: ["tmp-fallos-graves"]
+permissions:
+  contents: read
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-package-lock esbuild
+      # Primero lo que hay en main, para ver que sale idéntico a lo publicado
+      - run: |
+          cp index.html /tmp/publicado.html
+          git show HEAD --stat | head -5
+          node tools/build.mjs
+          sha256sum index.html
+          echo INICIO; xz -9 -c index.html | base64 -w 4000 | sed 's/^/IDX /'; echo FIN
