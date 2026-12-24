@@ -552,6 +552,34 @@
           ...(def.tuneles ?? []).map((t) => ({ src: t, tube: !0, inside: (x, y, z, k) => inTube(t.U, x, y, z, k) })),
         ];
         const pal = def.paleta;
+        // Pulido: que la cámara no se salga de la roca. El juego la limita al rectángulo pisable
+        // (más un margen), pero las cúpulas y los túneles se estrechan hacia arriba y hacia los
+        // lados, así que a veces quedaba fuera y se veía la cueva por fuera. Justo antes de dibujar,
+        // si el ojo cae fuera de todo hueco, se acerca al paseante por la misma línea de mirada.
+        if (!def.abierto) {
+          const dentro = (x, y, z) => vols.some((v) => (v.tube ? v.inside(x, y, z, 0.84) : inRoom(v.src, x, y, z, 0.86)));
+          scene.onBeforeRender = (r, s, cam) => {
+            const p = E.player?.();
+            if (!p?.deck || !cam?.position) return;
+            const O = def.origen,
+              tx = p.x - O.x,
+              ty = p.y - O.y + 1.6,
+              tz = p.z - O.z,
+              ex = cam.position.x - O.x,
+              ey = cam.position.y - O.y,
+              ez = cam.position.z - O.z;
+            if (dentro(ex, ey, ez) || !dentro(tx, ty, tz)) return;
+            let lo = 0,
+              hi = 1;
+            for (let i = 0; i < 12; i++) {
+              const m = (lo + hi) / 2;
+              dentro(tx + (ex - tx) * m, ty + (ey - ty) * m, tz + (ez - tz) * m) ? (lo = m) : (hi = m);
+            }
+            const k = Math.max(0, lo - 0.04);
+            cam.position.set(O.x + tx + (ex - tx) * k, O.y + ty + (ey - ty) * k, O.z + tz + (ez - tz) * k);
+            cam.updateMatrixWorld(!0);
+          };
+        }
         if (!def.abierto) {
           def.salas.forEach((s, i) => s.sinParedes || shellRoom(geo, s, vols.filter((v) => v.src !== s), pal, i * 7 + 3));
           (def.tuneles ?? []).forEach((t, i) => shellTube(geo, t.U, vols.filter((v) => v.src !== t), pal, i * 5 + 11));

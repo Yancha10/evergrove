@@ -5,7 +5,7 @@
 name: Vistas
 on:
   push:
-    branches: ["duet/conjunto"]
+    branches: ["duet/conjunto", "duet/pulido"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,8 @@ jobs:
     env:
       EVERGROVE_CALIDAD: medium
       EVERGROVE_IMPRIMIR: "1"
+      # En la rama del pulido solo se mira lo arreglado (cuevas, fondos y presa)
+      EVERGROVE_VISTAS: ${{ github.ref_name == 'duet/pulido' && 'inicio,cueva-moura,cueva-fontes,fondo-bosque,presa' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -325,4 +325,60 @@ export const escenarios = [
       return `cielo visible a ${r.lejos} m del centro`;
     },
   },
+  {
+    id: `presa-salir-andando`,
+    nombre: `Salir andando de la presa de Belesar por los dos extremos`,
+    async run(d) {
+      const notas = [];
+      for (const [lado, extremo] of [[`norte`, 0], [`sur`, 1]]) {
+        await ir(d, `embalse`);
+        // a 6 m del extremo, por la coronación, mirando hacia fuera
+        const ok0 = await d.evaluar((ex) => {
+          const G = __LV_PRESA, a = ex ? G.L - 6 : 6, p = G.along(a), dir = ex ? 1 : -1;
+          return Evergrove.api.lv.teleport(p.x, p.z, (Math.atan2(p.tx * dir, -p.tz * dir) * 180) / Math.PI);
+        }, extremo);
+        ok(ok0, `no se puede llegar a la coronación (${lado})`);
+        await d.esperar(400);
+        for (let i = 0; i < 10; i++) await andar(d, 700, { rapido: true });
+        const r = await d.evaluar(() => {
+          const G = __LV_PRESA, p = Evergrove.api.lv.player(), n = G.nearest(p.x, p.z);
+          return { a: n.a, L: G.L, y: p.y, top: G.TOP, wet: Evergrove.api.lv.wet(p.x, p.z) };
+        });
+        const fuera = extremo ? r.a - r.L : -r.a;
+        ok(fuera > 12, `por el extremo ${lado} no sale de la presa: se queda a ${fuera.toFixed(1)} m del extremo`);
+        ok(!r.wet, `por el extremo ${lado} acaba en el agua`);
+        notas.push(`${lado}: ${fuera.toFixed(0)} m fuera`);
+      }
+      return notas.join(`, `);
+    },
+  },
+  {
+    id: `presa-salir-volando`,
+    nombre: `Salir volando de la presa de Belesar por los cuatro lados`,
+    async run(d) {
+      const notas = [];
+      // n: hacia aguas abajo (el vacío) o hacia el embalse; t: a lo largo de la presa
+      for (const [lado, kn, kt] of [[`río abajo`, 1, 0], [`embalse`, -1, 0], [`norte`, 0, -1], [`sur`, 0, 1]]) {
+        await ir(d, `embalse`);
+        const p0 = await d.evaluar((kn, kt) => {
+          const G = __LV_PRESA, p = G.along(G.CEN ?? G.L / 2), vx = p.nx * kn + p.tx * kt, vz = p.nz * kn + p.tz * kt;
+          Evergrove.api.lv.teleport(p.x, p.z, (Math.atan2(vx, -vz) * 180) / Math.PI);
+          const q = Evergrove.api.lv.player();
+          return { x: q.x, y: q.y, z: q.z };
+        }, kn, kt);
+        await d.esperar(400);
+        if (d.movil) await d.pulsar(`Volar`, { exacto: true });
+        else await d.tecla(`KeyV`);
+        await d.hasta(() => Evergrove.api.lv.player().flying, { ms: 5000, que: `despegar (${lado})` });
+        await d.hasta((y) => Evergrove.api.lv.player().y > y + 22.5, { ms: 20000, que: `terminar de despegar (${lado})` }, p0.y);
+        const p1 = await jugador(d);
+        await andar(d, 9000, { rapido: true });
+        const p2 = await jugador(d);
+        const lejos = Math.hypot(p2.x - p1.x, p2.z - p1.z);
+        ok(lejos > 50, `volando hacia ${lado} solo avanza ${lejos.toFixed(1)} m`);
+        notas.push(`${lado}: ${lejos.toFixed(0)} m`);
+      }
+      return notas.join(`, `);
+    },
+  },
 ];
