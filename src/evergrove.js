@@ -40316,7 +40316,7 @@ vec2 alongWind() {
             let i = Math.min(1, Math.hypot(e, t));
             if (
               ((this.speed +=
-                (i * (this.inside ? 2.05 : this.boat ? 3.4 : this.bike ? (n ? 13.2 : 9.4) : n ? 5.61 : 3.01) -
+                (i * (this.inside ? (n ? 4.6 : 2.9) : this.boat ? 3.4 : this.bike ? (n ? 13.2 : 9.4) : n ? 5.61 : 3.01) -
                   this.speed) *
                 (1 - Math.exp(-r * (i > 0 ? 14 : 26)))),
               this.lvNada() && (this.speed = Math.min(this.speed, n ? 3.6 : 2.3)),
@@ -40329,13 +40329,16 @@ vec2 alongWind() {
               o = i > 0 ? a.multiplyScalar(e).addScaledVector(this.forward, t).normalize() : this.facing.clone(),
               s = Math.atan2(this.up.dot(new U().crossVectors(this.facing, o)), this.facing.dot(o));
             this.facing.applyAxisAngle(this.up, v(s, -r * 13, r * 13)).normalize();
-            let c = this.speed * r,
+            // dentro de las casas se avanza a pasitos, para no saltarse un tabique yendo deprisa
+            let N = this.inside ? Math.max(1, Math.ceil((this.speed * r) / 0.14)) : 1,
+              c = (this.speed * r) / N,
               l = (e) => this.lvPaso(e, c, r);
-            if (!l(o)) {
-              if (this.planet) {
-                for (let e of [0.66, -0.66, 1.12, -1.12]) if (l(o.clone().applyAxisAngle(this.up, e))) return;
-              } else this.lvRodea(o, c, r);
-            }
+            for (let e = 0; e < N; e++)
+              if (!l(o)) {
+                if (this.planet) {
+                  for (let e of [0.66, -0.66, 1.12, -1.12]) if (l(o.clone().applyAxisAngle(this.up, e))) return;
+                } else this.lvRodea(o, c, r);
+              }
           }
           occluded(e) {
             let { x: t, y: n, z: r } = e;
@@ -44725,9 +44728,9 @@ void main(){
     return [{ center: t, rotation: oD(new _d(), mj, t.clone().normalize()), reach: 2.31 }];
   }
   function uj(e, t) {
-    return (e.startsWith(`garden-`) ? hj : e.startsWith(`inside-`) ? gj : dt(e) ? lj(e) : _j).find(
+    return globalThis.Evergrove?._asiento?.(t, e) ?? (e.startsWith(`garden-`) ? hj : e.startsWith(`inside-`) ? gj : dt(e) ? lj(e) : _j).find(
       (e) => e.center.distanceTo(t) < e.reach,
-    );
+    ); // Sentarse: antes mira las sillas, taburetes y bancos de iglesia del plugin sentarse.js
   }
   function dj(e) {
     let t = new U(),
@@ -45275,6 +45278,81 @@ void main(){
     return (a.scale.set(1.13, 0.33, 1), (a.position.y = 1.975), a);
   }
   (cx(), m5(), vj(), x());
+  // Barca de remos: casco de cuadernas pintado a dos colores, regala de madera, bancadas con cojín,
+  // farolillo a proa y dos remos en sus toletes. Mira hacia +z; el agua queda en y = 0.
+  function lvBarca(e) {
+    let t = new W(),
+      n = new Y(),
+      r = new Y(),
+      L = 3.9,
+      N = 13,
+      sec = (e) => {
+        let t = e / (N - 1), // 0 popa, 1 proa
+          n = 0.86 * Math.pow(Math.max(0, 1 - Math.pow(Math.max(0, t - 0.36) / 0.64, 2.2)), 0.72) * (0.78 + 0.22 * Math.min(1, t * 3.4)),
+          r = 0.46 + 0.3 * Math.pow(Math.abs(t - 0.4) / 0.6, 2.1);
+        return [(t - 0.44) * L, n, r, -0.24 + 0.24 * Math.pow(Math.max(0, t - 0.62) / 0.38, 2)];
+      },
+      casco = `#2f7f86`,
+      bajo = `#f1ebdc`,
+      cana = `#a9764a`,
+      osc = `#74502f`;
+    t.name = `Barca`;
+    n.place([0, 0, 0]);
+    for (let e = 0; e < N - 1; e++) {
+      let [a, i, o, s] = sec(e),
+        [c, l, u, d] = sec(e + 1);
+      for (let t of [1, -1]) {
+        let f = (e, r) => n.panel(t > 0 ? e.reverse() : e, r),
+          p = (e, t, n) => e + (t - e) * n;
+        f([[0, s, a], [0, d, c], [t * l * 0.66, d + 0.13, c], [t * i * 0.66, s + 0.13, a]], bajo);
+        f([[t * i * 0.66, s + 0.13, a], [t * l * 0.66, d + 0.13, c], [t * l * 0.93, p(d + 0.13, u, 0.55), c], [t * i * 0.93, p(s + 0.13, o, 0.55), a]], casco);
+        f([[t * i * 0.93, p(s + 0.13, o, 0.55), a], [t * l * 0.93, p(d + 0.13, u, 0.55), c], [t * l, u, c], [t * i, o, a]], J(casco, `#ffffff`, 0.12));
+        // forro por dentro, regala y cinta
+        f([[t * l * 0.86, u - 0.03, c], [t * i * 0.86, o - 0.03, a], [t * i * 0.6, 0.05, a], [t * l * 0.6, 0.05, c]], `#b98a5c`);
+        n.pole([t * i, o, a], [t * l, u, c], 0.042, 0.042, cana, 6);
+        n.pole([t * i * 0.965, p(s + 0.13, o, 0.56), a], [t * l * 0.965, p(d + 0.13, u, 0.56), c], 0.02, 0.02, bajo, 5);
+      }
+      e > 0 && e < N - 2 && e % 2 && n.box([0, 0.075, a], [i * 1.18, 0.035, 0.07], osc);
+    }
+    // suelo de tablas, popa de espejo, bancadas y cojín
+    for (let e = -3; e <= 3; e++) n.box([e * 0.145, 0.062, -0.12], [0.13, 0.03, 2.35 - Math.abs(e) * 0.2], e % 2 ? `#b48455` : `#a5764a`);
+    let [a, i, o, s] = sec(0);
+    (n.panel([[-i, o, a], [i, o, a], [i * 0.66, s + 0.13, a], [0, s, a], [-i * 0.66, s + 0.13, a]].reverse(), J(casco, `#1c2b30`, 0.15)), n.pole([-i, o, a], [i, o, a], 0.045, 0.045, cana, 6));
+    for (let [e, t] of [[-1.3, 1.26], [0, 1.6], [1.12, 1.18]]) (n.box([0, 0.3, e], [t, 0.05, 0.27], cana), n.box([0, 0.17, e], [0.07, 0.24, 0.2], osc));
+    n.box([0, 0.345, 0], [0.52, 0.05, 0.3], `#c8553d`).box([0, 0.345, -1.3], [0.44, 0.05, 0.25], `#e6b450`);
+    // cabo enrollado, proa y farolillo
+    for (let e = 0; e < 3; e++) n.ring([0.02, 0.11 + e * 0.035, 1.32], 0.13 - e * 0.02, 0.022, `#e3d6b5`, [Math.PI / 2, 0, 0], 14);
+    (n.pole([0, 0.1, 2.02], [0, 0.98, 2.2], 0.04, 0.03, osc, 7), n.pole([0, 0.96, 2.19], [0, 0.98, 2.44], 0.016, 0.016, `#34393c`, 5));
+    (n.box([0, 0.9, 2.42], [0.13, 0.02, 0.13], `#34393c`), n.pole([0, 0.9, 2.42], [0, 0.97, 2.42], 0.09, 0.02, `#34393c`, 6), n.box([0, 0.72, 2.42], [0.13, 0.02, 0.13], `#34393c`), r.box([0, 0.81, 2.42], [0.095, 0.15, 0.095], `#ffd98a`));
+    for (let e of [-1, 1]) (n.box([e * 0.8, 0.5, 0.34], [0.1, 0.06, 0.2], osc), n.pole([e * 0.8, 0.5, 0.29], [e * 0.8, 0.62, 0.29], 0.014, 0.014, `#34393c`, 5), n.pole([e * 0.8, 0.5, 0.39], [e * 0.8, 0.62, 0.39], 0.014, 0.014, `#34393c`, 5));
+    t.add(n.build(e.lit), r.build(e.glow, !1));
+    let c = [];
+    for (let n of [-1, 1]) {
+      let r = new Y(),
+        i = new W();
+      (r.pole([-n * 0.56, 0, 0], [n * 1.35, 0, 0], 0.026, 0.024, `#d3a970`, 7),
+        r.pole([-n * 0.62, 0, 0], [-n * 0.42, 0, 0], 0.034, 0.034, osc, 7),
+        r.pole([-n * 0.05, 0, 0], [n * 0.09, 0, 0], 0.036, 0.036, `#34393c`, 7),
+        r.box([n * 1.57, 0, 0], [0.5, 0.15, 0.028], `#d3a970`),
+        r.box([n * 1.78, 0, 0], [0.09, 0.152, 0.03], casco));
+      (i.add(r.build(e.lit)), (i.rotation.order = `YXZ`), i.position.set(n * 0.8, 0.58, 0.34), t.add(i), c.push(i));
+    }
+    t.visible = !1;
+    let l = { g: t, oars: c, ph: 0, k: 0 };
+    // palada: el remo entra atrás y sale delante; devuelve dónde queda el puño para las manos
+    l.boga = () => {
+      let e = 0.32 * Math.cos(l.ph) * l.k,
+        t = 0.06 + l.k * (0.24 * Math.max(0, Math.sin(l.ph)) - 0.03);
+      return (
+        c.forEach((n, r) => {
+          let i = r ? 1 : -1;
+          ((n.rotation.y = -i * e), (n.rotation.z = -i * t));
+        }),
+        { y: 0.58 + 0.52 * Math.sin(t) + 0.32, z: 0.34 - 0.52 * Math.sin(e) }
+      );
+    };
+    return (l.boga(), l);
+  }
   function pM(e, t = 0, n = ``, r, i = {}) {
     let a = iM(t),
       o = (e) => !!i.extras?.includes(e),
@@ -45990,6 +46068,7 @@ void main(){
       le = 0,
       ue,
       de = null,
+      rema = null, // Barca: { y, z } del puño de los remos
       fe = 0.29,
       pe = 0.27;
     function me(e, t) {
@@ -46041,6 +46120,15 @@ void main(){
             let n = t === 0 ? -1 : 1;
             ((e.rotation.x = -1.02), (e.rotation.z = n * 0.05), me(t, de));
           })));
+      if (rema) {
+        // sentado en la bancada, con las manos en los remos y el cuerpo acompañando la palada
+        let e = 0.05 + 0.75 * (rema.z - 0.34);
+        ((l.position.y = 0.757), (c.position.y = 0), c.rotation.set(e, 0, 0), ee.rotation.set(-e * 0.7, 0, 0));
+        let t = 0.757 + 0.349 * Math.cos(e) - rema.y,
+          n = rema.z - 0.349 * Math.sin(e);
+        F.forEach((r, i) => ((r.rotation.x = -Math.atan2(n, t) - e), (r.rotation.z = (i ? 1 : -1) * 0.02)));
+        ie.forEach((e, t) => ((e.rotation.x = -1.32 + (t ? 0.05 : -0.05)), (ae[t].rotation.x = 1.02)));
+      }
     }
     he(0, 0, ``);
     let I = i.height ?? 1,
@@ -46052,6 +46140,9 @@ void main(){
         animate: he,
         riding: function (e) {
           de = e;
+        },
+        remar: function (e) {
+          rema = e;
         },
         label: re,
         ...dj(s),
@@ -48803,28 +48894,7 @@ vec3 egCine(vec3 c){
         dr !== e && ((dr = e), i.warn(`Hoy el mundo celebra: ` + rC[e] + `.`)));
     }
     let pr = nC(),
-      mr = (() => {
-        let e = new W();
-        e.name = `Barca`;
-        let t = new S0({ color: 9067062 }),
-          n = new S0({ color: 3108714 }),
-          r = new S0({ color: 0xf1e6cf }),
-          i = new K(new f1(0.75, 0.75, 2.8, 16, 1, !1, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI), n);
-        (i.scale.set(1, 0.55, 1), (i.position.y = 0.12));
-        let a = new K(new l1(1.5, 0.08, 2.8), r);
-        a.position.y = 0.14;
-        let o = new K(new l1(1.3, 0.05, 2.5), t);
-        o.position.y = -0.18;
-        let s = new K(new l1(1.4, 0.06, 0.35), t);
-        (s.position.set(0, 0.05, -0.3), e.add(i, a, o, s));
-        let c = [];
-        for (let n of [-1, 1]) {
-          let r = new K(new f1(0.03, 0.03, 2.2, 6), t);
-          ((r.rotation.z = n * 1.2), r.position.set(n * 0.95, 0.1, -0.2), e.add(r), c.push(r));
-        }
-        let l = new K(new f0(0.1, 8, 6), new hg({ color: 0xffd27a }));
-        return (l.position.set(0, 0.55, 1.2), e.add(l), (e.visible = !1), { g: e, oars: c });
-      })();
+      mr = lvBarca(lvU);
     function hr(e, t) {
       for (let n = 0; n < 16; n++) {
         let r = (n / 16) * Math.PI * 2;
@@ -49956,11 +50026,11 @@ vec3 egCine(vec3 c){
       let h = b.align(E(), f.pos, C, ut === `sit`, o, n.motion);
       if (f.boat) {
         (mr.g.position.copy(b.root.position), mr.g.quaternion.copy(b.root.quaternion));
-        let e = Math.sin(ta * 4) * Math.min(1, f.speed);
-        (mr.oars.forEach((t, n) => (t.rotation.x = e * 0.6)),
-          (mr.g.position.y += Math.sin(ta * 1.3) * 0.03),
-          b.root.position.addScaledVector(f.up, -0.32));
-      }
+        // los remos los mueve quien va sentado: la palada va con la marcha y, parado, descansan
+        let e = n.motion ? 0 : Math.sin(ta * 1.3) * 0.02;
+        ((mr.k += (Math.min(1, f.speed / 1.4) - mr.k) * Math.min(1, o * 4)), (mr.ph += o * (1.1 + f.speed * 0.75) * mr.k));
+        (mr.g.position.addScaledVector(f.up, e), b.root.position.addScaledVector(f.up, e - 0.32), b.remar(mr.boga()));
+      } else b.remar(null);
       if (
         (f.space === `earth` && !f.inside && pr.tick(o, ta, f.perch ? `burg` : ot, f.pos.x, f.pos.z, ca?.light ?? 1),
         f.bike)
@@ -49985,6 +50055,8 @@ vec3 egCine(vec3 c){
         O.quaternion.setFromUnitVectors(new U(0, 1, 0), f.up),
         b.animate(a, f.bike ? 0 : f.speed, ut, n.motion, h, p.weight(), f.lvDeck?.libre?.peso), // Aldea: postura de nadar
         nt && ((nt.root.visible = !p.active()), nt.root.visible && nt.tick(f, E(), b.root, ut, h, o, n.motion)),
+        // en la barca el compañero va sentado a popa, no andando por el agua
+        nt && f.boat && (nt.root.position.set(0, 0.34, -1.2).applyQuaternion(mr.g.quaternion).add(mr.g.position), nt.root.quaternion.copy(mr.g.quaternion)),
         oi(o));
       let { eye: g, target: _ } = f.camera(
         o,
@@ -50307,6 +50379,8 @@ vec3 egCine(vec3 c){
           // caminos y carreteras (kind 0 principal, 1 carretera, 2 sendero) con algún punto a menos de rad m de (x, z)
           roadsNear: (x, z, rad) => lvRoadsNear(x, z, rad),
           door: (e) => { let t = xt().find((t) => t.h.id === e); return t ? [+t.x.toFixed(1), +t.z.toFixed(1), Math.round((t.yaw * 180) / Math.PI)] : null; },
+          // bancos del juego de este sitio (centro y giro), para el plugin sentarse
+          bancos: () => (f.inside || f.planet ? [] : (f.sanctuary ? hj : _j).map((e) => ({ x: e.center.x, y: e.center.y, z: e.center.z, yaw: 2 * Math.atan2(e.rotation.y, e.rotation.w) }))),
           enterHouse: (e) => { let t = xt().find((t) => t.h.id === e); return t && f.space === `earth` && !f.inside ? (_n(t.h), !0) : !1; },
           shop: (e) => lvLook[e]?.shop ?? null,
           houses: () => ur.map((e) => [e.id, e.kind, Math.round(e.area), +e.x.toFixed(1), +e.z.toFixed(1), +e.w.toFixed(1), +e.d.toFixed(1), +e.yaw.toFixed(3)]),

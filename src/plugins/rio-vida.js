@@ -808,6 +808,7 @@
           // banco mirando al cañón
           const [bx, bz] = at(-0.6, 0);
           b.box(bx, y + 0.42, bz, 0.5, 2.2, 0.08, face, wood);
+          (E.bancos ??= []).push([bx, y + 0.5, bz, Math.atan2(ca, sa), 0, { fijo: 1 }]); // Sentarse
           b.box(bx - ca * 0.24, y + 0.52, bz - sa * 0.24, 0.07, 2.2, 0.45, face, wood, { tilt: 0 });
           for (const sd of [-0.9, 0.9]) {
             const [lx, lz] = at(-0.6, sd);

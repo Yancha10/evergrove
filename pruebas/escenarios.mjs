@@ -485,4 +485,38 @@ export const escenarios = [
       return notas.join(`, `);
     },
   },
+  {
+    id: `sentarse`,
+    nombre: `Sentarse en un taburete del bar, pedir una birra y rezar en un banco de la iglesia`,
+    async run(d) {
+      // Bar Rocha: se anda hasta la barra y aparece «Sentarse» junto a un taburete libre.
+      ok(await d.evaluar(() => Evergrove.api.lv.enterHouse(219)), `no se puede entrar en el Bar Rocha`);
+      await d.esperar(1500);
+      ok((await d.evaluar(() => Evergrove.sentarse.seats().filter((s) => s.kind === `taburete`).length)) >= 3, `no encuentra los taburetes del bar`);
+      await andar(d, 2500);
+      await d.hasta(() => /Sentarse/.test(document.querySelector(`.action`)?.textContent ?? ``), { ms: 6000, que: `que aparezca «Sentarse»` });
+      await accion(d);
+      await d.hasta(() => Evergrove.sentarse.seat()?.kind === `taburete` && Evergrove.api.location().gesture === `sit`, { ms: 6000, que: `sentarse en el taburete` });
+      await d.esperar(1500);
+      const s = await d.evaluar(() => ({ a: Evergrove.sentarse.seat(), r: Evergrove.api.stats().rig }));
+      ok(Math.hypot(s.r[0] - s.a.x, s.r[2] - s.a.z) < 0.5, `la figura no queda en el taburete (a ${Math.hypot(s.r[0] - s.a.x, s.r[2] - s.a.z).toFixed(2)} m)`);
+      await d.pulsar(`Cerveza`, { exacto: true });
+      ok((await d.evaluar(() => Evergrove.sentarse.estado.bebida)) === `birra`, `no se pide la birra`);
+      ok(await d.evaluar(() => !!Evergrove.api.lv.scene().getObjectByName(`Bebida en la mano`)), `no hay vaso en la mano`);
+      // Al andar se levanta y desaparece el menú.
+      await andar(d, 400);
+      await d.hasta(() => !Evergrove.sentarse.seat() && document.querySelector(`.lv-sit`)?.hidden, { ms: 4000, que: `levantarse al andar` });
+      // San Pedro: un banco libre desde el pasillo, y rezar.
+      await d.evaluar(() => Evergrove.api.places.church());
+      await d.esperar(1500);
+      await andar(d, 2600);
+      await d.hasta(() => !!Evergrove.sentarse.nearest(), { ms: 6000, que: `un banco libre cerca` });
+      await d.evaluar(() => Evergrove.sentarse.sit());
+      await d.hasta(() => Evergrove.sentarse.seat()?.kind === `banco`, { ms: 6000, que: `sentarse en el banco` });
+      await d.esperar(800);
+      await d.pulsar(`Rezar`, { exacto: true });
+      ok((await d.evaluar(() => Evergrove.sentarse.estado.iglesia)) === `rezar`, `no se reza`);
+      return `taburete con birra y banco de San Pedro`;
+    },
+  },
 ];

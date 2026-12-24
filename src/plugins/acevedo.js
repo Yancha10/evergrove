@@ -146,6 +146,10 @@
         });
         const pn = cartel(1.28, 0.9, [[`Acevedo`, 0.2, 74], [`Ruta dos Muíños do Calán`, 0.46, 38, `#3f6b4a`], [`Loureza · Oia`, 0.68, 32, `#6b5a44`], [`río Tamuxe`, 0.86, 28, `#3c7f8d`]], `#f3ecd9`, `#3a2f22`);
         (pn.position.set(px + Math.sin(fy) * 0.045, py + 1.5, pz + Math.cos(fy) * 0.045), (pn.rotation.y = fy), root.add(pn));
+        {
+          const [X, Y, Z] = P(26.8, 23.3);
+          (E.bancos ??= []).push([X + Math.sin(fy) * 0.05, Y + 0.495, Z + Math.cos(fy) * 0.05, fy, 0, { fijo: 1 }]); // Sentarse
+        }
         pon(26.8, 23.3, fy, (s) => {
           for (const z of [-0.12, 0.05, 0.22]) s.box([0, 0.47, z], [1.7, 0.05, 0.13], `#b98452`);
           for (const y of [0.7, 0.88]) s.box([0, y, -0.24], [1.7, 0.12, 0.04], `#b98452`, [-0.15, 0, 0]);

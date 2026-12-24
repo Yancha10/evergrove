@@ -180,6 +180,8 @@
         for (const k of [0, 1, 2]) s.box([fin + 0.42 + k * 0.15, yP + 0.44, bz], [0.12, 0.05, 1.7], `#8d6c4b`);
         for (const k of [0, 1]) s.box([fin + 0.3, yP + 0.64 + k * 0.17, bz], [0.05, 0.12, 1.7], `#8d6c4b`);
         for (const d of [-0.7, 0.7]) s.box([fin + 0.52, yP + 0.21, bz + d], [0.5, 0.42, 0.07], HIERRO);
+        const [qx, qy, qz] = base(fin + 0.57, bz, yP + 0.465);
+        (E.bancos ??= []).push([qx, qy, qz, Math.atan2(ux, uz), 0, { fijo: 1 }]); // Sentarse: mirando al río
         s.pole([a1 + 0.5, yP, -AP + 0.12], [a1 + 0.5, yP + 1.2, -AP + 0.12], 0.045, 0.045, BLANCO, 6);
         s.ring([a1 + 0.5, yP + 0.98, -AP + 0.2], 0.27, 0.065, `#d9482f`, [0, 0, 0], 16);
         for (const k of [0, 1.57, 3.14, 4.71]) s.box([a1 + 0.5 + Math.cos(k) * 0.27, yP + 0.98 + Math.sin(k) * 0.27, -AP + 0.2], [0.15, 0.15, 0.145], BLANCO, [0, 0, k]);
