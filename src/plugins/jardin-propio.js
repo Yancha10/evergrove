@@ -1224,6 +1224,17 @@ gl_FragColor=vec4(k,smoothstep(-.05,.2,o)*mix(.72,.97,d));
           ((act.pet.hacer = `jugar`), (act.pet.meta = q), (act.pet.t = 0), (act.pet.dura = 12));
         },
       });
+      // Sentarse: el banco y el sofá del jardín, con dos sitios cada uno
+      (E.asientosDe ??= []).push(() =>
+        !act || act.edita
+          ? []
+          : act.piezas
+              .filter((q) => q.k === `banco` || q.k === `sofa`)
+              .flatMap((q) => {
+                const a = ((q.giro ?? 0) * Math.PI) / 12;
+                return [-0.4, 0.4].map((e) => ({ x: O.x + q.x + Math.cos(a) * e, y: O.y + (q.k === `sofa` ? 0.5 : 0.485), z: O.z + q.z - Math.sin(a) * e, yaw: a, kind: q.k }));
+              }),
+      );
       E.actions.add({
         id: `jardin-sentarse`,
         radius: 1.3,
