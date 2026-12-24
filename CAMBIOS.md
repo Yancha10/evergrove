@@ -1,0 +1,78 @@
+# Cambios
+
+Lo que se ve en Ajustes → «Cambios» (abajo del todo) y en `#cambios`. Lo más nuevo, arriba.
+Cada vez que se publique algo, una línea aquí: `- HH:MM Título: qué cambia para quien pasea`. Sin jerga, sin datos
+de nadie y sin contar por dónde va la seguridad. `tools/build.mjs` lo mete en la app y avisa si falta el día de hoy.
+
+## 2026-12-24
+- 10:49 Este registro: todo lo que va cambiando, desde el primer día.
+- 10:47 Pasarela Colgante de Acevedo: en su sitio sobre el Tamuxe, se cruza andando y se comba.
+- 10:47 Acevedo: 62 edificios, calles, la PO-354, el río Tamuxe y el relieve de verdad. Todas las casas se visitan.
+- 00:45 Presa de Belesar: se sale andando y volando por todos los lados.
+- 00:45 Cuevas: la cámara ya no se mete en la roca.
+
+## 2026-12-23
+- 23:35 Interiores variados: cada casa según lo que es, de la cocina de leña a la bodega.
+- 23:35 Presa de Belesar: el muro curvo, el aliviadero, las rápidas y el embalse hasta el borde.
+- 22:31 Arreglo: el cielo se quedaba negro lejos del centro del mapa.
+- 00:30 Su jardín: cada recuerdo puede tener su playa, bosque, nieve o casa al sol, y decorarse en familia.
+
+## 2026-12-22
+- 20:25 La app en 30 idiomas: se elige sola y se cambia en Ajustes.
+- 19:33 Iglesias de As Eiras y Belesar por dentro, y sus cementerios en su sitio.
+- 19:33 Chat traducido: cada cual lee en su idioma, si su navegador sabe traducir.
+- 19:33 Cámara con el ratón sin pinchar (tecla P).
+- 18:58 Recuerdos de todos: los públicos se ven en el mundo, en el buscador y en el panteón.
+- 17:02 Móvil sin botones encima unos de otros.
+- 16:18 Rincón vivo: plantas y cosas suyas alrededor de su piedra.
+- 14:32 Cuevas y fondos bajo el agua para explorar con calma.
+- 14:16 Música propia en cada lugar: 15 piezas por zona.
+- 14:06 Más fluido en el móvil.
+- 13:58 Letra grande, más contraste, lector de pantalla y uso con una sola mano.
+- 13:51 Mascota a su imagen: el compañero puede parecerse a la tuya.
+- 11:52 Recuerdos más protegidos: llave de recuperación, copia descargable y revisión de lo público.
+- 11:09 Calles con nombre, buscador de calles y privacidad.
+- 09:57 Belesar y As Eiras con sus edificios reales, Chapiñas y la Praia das Eiras.
+- 08:45 Crear un recuerdo en dos minutos, con enlace, QR, placa, su sonido, su vida y sus fechas.
+- 01:27 Jugar con mando.
+- 01:11 Estación espacial más amplia y auroras a lo grande.
+- 00:46 Planetitas nuevos: Brío, para correr, y Ocaso, donde siempre atardece.
+- 00:38 Fachadas de As Eiras y Belesar como se ven en la calle.
+- 00:26 Pantalla más clara: iconos con nombre, ajustes por apartados. Llegan Ceres y Plutón.
+- 00:07 Estación espacial a escala con viaje en cápsula, senderos y mapa nuevo.
+
+## 2026-12-21
+- 21:10 Estación Espacial Internacional: se puede visitar.
+- 21:07 El fondo del Miño: se camina por debajo del agua.
+- 20:29 Catamarán, pesca, adegas de Belesar y cielo de noche.
+- 20:09 Navidad en las aldeas, sonidos del campo y animales del monte.
+- 19:47 Planetas con más detalle y vida en el río.
+- 19:25 Mapa más sencillo.
+- 18:42 Postes de camino entre los pueblos.
+- 18:17 Sistema solar: planetas para caminar, con lunas y anillos.
+- 18:10 As Eiras: las casas, San Bartolomé y el embarcadero.
+- 18:07 El Baixo Miño: el río baja hasta As Eiras y se llega a pie.
+- 17:57 Cementerio de Burgueira, con panteones, nichos y capilla.
+- 17:31 Ribeira Sacra: el cañón de Belesar con su relieve real, el puente y los socalcos.
+- 16:52 Parras junto a las casas, según la estación.
+- 15:32 Burgueira: fachadas, puertas y tejados como en la realidad.
+- 15:10 Menos botones a la vez en el móvil.
+- 14:32 Amigos: código de amigo, peticiones y mensajes.
+- 14:21 Charlar: chat con quien está cerca.
+- 14:11 Abeto de Nadal con estrellas por quien echas de menos.
+- 13:55 Arreglo de la pantalla en blanco. Vuelve todo lo nuevo.
+- 13:27 Conejos en los prados del roble.
+- 13:18 Compartir un sitio con un enlace.
+- 13:16 Velas en San Pedro, compartidas con quien esté en la iglesia.
+- 13:12 Campanas de San Pedro, que dan las horas.
+- 13:04 Huellas en la nieve y pisadas que suenan según el suelo.
+- 13:03 Bandadas de pájaros al amanecer y al atardecer.
+- 12:52 Neblina de madrugada en los llanos.
+- 12:40 Se sube por la escalera en todas las casas y en la iglesia.
+- 11:42 Cielo con estrellas fugaces y arcoíris; estanques con carpas.
+- 11:40 Taller del recuerdo: fotos, textos, nichos propios, viajero y bici.
+- 11:31 Hórreos de granito, humo en las chimeneas y gatos junto al fuego.
+- 11:10 Banda sonora nueva por zonas.
+- 11:08 Hormiguero, cuevas y fondo del mar con mucho más detalle.
+- 11:06 Frutales con fruta según la estación.
+- 10:10 Primer paseo por Evergrove.

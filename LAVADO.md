@@ -222,3 +222,8 @@ estación) con el nombre de la sala (`E._place`).
 - Guarda en el navegador `cuevas:visitas` y `cuevas:velas-moura`.
 - Único cambio en `src/evergrove.js` (marcado `// Cuevas:`): el aviso de «no se vuela» pregunta antes a
   `Evergrove._noFly?.()`, para que dentro de una cueva no diga que se está en la estación.
+
+## Registro de cambios
+
+Al publicar cualquier cosa, añade una línea en `CAMBIOS.md` (el formato está arriba del archivo) y vuelve a construir.
+Es lo que se ve en Ajustes → «Cambios» y en `#cambios`; vale para cualquiera que trabaje en el repositorio.
