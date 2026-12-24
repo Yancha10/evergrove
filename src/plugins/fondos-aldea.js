@@ -883,10 +883,9 @@
               const y0 = -8 + k * 4,
                 y1 = Math.min(TOP + 1, y0 + 4),
                 a = [x, y0, presaZ(x)],
-                b = [x + 5, y0, presaZ(x + 5)],
-                sal = 0.05 * ((k + Math.round(x / 5)) & 1);
+                b = [x + 5, y0, presaZ(x + 5)];
               if (y1 < terreno(x + 2.5, presaZ(x + 2.5) + 1) - 1) continue;
-              cara(g0(x), [a[0], y0, a[2] + sal], [b[0], y0, b[2] + sal], [b[0], y1, b[2] + sal], [a[0], y1, a[2] + sal], 0, 0, 1, mulc(mixc(hor[(r() * 3) | 0], limo[1], 0.1 + r() * 0.3), 1 + r() * 0.2), 0.16);
+              cara(g0(x), [a[0], y0, a[2]], [b[0], y0, b[2]], [b[0], y1, b[2]], [a[0], y1, a[2]], 0, 0, 1, mulc(mixc(hor[(r() * 3) | 0], limo[1], 0.1 + r() * 0.3), 0.92 + r() * 0.3), 0.24);
             }
           // la torre de toma, con su reja
           const tx = 22,
