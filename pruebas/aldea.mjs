@@ -178,6 +178,8 @@ for (const t of pedidos) {
     await d.evaluar(() => (Evergrove.lugares.on || Evergrove.lugares.go(`aldea`), Evergrove.aldea.olvidar(), true));
     await d.esperar(800);
     const foto = async (n) => {
+      const c = await d.evaluar(() => { const c = Evergrove.api.lv.camera().position, p = Evergrove.player(); return [c.x - p.x, c.y - p.y, c.z - p.z, Evergrove.aldea.agua.alto].map((v) => v.toFixed(2)).join(` `); });
+      console.log(`  · ${n}: cámara ${c}`);
       await d.page.screenshot({ path: new URL(`${t}-${n}.png`, dir).pathname });
       if (process.env.EVERGROVE_IMPRIMIR !== `1`) return console.log(`  📷 ${t}-${n}`);
       const b64 = (await d.page.screenshot({ type: `jpeg`, quality: 55 })).toString(`base64`);
@@ -191,30 +193,37 @@ for (const t of pedidos) {
       [`01-llegada`, 0, 0.4, 0, 0, 0],
       [`02-calle`, 0, 14, 0, 0, 0],
       [`03-desde-arriba`, 0, 2, 0, 3.4, 0],
-      [`04-lareira`, 3.2, 10.2, EE, 0, 900],
-      [`05-escuela`, 3.4, 18, EE, 0, 1100],
-      [`06-taberna`, -3.2, 18.8, W, 0, 900],
-      [`07-horno`, -3.4, 38.2, W, 0, 600],
-      [`08-balcon`, 3, 31.6, EE, 0, 900],
+      [`04-lareira`, 3.6, 10.2, EE, 0, 250],
+      [`05-escuela`, 4, 18, 0.9, 0, 200],
+      [`06-taberna`, -4, 18.8, W - 0.2, 0, 250],
+      [`07-horno`, -4, 38.2, W, 0, 200],
+      [`08-balcon`, 4, 31.6, EE, 0, 250],
+      [`08b-balcon-arriba`, 4, 31.6, EE, 2.2, 700],
+      [`08c-patin`, 2, 40, 2.6, 0, 0],
       [`09-plaza`, 5, 45, -0.9, 0.6, 0],
       [`10-iglesia`, 0, 63.6, 0, 0, 600],
       [`11-campana`, -7.3, 64.2, 0, 5.2, 0],
       [`12-pazo`, -36, 62, W, 0, 0],
-      [`13-pazo-dentro`, -39.8, 62, W, 0, 500],
+      [`13-pazo-dentro`, -39.6, 62, W + 0.4, 0, 200],
       [`14-puente-abajo`, 26, 37, 0, 0, 0],
       [`15-molino`, 44, 52.6, 1.4, 0, 0],
       [`16-barca`, 25, 22, 0.8, 0, 300],
       [`17-presa`, 9, -3, 2.9, 0, 0],
       [`18-callejon`, -14.6, 12, 0, 0, 0],
-      [`19-adega`, -18, 11.4, W, 0, 900],
+      [`19-adega`, -19.4, 11.4, W + 0.5, 0, 200],
       [`20-souto`, 50, 66, 0.5, 0, 0],
+      [`21-nadando`, 6, 50, -2.3, 3, 1500],
+      [`22-horreos`, -29, 31, W, 0, 0],
+      [`23-garganta`, 28, 88, 0, 0, 0],
     ].filter((v) => !process.env.EVERGROVE_VISTAS || process.env.EVERGROVE_VISTAS.split(`,`).some((x) => v[0].includes(x)));
     for (const [n, x, z, c, up, w] of vistas) {
       await poner(x, z, c);
       if (up) await nadar(1, up * 1000);
+      if (n.includes(`campana`)) await nadar(-1, 1500);
       if (w) await andar(w);
       await d.esperar(2200);
       await foto(n);
+      if (n.startsWith(`01`)) (await d.page.waitForTimeout(12000), await foto(`01b-llegada`));
     }
   }
   const errores = d.errores.filter((e) => !/ERR_BLOCKED_BY_CLIENT/.test(e));

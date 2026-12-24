@@ -73,7 +73,8 @@ Un plugin se puede apagar sin borrarlo con `"plugins": { "mi-funcion": false }` 
 | `pistas` | Avisos breves la primera vez que entras en una casa con escalera o en la iglesia. |
 | `panel-dev` | Panel técnico con `?dev` al final de la dirección (F3 lo oculta). |
 | `cuevas` | Cova da Moura y Cova das Fontes, y el motor de lugares cerrados `E.lugares` (ver abajo). |
-| `fondos-agua` | A aldea asolagada y O bosque somerxido, bajo el agua (usa `E.lugares`). |
+| `fondos-agua` | O bosque somerxido, bajo el agua (usa `E.lugares`), y las piezas comunes `E.fondos`. |
+| `fondos-aldea` | A aldea asolagada: valle abierto, a pie y a nado, con ruinas en las que se entra. |
 
 ## Chat de cercanía
 
@@ -218,6 +219,9 @@ estación) con el nombre de la sala (`E._place`).
   borde de un rectángulo se pasa al de al lado si se camina hacia él.
 - `E.lugares.go(id)`, `leave()`, `on`, `id`, `sala`, `tris`, `local()`, `rects()` y `pisar(rect, [x, z], cara)`
   (para pruebas automáticas).
+- Un lugar con `libre` (lo usa `fondos-aldea`) no va por rectángulos: `lv.deck({ ..., libre })` pregunta al plugin
+  por el suelo (`suelo(p)`), si se cabe (`puede(p)`), qué tapa la cámara (`tapa(x, y, z)`), la altura al nadar
+  (`nadar(sube, dt, anda, f)`) y la postura (`peso`). Se prueba con `node pruebas/aldea.mjs`.
 - Evento del bus `cuevas` → `{ id, dentro }` al entrar y salir.
 - Guarda en el navegador `cuevas:visitas` y `cuevas:velas-moura`.
 - Único cambio en `src/evergrove.js` (marcado `// Cuevas:`): el aviso de «no se vuela» pregunta antes a

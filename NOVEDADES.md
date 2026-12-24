@@ -183,9 +183,7 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - **Cova das Fontes**, junto al atajo de Burgueira al cruce del Miño: helechos y musgo en la boca,
   un regato que corre por dentro con murciélagos dormidos, la dolina (entra el sol de verdad según la
   hora, o la luz de la luna) y una fuente vieja que brota en una pila de piedra.
-- **A aldea asolagada**, en el fondo del encoro de Belesar (se baja por una cuerda desde la presa):
-  una aldea inventada con su calle de casas sin tejado, hórreo, plaza con cruceiro y lavadero,
-  atrio e iglesia con campanario, y el puente viejo sobre el cauce del río de antes.
+- **A aldea asolagada**, en el fondo del encoro de Belesar (se baja por una cuerda desde la presa): ver abajo.
 - **O bosque somerxido**, delante de la Praia das Eiras: un souto de castaños y robles bajo el agua,
   muros de finca, algas que cuelgan, un castaño viejo hueco, un carro medio enterrado y una anguila
   dormida en un tronco.
@@ -194,6 +192,21 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
   campana lejana, crujidos de madera y pájaros por la dolina de día). Respeta «Reducir movimiento».
 - Se entra con el botón junto a cada boca (salen en el mapa) y se sale por donde se entró o con
   «Volver a casa». Dentro no se vuela.
+## Rama `duet/aldea-asolagada` (24 de diciembre)
+- **A aldea asolagada, abierta** (plugin `fondos-aldea`): antes se andaba por seis franjas rectas; ahora se
+  recorre todo el valle, andando por el fondo o nadando arriba y abajo, y se sale desde cualquier
+  sitio con solo llegar a la superficie.
+- **Quince edificios en los que se entra**, por la puerta, por un muro caído o por el tejado: las casas del
+  pescador, de la costurera, de la lareira y del balcón (con su patín), la taberna, el horno, la escuela,
+  la adega, la herrería, la corte, el pazo, el molino, la alvariza, la iglesia y el campanario, que se
+  sube nadando por dentro hasta la campana.
+- **Catorce recuerdos** de quienes vivían allí (todo inventado), un farol en cada casa que se enciende al
+  entrar, un armonio, la rueda del molino y una sorpresa al encontrarlos todos. Se guardan en el navegador.
+- También: puente con arcos por los que se pasa, barca hundida, hórreos, souto, garganta, pie de la presa
+  con su camión y su vía.
+- **Controles**: botones «Subir» y «Bajar» (Espacio y C en el teclado; el mando, sus gatillos). Los muros
+  bajos se pasan solos por encima. Respeta «Reducir movimiento».
+
 ## Rama `duet/musica` (22 de diciembre)
 - **Música propia en cada sitio** (plugin `musica-zonas`): 15 piezas originales por zona,
   compuestas por código al vuelo con el mismo compositor del juego, sin archivos de audio.

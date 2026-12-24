@@ -15,7 +15,7 @@
 //   peso       postura (0 andando, 1 nadando)
 // El relieve es una rejilla de alturas y los muros son cajas giradas en una rejilla de 4 m.
 // El contorno no es una pared: el valle sube hasta la superficie, y desde cualquier sitio se
-// puede subir nadando y salir. La geometría va a trozos de 30 m que se dejan de dibujar lejos
+// puede subir nadando y salir. La geometría va a trozos de 24 m que se dejan de dibujar lejos
 // o a la espalda. Para subir y bajar: botones «Subir» y «Bajar», o Espacio y C en el teclado.
 // ------------------------------------------------------------------------------
 (function () {
@@ -249,6 +249,7 @@
           // postura: brazos abiertos al nadar, con brazadas lentas si se avanza
           const nada = agua.alto > 0.3 ? (calma ? 0.7 : 0.6 + 0.3 * Math.sin(agua.reloj * (anda > 0.1 || sube ? 3.4 : 1.5))) : 0;
           libre.peso += (nada - libre.peso) * Math.min(1, dt * 6);
+          libre.peso < 0.02 && !nada && (libre.peso = 0);
           camara(x, z, y, dt);
         },
         // zona para el rótulo: el edificio en el que se está o el sitio de la aldea
@@ -280,7 +281,7 @@
         if (!c) return;
         let b = null;
         for (const e of edificios) if (e.dentro(x, z, 0.1) && y < e.y + e.h - 0.6) b = e;
-        const p = b ? (b.mira ?? (b.techo > 0.5 ? 0.2 : clamp(0.85 + (b.h - 3) * 0.16, 0.7, 1))) : -0.17,
+        const p = b ? (b.mira ?? (b.techo > 0.5 ? 0.2 : clamp(0.74 + (b.h - 3) * 0.18, 0.66, 0.95))) : -0.17,
           l = b ? (b.techo > 0.5 ? 3.6 : 5) : 6.5,
           k = 1 - Math.exp(-dt * 2.6);
         ((pic += (p - pic) * k), (lej += (l - lej) * k));
@@ -412,13 +413,21 @@
       };
 
       // ================================================================ construcción
-      let geos = null, // trozos de 30 m
-        ctxA = null;
-      const G = (x, z) => {
-        const k = Math.floor((x + 90) / 30) * 64 + Math.floor((z + 60) / 30);
-        geos.has(k) || geos.set(k, new Geo());
+      // Dos capas a trozos: la obra (muros, tejados, fondo) se ve de lejos; los muebles y las algas,
+      // que quedan dentro o a ras de suelo, solo de cerca.
+      let geos = null, // trozos de 24 m
+        ctxA = null,
+        menudo = 0; // 1 mientras se amuebla
+      const G = (x, z, capa = menudo) => {
+        const k = capa * 4096 + Math.floor((x + 96) / 24) * 64 + Math.floor((z + 72) / 24);
+        geos.has(k) || geos.set(k, Object.assign(new Geo(), { capa }));
         return geos.get(k);
       };
+      const obra = (f) => {
+        const m = menudo;
+        ((menudo = 0), f(), (menudo = m));
+      };
+      const matas = (x, z, ...a) => weeds(G(x, z, 1), ...a);
       const gran = [`#8b8f82`, `#7c8076`, `#979b8c`, `#71766c`, `#84887a`, `#9da08f`].map(lin),
         limo = [`#5f7a5a`, `#6b8560`, `#53704f`].map(lin),
         alga = [`#4f7a3e`, `#5d8c44`, `#3f6a38`, `#6c9a4a`].map(lin),
@@ -426,7 +435,8 @@
         madera = [`#6b4f36`, `#5a4230`, `#7a5c40`].map(lin),
         hierro = lin(`#4a4340`),
         cobre = lin(`#8a6a3c`),
-        cal = lin(`#c9c6b4`);
+        cal = lin(`#c9c6b4`),
+        mortero = lin(`#585c52`);
 
       // cara orientada hacia N (para no depender del orden de los vértices)
       function cara(g, a, b, c, d, nx, ny, nz, col, glow) {
@@ -470,8 +480,7 @@
         cortes.sort((a, b) => a - b);
         const filas = Math.ceil((h + (op.pico ?? 0)) / ch),
           P = (s, d, yy) => [A[0] + ux * s + nx * d, y + yy, A[1] + uz * s + nz * d];
-        let abajo = null,
-          filasP = [];
+        const filasP = [];
         for (let j = 0; j < filas; j++) {
           const fila = [];
           for (let t = 0; t + 1 < cortes.length; t++) {
@@ -498,7 +507,7 @@
           for (let i = 0; i < fila.length; i++) {
             const [a, b, hay] = fila[i];
             if (!hay) continue;
-            const o = gr + (rr() - 0.4) * 0.07;
+            const o = gr + (rr() - 0.4) * 0.055;
             let col = mulc(tinte && rr() < 0.8 ? tinte : gran[(rr() * 6) | 0], 0.86 + rr() * 0.22);
             j === 0 && (col = mixc(col, limo[2], 0.35));
             const libreArriba = !sobre || sobre.some((p) => !p[2] && p[0] < b - 0.02 && p[1] > a + 0.02);
@@ -512,7 +521,15 @@
               enHueco(m, y0 - 0.1) && cara(g, P(a, o, y0), P(b, o, y0), P(b, -o, y0), P(a, -o, y0), 0, -1, 0, mulc(col, 0.6));
             }
           }
-          abajo = fila;
+          // mortero: un fondo oscuro tras las piedras, para que no se vea a través de las juntas
+          for (let i = 0; i < fila.length; i++) {
+            if (!fila[i][2]) continue;
+            const a = fila[i][0];
+            while (fila[i + 1]?.[2]) i++;
+            const b = fila[i][1],
+              m = gr - 0.055;
+            for (const e of [-1, 1]) cara(g, P(a, e * m, y0), P(b, e * m, y0), P(b, e * m, y1), P(a, e * m, y1), nx * e, 0, nz * e, mortero);
+          }
         }
         // dinteles y jambas
         for (const o of hu) {
@@ -525,8 +542,8 @@
         for (let i = 0; i < L / (q ? 2.2 : 4); i++) {
           const s = rr() * L,
             [x, , z] = P(s, gr + 0.12, 0);
-          if (!enHueco(s, 0.3)) weeds(g, rr, x, z, y, 3, 0.7, alga);
-          if (rr() < 0.5) weeds(g, rr, ...((p) => [p[0], p[2]])(P(s, 0, 0)), y + Math.floor(alto(s) / ch) * ch, 3, 0.5, alga);
+          if (!enHueco(s, 0.3)) matas(x, z, rr, x, z, y, 3, 0.7, alga);
+          if (rr() < 0.5) weeds(G(x, z, 1), rr, ...((p) => [p[0], p[2]])(P(s, 0, 0)), y + Math.floor(alto(s) / ch) * ch, 3, 0.5, alga);
         }
         // lo que choca: tramos de 1,2 m
         const sc = cortes.slice();
@@ -609,7 +626,7 @@
           },
           hierbas(lx, lz, n = 5, a = 0.8) {
             const [x, z] = P(lx, lz);
-            weeds(G(x, z), rr, x, z, y, n, a, alga);
+            matas(x, z, rr, x, z, y, n, a, alga);
           },
           mesa(lx, lz, hx, hz, alto = 0.78, dy = 0, col = madera[2]) {
             b.caja(lx, alto, lz, hx, 0.05, hz, dy, col);
@@ -690,7 +707,7 @@
         });
         // suelo de losas, tablas o tierra
         const base = { piedra: [gran[1], gran[4]], madera: [madera[0], madera[2]], tierra: [lin(`#6b6350`), lin(`#5d5a48`)] }[o.suelo ?? `piedra`],
-          g = G(cx, cz),
+          g = G(cx, cz, 1),
           nx = Math.round(w / (o.suelo === `madera` ? 0.6 : 1.1)),
           nz = o.suelo === `madera` ? 2 : Math.round(d / 1.1);
         for (let i = 0; i < nx; i++)
@@ -739,7 +756,9 @@
           [1, 1],
         ])
           b.hierbas(sx * (X - 0.5), sz * (Z - 0.5), 4, 0.7);
+        menudo = 1;
         o.interior?.(b);
+        menudo = 0;
         return b;
       }
 
@@ -779,7 +798,7 @@
         m.position.set(x, y, z);
         m.visible = !1;
         ctxA.root.add(m);
-        const luz = { x, y: y + 0.05, z, color: `#ffbe74`, r: 5, k: 0, tiembla: 0.12 };
+        const luz = { x, y: y + 0.05, z, color: `#ffbe74`, r: 4.2, k: 0, tiembla: 0.12 };
         ctxA.lights.push(luz);
         faroles.push({ x, y, z, b, malla: m, luz, k: 0 });
       }
@@ -867,7 +886,7 @@
                 b = [x + 5, y0, presaZ(x + 5)],
                 sal = 0.05 * ((k + Math.round(x / 5)) & 1);
               if (y1 < terreno(x + 2.5, presaZ(x + 2.5) + 1) - 1) continue;
-              cara(g0(x), [a[0], y0, a[2] + sal], [b[0], y0, b[2] + sal], [b[0], y1, b[2] + sal], [a[0], y1, a[2] + sal], 0, 0, 1, mulc(mixc(hor[(r() * 3) | 0], limo[1], 0.15 + r() * 0.25), 0.9 + r() * 0.15));
+              cara(g0(x), [a[0], y0, a[2] + sal], [b[0], y0, b[2] + sal], [b[0], y1, b[2] + sal], [a[0], y1, a[2] + sal], 0, 0, 1, mulc(mixc(hor[(r() * 3) | 0], limo[1], 0.1 + r() * 0.3), 1 + r() * 0.2), 0.16);
             }
           // la torre de toma, con su reja
           const tx = 22,
@@ -1067,6 +1086,7 @@
             b.barrica(-2.9, 2.6);
             b.barrica(-2, 2.9, 0.34, 0.85);
             // el piso de arriba cubre la mitad del fondo y todo el lado del patín
+            menudo = 0;
             const piso2 = (lx, lz, hx, hz) => {
               for (let i = 0; i < Math.round(hx * 2 / 0.5); i++) b.caja(lx - hx + 0.25 + i * 0.5, 2.92, lz, 0.24, 0.05, hz - (b.rr() < 0.25 ? 0.12 : 0), 0, mulc(madera[i % 3], 0.9 + b.rr() * 0.2));
               b.choca(lx, lz, hx, hz, 2.83, 2.97, 0, !0);
@@ -1075,7 +1095,8 @@
             piso2(1.3, 1.95, 2.1, 1.35);
             for (const lz of [-2.2, 0, 2.2]) b.tubo([-3.6, 2.74, lz], [-0.8, 2.74, lz], 0.09, 0.09, 6, madera[1]);
             b.tubo([-0.8, 2.74, 0.7], [3.5, 2.74, 0.7], 0.09, 0.09, 6, madera[1]);
-            // arriba: cama, baúl y una mecedora
+            menudo = 1;
+            // arriba: cama y baúl
             b.mueble(2.3, 2.3, 0.95, 0.75, 2.97, 3.4, madera[0]);
             b.caja(2.3, 3.46, 2.3, 0.9, 0.08, 0.7, 0, cal);
             b.caja(3.28, 3.75, 2.3, 0.05, 0.4, 0.78, 0, madera[1]);
@@ -1203,7 +1224,7 @@
             e > 0 && g.box(cx, y + 3.58, cz, 0.05, 0.05, 0.18, yaw, gran[5]);
           }
           solido(x, z, L + 0.1, 0.85, yaw, y + 1.26, y + 3.1);
-          weeds(g, r, x + 1.6, z + 1.2, y, 6, 1, alga);
+          matas(x, z, r, x + 1.6, z + 1.2, y, 6, 1, alga);
         };
         horreo(-36, 26, 0.15, 2.6, !1, 0);
         horreo(-40, 32.5, EE, 2.2, !0, 1);
@@ -1288,6 +1309,7 @@
           ventanas: [[1, -4.5, 0.9, 2.4, 4.6], [1, -0.6, 0.9, 2.4, 4.6], [3, 2.4, 0.9, 2.4, 4.6], [3, -1.6, 0.9, 2.4, 4.6], [3, -5.6, 0.9, 2.4, 4.6], [2, 0, 1.5, 3, 4.8]],
           interior(b) {
             // arcos de la nave: siguen en pie aunque el tejado no
+            menudo = 0;
             for (const lz of [-4.4, 0, 4.4]) {
               for (const e of [-1, 1]) {
                 b.mueble(e * 4.05, lz, 0.32, 0.32, 0, 3.6, gran[2]);
@@ -1306,6 +1328,7 @@
             b.caja(0, 4.1, -5.95, 4.3, 0.05, 0.07, 0, madera[0]);
             b.tubo([-3.9, 0, -5.95], [-3.9, 3.25, -5.95], 0.12, 0.12, 7, madera[1]);
             b.tubo([3.9, 0, -5.95], [3.9, 3.25, -5.95], 0.12, 0.12, 7, madera[1]);
+            menudo = 1;
             // bancos, casi todos en su sitio
             for (let i = 0; i < 4; i++) for (const e of [-1, 1]) (i === 2 && e > 0) || b.banco(e * 2.15, -3.4 + i * 1.75, 1.15, i === 1 && e < 0 ? 0.25 : 0);
             // altar sobre dos gradas y retablo
@@ -1336,7 +1359,7 @@
           const tx = -7.35,
             tz = 64.8,
             m = 2.35,
-            H = 12.2,
+            H = 13,
             suelo = 8.7;
           const esq = [
             [tx - m, tz - m],
@@ -1345,7 +1368,7 @@
             [tx - m, tz + m],
           ];
           for (let i = 0; i < 4; i++) {
-            const huecos = [{ c: m, w: 1.6, y0: suelo + 0.45, y1: 11.3 }];
+            const huecos = [{ c: m, w: 1.6, y0: suelo + 0.45, y1: 11.9 }];
             i === 1 && huecos.push({ c: m, w: 1.7, y0: -1, y1: 2.6 });
             i === 3 && huecos.push({ c: m, w: 0.8, y0: 4.6, y1: 6 });
             i === 0 && huecos.push({ c: m, w: 0.8, y0: 5.2, y1: 6.6 });
@@ -1363,7 +1386,7 @@
             solido(tx + ax, tz + az, hx, hz, 0, suelo - 0.1, suelo + 0.09);
           }
           g.box(tx, H + 0.1, tz, m + 0.45, 0.14, m + 0.45, 0, gran[5]);
-          g.cone(tx, H + 0.2, tz, H + 2.3, m + 0.2, 4, gran[4], gran[0]);
+          g.cone(tx, H + 0.2, tz, H + 1.9, m + 0.2, 4, gran[4], gran[0]);
           solido(tx, tz, m + 0.4, m + 0.4, 0, H, H + 0.3);
           // la campana, que se mece al tocarla (malla aparte)
           const gc = new Geo();
@@ -1372,11 +1395,11 @@
           gc.rock(0, -1, 0, 0.09, 0.1, 3, hierro);
           gc.box(0, 0.08, 0, 1.7, 0.1, 0.12, 0, madera[1]);
           campana = new T.Mesh(gc.geometry(), ctx.mat);
-          campana.position.set(tx + 0.2, 11.15, tz);
+          campana.position.set(tx + 0.2, 12.3, tz);
           campana.userData.gira = 0;
           root.add(campana);
           // la cuerda baja por el hueco hasta el suelo
-          g.tube([tx + 0.05, 9.9, tz - 0.4], [tx + 0.1, 1.1, tz - 0.45], 0.025, 0.03, 4, lin(`#c8b88f`));
+          g.tube([tx + 0.05, 11, tz - 0.4], [tx + 0.1, 1.1, tz - 0.45], 0.025, 0.03, 4, lin(`#c8b88f`));
           recuerdo(`campanario`, tx + 0.1, 1, tz - 0.45);
           const torre = {
             id: `campanario`, nombre: `El campanario`, x: tx, z: tz, w: 4.7, d: 4.7, y: 0, h: 13, techo: 1, yaw: 0,
@@ -1429,7 +1452,7 @@
           puertas: [[0, 0, 2, 2.8], [2, 5]], ventanas: [[0, -3.6, 1.2, 1, 2.6], [0, 3.6, 1.2, 1, 2.6], [0, 6, 1.2, 1, 2.6], [2, -3.4, 1.2, 1, 2.6], [1, 1, 1.2, 1, 2.6]], brecha: [3, -1.5, 2, 0.3],
           interior(b) {
             // muro que separa el salón de la biblioteca
-            muro(b.P(2.2, -4.4), b.P(2.2, 4.4), b.y, 3.4, { ruina: 0.35, huecos: [{ c: 3.2, w: 1.6, y0: -1, y1: 2.4 }], semilla: 88, grosor: 0.2 });
+            obra(() => muro(b.P(2.2, -4.4), b.P(2.2, 4.4), b.y, 3.4, { ruina: 0.35, huecos: [{ c: 3.2, w: 1.6, y0: -1, y1: 2.4 }], semilla: 88, grosor: 0.2 }));
             b.mesa(-3, 0.4, 2, 0.6, 0.8, 0.04);
             for (const e of [-1, 1]) for (let i = 0; i < 3; i++) b.mueble(-4.3 + i * 1.3, 0.4 + e * 1.1, 0.23, 0.23, 0, 0.46, madera[0], i * 0.2 * e);
             // chimenea con el retrato
@@ -1467,6 +1490,7 @@
             b.farol(-3.9, 1.02, 0.4);
             b.recuerdo(`pazo`, -3, 1.3, 3.85);
             // solaina: columnas delante de la fachada
+            menudo = 0;
             for (const lx of [-6.8, -4.2, -1.7, 1.7, 4.2, 6.8]) {
               b.tubo([lx, 0, -6.6], [lx, 2.6, -6.6], 0.2, 0.17, 9, gran[5]);
               b.caja(lx, 2.68, -6.6, 0.28, 0.1, 0.28, 0, gran[2]);
@@ -1801,7 +1825,7 @@
         for (let i = 0; i < (q === 0 ? 170 : q === 1 ? 330 : 520); i++) {
           const x = LIM.x0 + 6 + r() * (LIM.x1 - LIM.x0 - 12),
             z = -16 + r() * 134;
-          lejos(x, z, 0.8) && weeds(G(x, z), r, x, z, terreno(x, z) - 0.05, 3 + ((r() * 4) | 0), 0.6 + r() * (r() < 0.2 ? 2.4 : 1.1), alga);
+          lejos(x, z, 0.8) && matas(x, z, r, x, z, terreno(x, z) - 0.05, 3 + ((r() * 4) | 0), 0.6 + r() * (r() < 0.2 ? 2.4 : 1.1), alga);
         }
 
         // ================================================ el agua y su vida
@@ -1844,11 +1868,16 @@
         // ================================================ mallas a trozos y cada fotograma
         const trozos = [];
         let tris = 0;
+        // hasta dónde se dibuja (más allá, la niebla del agua ya lo tapa)
+        const lejos0 = q === 0 ? 46 : q === 1 ? 62 : 78,
+          lejos1 = q === 0 ? 20 : q === 1 ? 28 : 40;
+        q === 0 && (ctx.U.uFogD.value = 0.046);
         for (const g of geos.values()) {
           if (!g.P.length) continue;
           const m = new T.Mesh(g.geometry(), ctx.mat);
           m.geometry.computeBoundingSphere();
           tris += g.tris;
+          m.userData.lejos = g.capa ? lejos1 : lejos0;
           root.add(m);
           trozos.push(m);
         }
@@ -1861,7 +1890,7 @@
             ver = 0.35;
             for (const m of trozos) {
               const b = m.geometry.boundingSphere;
-              m.visible = Math.hypot(b.center.x - s.x, b.center.z - s.z) < b.radius + 78;
+              m.visible = Math.hypot(b.center.x - s.x, b.center.z - s.z) < b.radius * 0.8 + m.userData.lejos;
             }
           }
           for (const f of faroles) {
@@ -1871,7 +1900,7 @@
             const k = f.on || fiesta ? 1 : 0;
             f.k += (k - f.k) * Math.min(1, dt * 1.6);
             f.malla.visible = f.k > 0.05;
-            f.luz.k = f.k * 1.15;
+            f.luz.k = f.k * 0.62;
           }
           for (const p of puestos) {
             const ya = hallados.has(p.id);

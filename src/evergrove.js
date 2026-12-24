@@ -45471,7 +45471,7 @@ void main(){
         c = Math.acos(v((0.157 - a * a) / (2 * fe * pe), -1, 1));
       ((ie[e].rotation.x = -(o + s)), (ae[e].rotation.x = Math.PI - c));
     }
-    function he(t, n, r, i = !1, a = { progress: 0, bench: !1 }, o = 0) {
+    function he(t, n, r, i = !1, a = { progress: 0, bench: !1 }, o = 0, nada = 0) {
       (o && !ue && ((ue = dM(e, h)), s.add(ue.rig)),
         ue?.pose(o, oe, i),
         re && (re.position.y = 1.975 + 1.01 * o),
@@ -45479,6 +45479,7 @@ void main(){
         (se += t * v(n, 0, 5) * 3.34),
         ce !== r && ((le = 0), (ce = r)),
         (le += t));
+      nada && (o = nada); // Aldea: nadar es como planear, pero sin alas y pataleando despacio
       let u = o ? 0 : v(n / 2.41),
         d = Math.sin(se) * u,
         f = v(le * 5) * (r === `sit` ? 1 : v((1.95 - le) * 4)),
@@ -45498,6 +45499,7 @@ void main(){
             (ie[t].rotation.x = (0.28 + n * 0.121) * o - n * d * 0.692 - p * (a.bench ? 1.393 : 1.595) - m * 0.49),
             (ae[t].rotation.x = -0.12 * o + Math.max(0, -n * d) * 0.61 + p * (a.bench ? 1.41 : 0.975) + m * 1.02));
         }),
+        nada && ((c.rotation.x += 0.22 * nada), ie.forEach((e, t) => (e.rotation.x += (t ? 0.34 : -0.34) * nada * Math.sin(oe * 4.2)))),
         de !== null &&
           ((l.position.y = 0.567),
           (c.position.y = _ * 0.004),
@@ -49378,7 +49380,7 @@ void main(){
       } else b.riding(null);
       (O.position.copy(b.root.position).addScaledVector(f.up, 0.05),
         O.quaternion.setFromUnitVectors(new U(0, 1, 0), f.up),
-        b.animate(a, f.bike ? 0 : f.speed, ut, n.motion, h, f.lvDeck?.libre?.peso ?? p.weight()),
+        b.animate(a, f.bike ? 0 : f.speed, ut, n.motion, h, p.weight(), f.lvDeck?.libre?.peso), // Aldea: postura de nadar
         nt && ((nt.root.visible = !p.active()), nt.root.visible && nt.tick(f, E(), b.root, ut, h, o, n.motion)),
         oi(o));
       let { eye: g, target: _ } = f.camera(
