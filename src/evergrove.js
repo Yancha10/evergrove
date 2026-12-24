@@ -32572,6 +32572,7 @@ float lvFruitShow(float z){
       lvYear = { value: 0.5 },
       lvPush = { value: new U(0, -1e4, 0) },
       lvCloud = { value: 0 },
+      lvRelief = { value: 0 },
       p = new S0({ vertexColors: !0, side: 2 });
     p.onBeforeCompile = (p) => {
       (Object.assign(p.uniforms, {
@@ -32581,6 +32582,7 @@ float lvFruitShow(float z){
         uGrass: a,
         uLvPush: lvPush,
         uLvCloud: lvCloud,
+        uLvRelief: lvRelief,
         uFrost: o,
         uLamplight: c,
         uBloom: s,
@@ -32593,7 +32595,7 @@ float lvFruitShow(float z){
         uYear: lvYear,
       }),
         (p.vertexShader =
-          `attribute vec3 brush; varying vec3 worldBrush,worldNrm;varying float meadow,canopy;uniform float uClock,uWind,uFrost,uBloom,uFruit,uYear;uniform vec3 uLeaf,uGrass,uLvPush;uniform vec4 uSeason;
+          `attribute vec3 brush; varying vec3 worldBrush,worldNrm;varying float meadow,canopy,lvKind;uniform float uClock,uWind,uFrost,uBloom,uFruit,uYear;uniform vec3 uLeaf,uGrass,uLvPush;uniform vec4 uSeason;
 ` +
           LV_FRUIT_GLSL +
           s5 +
@@ -32636,6 +32638,8 @@ float lvFruitShow(float z){
      #endif
      meadow = brush.y;
      canopy = brush.z;
+     // brush.x negativo: 1 muro de granito, 2 tejado de teja
+     lvKind = max(0.,-brush.x);
      if (brush.x>0. && uWind>0.) {
        float gust=current(worldBrush.xz)*uWind;
        #ifdef USE_INSTANCING
@@ -32666,7 +32670,7 @@ float lvFruitShow(float z){
      }`,
             )),
         (p.fragmentShader =
-          `varying vec3 worldBrush,worldNrm;varying float meadow,canopy;uniform sampler2D uPaint,uLeaves;uniform float uLamplight,uGrade,uLvCloud,uClock;uniform vec3 uRim;uniform vec4 uSeason;
+          `varying vec3 worldBrush,worldNrm;varying float meadow,canopy,lvKind;uniform sampler2D uPaint,uLeaves;uniform float uLamplight,uGrade,uLvCloud,uLvRelief,uClock;uniform vec3 uRim,uLvPush;float lvH=0.;uniform vec4 uSeason;
 float lvCH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float lvCN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lvCH(i),lvCH(i+vec2(1.,0.)),f.x),mix(lvCH(i+vec2(0.,1.)),lvCH(i+vec2(1.)),f.x),f.y);}
 ` +
@@ -32698,7 +32702,19 @@ float lvCN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lvC
             .replace(
               `#include <normal_fragment_begin>`,
               `#include <normal_fragment_begin>
-        if(meadow>.9 && !gl_FrontFacing) normal=-normal;`,
+        if(meadow>.9 && !gl_FrontFacing) normal=-normal;
+        // Relieve: la pintura, las juntas y las tejas hacen bulto con la luz, solo de cerca.
+        if(uLvRelief>.01&&meadow<.5&&canopy<.5){
+          float rd=length(vViewPosition);
+          float rf=uLvRelief*(1.-smoothstep(lvKind>.5?22.:9.,lvKind>.5?48.:26.,rd))*smoothstep(.9,1.7,distance(worldBrush,uLvPush));
+          if(rf>.01){
+            vec3 sx=-dFdx(vViewPosition),sy=-dFdy(vViewPosition);
+            vec3 r1=cross(sy,normal),r2=cross(normal,sx);
+            float det=dot(sx,r1);
+            vec2 dh=clamp(vec2(dFdx(lvH),dFdy(lvH))*(lvKind>1.5?.05:lvKind>.5?.03:.009)*rf,-.6*length(sx),.6*length(sx));
+            normal=normalize(abs(det)*normal-sign(det)*(dh.x*r1+dh.y*r2));
+          }
+        }`,
             )
             .replace(
               `#include <color_fragment>`,
@@ -32712,6 +32728,36 @@ float lvCN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lvC
      vec3 big=texture2D(uPaint,pY*.175).rgb*tw.y+texture2D(uPaint,pX*.21).rgb*tw.x+texture2D(uPaint,pZ*.21).rgb*tw.z;
      vec3 fine=texture2D(uPaint,pY*.61).rgb*tw.y+texture2D(uPaint,pX*.83).rgb*tw.x+texture2D(uPaint,pZ*.83).rgb*tw.z;
      diffuseColor.rgb*=(big*1.16)*(fine*.78+.33);
+     lvH=dot(fine,vec3(.5));
+     if(lvKind>.5&&uLvRelief>.01){
+       vec3 wn=normalize(worldNrm);
+       float hl=length(wn.xz);
+       if(hl>.12){
+         vec2 fl=wn.xz/hl;
+         float lu=dot(worldBrush.xz,vec2(-fl.y,fl.x));
+         if(lvKind<1.5){
+           // Sillares de granito: hiladas irregulares, juntas hundidas y cada piedra de su tono.
+           float lv=worldBrush.y/.36,row=floor(lv);
+           float w=.6+.34*lvCH(vec2(row,3.7)),a=lu/w+lvCH(vec2(row,1.3))*7.,col=floor(a);
+           vec2 q=vec2(fract(a)*w,fract(lv)*.36);
+           float e=min(min(q.x,w-q.x),min(q.y,.36-q.y));
+           float aa=fwidth(lu)+fwidth(worldBrush.y);
+           float k=uLvRelief*(1.-smoothstep(.03,.12,aa));
+           float j=1.-smoothstep(.004,.02+aa,e);
+           diffuseColor.rgb*=mix(1.,(.84+.3*lvCH(vec2(col,row)+.5))*(1.-.4*j),k);
+           lvH=lvH*.7+(1.-j)*.7*k;
+         }else{
+           // Teja curva: canales que bajan por la pendiente y filas solapadas.
+           float ls=worldBrush.y/hl/.4,row=floor(ls);
+           float tu=lu/.25,c=abs(sin(3.14159*tu));
+           float aa=fwidth(tu)+.5*fwidth(ls);
+           float k=uLvRelief*(1.-smoothstep(.3,1.1,aa));
+           float t=lvCH(vec2(floor(tu),row));
+           diffuseColor.rgb*=mix(1.,(.62+.5*c)*(1.05-.26*smoothstep(.72,1.,fract(ls)))*(.86+.26*t),k);
+           lvH=lvH*.4+(c*1.1-fract(ls)*.35)*k;
+         }
+       }
+     }
      if(canopy>1.5){
        // Blossom: clusters of pale petals over deeper rose pockets, no rock-like flecks.
        vec3 q=worldBrush*1.9;
@@ -32776,6 +32822,7 @@ float lvCN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lvC
       year: lvYear,
       push: lvPush,
       cloudShade: lvCloud,
+      relief: lvRelief,
       grade: f,
       paint: e,
       shadow: g,
@@ -38229,11 +38276,11 @@ vec2 alongWind() {
    pt.x+=t*t*(1.2+2.4*wind)+sin(clock*.7+phase*20.)*.3*t;
    pt.z+=t*t*(.5+.8*wind)+cos(clock*.53+phase*13.)*.25*t;
    vec4 mv=viewMatrix*vec4(pt,1.);gl_Position=projectionMatrix*mv;
-   gl_PointSize=clamp((70.+330.*t)/max(1.,-mv.z),0.,90.);
+   gl_PointSize=clamp((190.+980.*t)/max(1.,-mv.z),0.,170.);
    vA=amount*(1.-t)*smoothstep(0.,.1,t)*(1.-smoothstep(110.,160.,-mv.z))*step(-500.,position.y);
   }`,
         fragmentShader: `uniform vec3 tint;varying float vA;
-  void main(){vec2 uv=gl_PointCoord-.5;float r=length(uv);float a=(1.-smoothstep(.12,.5,r))*vA*.55;
+  void main(){vec2 uv=gl_PointCoord-.5;float r=length(uv);float a=(1.-smoothstep(.05,.5,r))*vA*.62;
    if(a<.004)discard;gl_FragColor=vec4(tint*(1.-.25*r),a);
    #include <colorspace_fragment>
   }`,
@@ -38250,7 +38297,7 @@ vec2 alongWind() {
         if (a) {
           let e = a.weights,
             t = Math.min(1, e[2] * 0.7 + e[3] + (1 - a.light) * 0.5 + a.golden * 0.4);
-          ((s.value = 0.3 + 0.7 * t), c.value.set(`#d9d5ce`).lerp(Ex(`#5d6577`), 1 - a.light));
+          ((s.value = 0.42 + 0.7 * t), c.value.set(`#d9d5ce`).lerp(Ex(`#5d6577`), 1 - a.light));
         }
         if (Math.hypot(e - d, i - p) < 6 && m === lvChimneys.size + lvQ * 1e6) return;
         ((d = e), (p = i), (m = lvChimneys.size + lvQ * 1e6));
@@ -38318,10 +38365,12 @@ vec2 alongWind() {
         (uz * vx - ux * vz < 0 && q.reverse(), e.panel(q, col));
       },
       sh = J(p, TT, 0.048);
+    e.effects(-2);
     up([P(x0, lo, w0), P(x1, lo, w0), P(r1, H, wc), P(r0, H, wc)], p);
     up([P(x1, lo, w1), P(x0, lo, w1), P(r0, H, wc), P(r1, H, wc)], sh);
     up([P(x0, lo, w1), P(x0, lo, w0), P(r0, H, wc)], sh);
     up([P(x1, lo, w0), P(x1, lo, w1), P(r1, H, wc)], p);
+    e.effects();
     // aleros por debajo, para que no se vea hueco desde abajo
     e.panel([P(x0, lo - 0.02, w0), P(x0, lo - 0.02, w1), P(x1, lo - 0.02, w1), P(x1, lo - 0.02, w0)], `#e9e4da`);
     if (i) {
@@ -38352,6 +38401,7 @@ vec2 alongWind() {
       m.map(([e, t]) => new H(e, t)),
       [],
     );
+    e.effects(-2);
     for (let t of _) {
       let n = t.map((e) => m[e]);
       for (let t of tE) {
@@ -38359,6 +38409,7 @@ vec2 alongWind() {
         r.length >= 3 && e.panel(r.reverse().map(g), t < 0 ? p : J(p, TT, 0.048));
       }
     }
+    e.effects();
     for (let [t, n] of m.entries()) {
       let r = m[(t + 1) % m.length],
         a = [n];
@@ -38430,11 +38481,15 @@ vec2 alongWind() {
     e.effects();
   }
   function aE(e, t, n, r, i, a = !0, lvF, lvS) {
+    // de noche hay ventanas encendidas, otras en penumbra y otras a oscuras
+    let lvF4 = e.frame.elements,
+      lvK = Math.abs(Math.sin((lvF4[12] + t * 3.1) * 12.9898 + (lvF4[14] + n * 5.7) * 78.233) * 43758.5453) % 1,
+      lvL = lvK < 0.4 ? -0.12 : lvK < 0.62 ? -1 - lvK : -1.9 - lvK;
     if (
       (e
         .box([t, n, 0.053], [1.274, 1.534, 0.166], lvS ?? eE)
         .box([t, n, 0.142], [1.063, 1.364, 0.056], lvF ?? ET)
-        .effects(0, -1.69)
+        .effects(0, lvL)
         .box([t, n, 0.18], [0.97, 1.286, 0.038], `#416063`)
         .effects()
         .box([t, n - 0.792, 0.168], [1.397, 0.15, 0.423], lvS ?? TT),
@@ -39651,7 +39706,8 @@ vec2 alongWind() {
       let f = o * 0.5,
         y = b - l;
       if (
-        (c.panel(
+        (c.effects(S && !m && !LK.cl && !LK.blk ? -1 : 0),
+        c.panel(
           [
             [-f, u - l, 0],
             [f, u - l, 0],
@@ -39660,6 +39716,7 @@ vec2 alongWind() {
           ],
           C,
         ),
+        c.effects(),
         !n ||
           o < 0.5 ||
           (c
@@ -42212,6 +42269,7 @@ void main(){
     for (let t of e) lvOrchard(t);
     return { plants: e, objects: t };
   }
+  var lvPieGeo;
   function uk(e, t) {
     let n = new Map(),
       r = new W(),
@@ -42221,10 +42279,20 @@ void main(){
       refresh: function (a, o, s = 142) {
         for (let e of i) (e.removeFromParent(), e.dispose());
         i.length = 0;
-        let c = new Map();
+        let c = new Map(),
+          lvPies = [];
         for (let r of e.concat(er(a, o))) {
           let e = b(a, o, r.x, r.z);
           if (e > s * s) continue;
+          if (lvQ > 0 && e < 3600 && lvPies.length < 220) {
+            // sombra de contacto al pie: una mancha suave pegada a la pendiente
+            let t = z(r.x, r.z),
+              n = new U(t - z(r.x + 1, r.z), 1, t - z(r.x, r.z + 1)).normalize(),
+              i = (r.hero ? 3.4 : 2.1) * r.scale;
+            lvPies.push(
+              new df().compose(new U(r.x, t + 0.05, r.z).addScaledVector(n, 0.02), new _d().setFromUnitVectors(new U(0, 0, 1), n), new U(i, i, 1)),
+            );
+          }
           let i = e < 484 || (r.hero && e < 2704) ? 0 : e < 3364 ? 1 : 2,
             l = r.seed % (r.kind === `oak` || r.kind === `birch` || r.kind === `bloom` || r.kind in LV_FRUIT || i === 0 ? 4 : 2),
             u = r.kind + i + `_` + l + (r.hero ? `hero` : ``);
@@ -42235,6 +42303,10 @@ void main(){
           let d = c.get(u) ?? [],
             f = new df().makeRotationY(r.seed % _).scale(new U(r.scale, r.scale, r.scale));
           (f.setPosition(r.x, z(r.x, r.z) - (r.z > 144 ? r.scale * 0.265 : 0.1), r.z), d.push(f), c.set(u, d));
+        }
+        if (lvPies.length) {
+          let e = new l_((lvPieGeo ??= new u0(2, 2)), t.shadow, lvPies.length);
+          (lvPies.forEach((t, n) => e.setMatrixAt(n, t)), (e.name = `Sombra al pie`), (e.renderOrder = 1), i.push(e), r.add(e));
         }
         for (let [e, a] of c) {
           let o = n.get(e);
@@ -48277,6 +48349,23 @@ void main(){
  vFogDepth = - mvPosition.z;
  vFogWorld = cameraPosition + transpose(mat3(viewMatrix)) * mvPosition.xyz;
 #endif`),
+        // Color de cine: se aplica a todo lo que se dibuja (cielo, casas, agua y niebla) ya en
+        // color de pantalla. La fuerza va en toneMappingExposure, así no hace falta otra pasada.
+        (e.tonemapping_pars_fragment += `
+vec3 egCine(vec3 c){
+ c=clamp(c,0.,1.);
+ vec3 o=c;
+ float l=dot(c,vec3(.299,.587,.114));
+ c=mix(c,c*c*(3.-2.*c),.42*(1.-.75*smoothstep(.55,.95,l)));
+ c+=vec3(-.016,.002,.03)*(1.-smoothstep(0.,.5,l));
+ c*=mix(vec3(1.),vec3(1.012,1.,.962),smoothstep(.42,.95,l));
+ c=mix(vec3(dot(c,vec3(.299,.587,.114))),c,1.04);
+ return mix(o,clamp(c,0.,1.),toneMappingExposure);
+}`),
+        (e.colorspace_fragment += `
+#ifdef TONE_MAPPING
+ gl_FragColor.rgb=egCine(gl_FragColor.rgb);
+#endif`),
         (e.fog_pars_fragment = `#ifdef USE_FOG
  uniform vec3 fogColor;
  varying float vFogDepth;
@@ -48306,13 +48395,16 @@ void main(){
  float fogFactor = clamp( max( fogBase * fogHeight, fogVeil * fogOn ), 0.0, 1.0 );
  // Distant colour cools a little before it dissolves, like a painted backdrop.
  vec3 fogCool = mix( fogColor, fogColor * vec3( 0.9, 0.97, 1.08 ), smoothstep( 40.0, 260.0, fogDist ) );
+ #ifdef TONE_MAPPING
+ fogCool = egCine( fogCool );
+ #endif
  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogCool, fogFactor );
 #endif`));
     })());
   var TP = ([e, t]) => new U(e, 0, t);
   function EP(e, t, n, r, i, a, o = uM, s = ``) {
     let c = new sx({ canvas: e, antialias: !0, alpha: !1, powerPreference: `high-performance` });
-    ((c.shadowMap.enabled = !0), (c.shadowMap.type = 1));
+    ((c.shadowMap.enabled = !0), (c.shadowMap.type = 1), (c.toneMapping = 5), (c.toneMappingExposure = 0.8));
     let l = nO(),
       u = bx(),
       lvU = u, // Lavado: alias de los uniformes del mundo para el bucle de fotogramas (allí «u» es otra cosa)
@@ -49767,7 +49859,7 @@ void main(){
         fo(),
         po());
       let l = _D(ca, la(), o);
-      if (((ca = l), lvU.push && (f.space === `earth` && !f.inside && !p.active() ? lvU.push.value.copy(f.pos) : lvU.push.value.set(0, -1e4, 0)), lvU.cloudShade && (lvU.cloudShade.value = f.space === `earth` && !f.inside && lvQ > 0 ? (l.weather === 1 ? 0.3 : 0) * (l.light ?? 0) : 0), globalThis.Evergrove?._frame({ dt: o, t: ta, env: l }), be.update(l, ta, f.pos), et?.update(l, o, f.pos, n.motion), Se)) {
+      if (((ca = l), lvU.push && (f.space === `earth` && !f.inside && !p.active() ? lvU.push.value.copy(f.pos) : lvU.push.value.set(0, -1e4, 0)), lvU.cloudShade && (lvU.cloudShade.value = f.space === `earth` && !f.inside && lvQ > 0 ? (l.weather === 1 ? 0.3 : 0) * (l.light ?? 0) : 0), (c.toneMappingExposure = f.inside ? 0.6 : 0.5 + 0.5 * (l.light ?? 1)), lvU.relief && (lvU.relief.value = [0, 0.75, 1][lvQ]), globalThis.Evergrove?._frame({ dt: o, t: ta, env: l }), be.update(l, ta, f.pos), et?.update(l, o, f.pos, n.motion), Se)) {
         let e = p.active() ? 0 : w(f.pos.x, f.pos.z);
         (et && (et.points.visible = e < 0.07),
           e > 0 && ((be.fill.intensity *= 1 - 0.37 * e), (be.sun.intensity *= 1 - 0.54 * e)),
@@ -50023,6 +50115,8 @@ void main(){
             Group: W,
             Mesh: K,
             Vector3: U,
+            Vector2: H, // Agua viva
+            DataTexture: e_, // Agua viva
             Color: G,
             Sprite: lg,
             SpriteMaterial: Sh,
@@ -50053,6 +50147,7 @@ void main(){
           ground: (e, t) => (f.space === `earth` && !f.inside ? z(e, t) : 0),
           floor: () => (f.inside && f.lvFloor ? { stairs: !!f.lvFloor.stair, upstairs: !!R?.alto, attic: Ct === `alto`, church: Ct === `church` } : null),
           uniforms: () => u,
+          cielo: () => lvSkyU(), // sol y colores del cielo, para que el agua los refleje
           // Mascota: piezas para dibujar el compañero desde un plugin (mismo estilo que el de siempre).
           pet: {
             Shape: Y,

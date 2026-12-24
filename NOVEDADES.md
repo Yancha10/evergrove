@@ -2,6 +2,12 @@
 
 Resumen para probar y para quien siga trabajando en el código (ver también `LAVADO.md`).
 
+## Aspecto de cine
+- Color: `egCine` en `evergrove.js`, aplicado en pantalla a todo (cielo, niebla, agua); la fuerza va en `toneMappingExposure`.
+- Relieve: `brush.x` negativo marca el material (`-1` sillar de granito, `-2` teja). Uniforme `relief`: 0 en calidad baja.
+- `src/plugins/pies-de-casa.js`: sombra de contacto de las casas y tendales. La de los árboles está en `uk`.
+- `src/plugins/agua-viva.js`: olas, reflejo, fondo y espuma en el Miño, el encoro y la ría. En calidad baja no actúa.
+
 ## Arreglos
 - La escalera al piso de arriba funciona en todas las casas de dos plantas y en la iglesia
   (los muebles tapaban el hueco). Al pie aparece «Subir al piso de arriba» o «Subir por la
