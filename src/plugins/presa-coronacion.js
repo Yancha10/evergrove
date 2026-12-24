@@ -219,15 +219,22 @@
         V = new T.Vector3(),
         cero = new T.Matrix4().makeScale(0, 0, 0);
       let quitados = 0;
+      // la coronación y su prolongación hasta cada orilla (carretera y bordes)
+      let lim = null;
       function sobreLaCoronacion(x, y, z) {
         if (y < RES - 1 || y > TOP + 14) return !1;
+        lim ??= (() => {
+          const e = globalThis.__LV_RS?.extremos?.() ?? [];
+          return [-(e[0]?.len ?? 0) - 1.5, L + (e[1]?.len ?? 0) + 1.5];
+        })();
         const n = nearest(x, z);
-        return n.a > 2 && n.a < L - 2 && Math.abs(n.s) < 6.5;
+        return n.a > lim[0] && n.a < lim[1] && Math.abs(n.s) < 6.5;
       }
+      // Se vuelve a mirar una malla cuando el juego cambia sus ejemplares (las arboledas y la hierba
+      // se recolocan al moverse por el mundo), por eso se guarda la versión de sus matrices.
       function limpiar() {
         lv.scene?.()?.traverse?.((o) => {
-          if (!o.isInstancedMesh || o.parent === group || vistos.get(o) === o.count) return;
-          vistos.set(o, o.count);
+          if (!o.isInstancedMesh || o.parent === group || vistos.get(o) === o.instanceMatrix.version) return;
           o.updateMatrixWorld?.();
           let tocado = !1;
           for (let i = 0; i < o.count; i++) {
@@ -244,6 +251,7 @@
             o.instanceMatrix.needsUpdate = !0;
             o.computeBoundingSphere?.();
           }
+          vistos.set(o, o.instanceMatrix.version);
         });
       }
 

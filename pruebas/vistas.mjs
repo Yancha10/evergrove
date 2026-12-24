@@ -216,24 +216,32 @@ for (const t of pedidos) {
       [`coronacion`, 5608, 1053, 0, -205.1, [5705, -206, 1040]],
       // desde la coronación, asomándose hacia el embalse y hacia el vacío de aguas abajo
       [`coronacion-embalse`, 5620, 1049, 0, -205, [5560, -212, 960]],
-      [`coronacion-vacio`, 5620, 1049, 0, -205, [5640, -300, 1150]],
+      [`coronacion-vacio`, 5620, 1049, 0, -205, null, `vacio`],
     ];
     await d.evaluar(() => Evergrove.api.go(`embalse`));
     await d.esperar(2000);
     const notas = [];
-    for (const [nombre, px, pz, h, y, mira] of vistas) {
+    for (const [nombre, px, pz, h, y, mira, especial] of vistas) {
       const llego = await d.evaluar(
-        (px, pz, h, y, m) => {
-          const lv = Evergrove.api.lv, llego = lv.teleport(px, pz, 0);
+        (px, pz, h, y, m, especial) => {
+          const lv = Evergrove.api.lv;
+          let cx = px, cz = px, cy = null, look = m, llego;
+          if (especial === `vacio`) {
+            // asomado a la baranda de aguas abajo, mirando el paramento y el río al fondo
+            const G = __LV_PRESA, n = G.nearest(px, pz), p = G.along(n.a);
+            llego = lv.teleport(p.x - p.nx * 1.5, p.z - p.nz * 1.5, 0);
+            ((cx = p.x + p.nx * 4.4), (cz = p.z + p.nz * 4.4), (cy = G.TOP + 1.7));
+            look = [p.x + p.nx * 45, G.TOP - 75, p.z + p.nz * 45];
+          } else ((llego = lv.teleport(px, pz, 0)), (cx = px), (cz = pz));
           lv.scene().onBeforeRender = () => {
-            const cam = lv.camera(), g = lv.ground(px, pz);
-            cam.position.set(px, y ?? (Number.isFinite(g) ? g : -200) + h, pz);
-            cam.lookAt(...m);
+            const cam = lv.camera(), g = lv.ground(cx, cz);
+            cam.position.set(cx, cy ?? y ?? (Number.isFinite(g) ? g : -200) + h, cz);
+            cam.lookAt(...look);
             cam.updateMatrixWorld(!0);
           };
           return llego;
         },
-        px, pz, h, y, mira,
+        px, pz, h, y, mira, especial ?? null,
       );
       if (d.page) {
         await d.page.waitForTimeout(8000);
