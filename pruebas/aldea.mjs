@@ -3,7 +3,7 @@
 //   · andando se entra por la puerta de cada edificio y se vuelve a salir
 //   · se nada hacia arriba y abajo, y desde lo alto se sale a la superficie
 // Uso: node tools/build.mjs && node pruebas/aldea.mjs [--movil|--escritorio]
-//      EVERGROVE_MOTOR=jsdom lo hace sin navegador (sin capturas). EVERGROVE_ALDEA=capturas|recorrido solo una parte.
+//      EVERGROVE_MOTOR=jsdom lo hace sin navegador (sin capturas). EVERGROVE_ALDEA=capturas|recorrido|rincones solo una parte (rincones: la cámara, antes y después).
 // Con EVERGROVE_IMPRIMIR=1 las capturas salen también en el registro (base64), como en vistas.mjs.
 import { mkdirSync, readFileSync } from "node:fs";
 import * as navegador from "./lib/navegador.mjs";
@@ -16,6 +16,12 @@ const pedidos = process.argv.includes(`--movil`) ? [`movil`] : process.argv.incl
 const dir = new URL(`./resultados/aldea/`, import.meta.url);
 mkdirSync(dir, { recursive: true });
 const almacen = { "evergrove:ajustes": JSON.stringify({ quality: process.env.EVERGROVE_CALIDAD ?? `medium`, hour: 13, weather: 0 }) };
+// Rincones donde la cámara se pegaba al muro y dejaba de verse al paseante: [sitio, x, z, hacia dónde mira]
+const RINCONES = [
+  [`pescador`, -3.4, 8.1, 0], [`taberna`, -9.3, 22.4, 3.14], [`costureira`, -3.5, 27.7, 3.93], [`forno`, -3.3, 38.7, 3.14],
+  [`lareira`, 4.4, 9.1, 1.57], [`escola`, 9.6, 18.7, 4.71], [`balcon`, 3.7, 31.6, 3.14], [`adega`, -19.7, 15.7, 3.14],
+  [`ferraria`, -21.2, 22.3, 5.5], [`muino`, 46.7, 48.9, 1.57], [`campanario`, -8.25, 63.9, 1.57], [`igrexa`, 3.6, 63.8, 4.71],
+];
 let fallos = 0;
 const mal = (t) => (fallos++, console.log(`  ✗ ${t}`)),
   bien = (t) => console.log(`  ✓ ${t}`);
@@ -44,7 +50,7 @@ for (const t of pedidos) {
   const ini = await d.evaluar(() => ({ ms: Evergrove.lugares.buildMs, tris: Evergrove.lugares.tris, solidos: Evergrove.aldea.solidos }));
   console.log(`  · ${ini.tris} triángulos, ${ini.solidos} sólidos, construida en ${ini.ms} ms`);
 
-  if (parte !== `capturas`) {
+  if (!parte || parte === `recorrido`) {
     // 1. a pie: relleno por inundación con las mismas cuentas que usa el juego
     const r = await d.evaluar(() => {
       const A = Evergrove.aldea, O = A.origen, S = 0.4, L = A.libre;
@@ -110,6 +116,16 @@ for (const t of pedidos) {
     malos.length ? mal(`puertas: ${malos.join(` | `)}`) : bien(`se entra y se sale andando por las ${ed.length} puertas`);
     console.log(`  · distancia de la cámara dentro: ${cam.join(`, `)}`);
 
+    // 2b. en los rincones la cámara no se pega a la nuca
+    const lejosCam = () => d.evaluar(() => { const c = Evergrove.api.lv.camera().position, p = Evergrove.player(); return Math.hypot(c.x - p.x, c.y - p.y - 1.85, c.z - p.z); });
+    const pegada = [];
+    for (const [id, x, z, c] of RINCONES) {
+      await poner(x, z, c);
+      const r = await lejosCam();
+      if (r < 2.6) pegada.push(`${id} ${r.toFixed(1)}`);
+    }
+    pegada.length ? mal(`la cámara se pega en: ${pegada.join(`, `)}`) : bien(`en ${RINCONES.length} rincones se ve siempre al paseante`);
+
     // 3. ocho direcciones desde la plaza, sin quedarse clavado
     const pasos = [];
     for (let i = 0; i < 8; i++) {
@@ -170,7 +186,8 @@ for (const t of pedidos) {
     // 8. salir desde cualquier punto al llegar arriba
     await poner(-40, 45, 0);
     await nadar(1, 7500);
-    const s1 = await estado();
+    const s1 = await estado(), camArriba = await lejosCam();
+    (camArriba > 2.6 ? bien : mal)(`flotando arriba la cámara queda a ${camArriba.toFixed(1)} m`);
     const tx = await d.evaluar(() => { const a = document.querySelector(`.action`), t = a && !a.hidden ? a.textContent.trim() : ``; /Salir a la superficie/.test(t) && a.click(); return t; });
     await d.esperar(800);
     const s2 = await d.evaluar(() => ({ on: Evergrove.lugares.on, p: Evergrove.player(), caja: document.querySelector(`.lv-nadar`).hidden }));
@@ -190,6 +207,14 @@ for (const t of pedidos) {
       for (let i = 0; i < b64.length; i += 3000) console.log(b64.slice(i, i + 3000));
       console.log(`@@FIN@@`);
     };
+    if (parte === `rincones`)
+      for (const [n, x, z, c] of RINCONES)
+        for (const antes of [true, false]) {
+          await d.evaluar((si) => (Evergrove.aldea.camaraVieja(si), true), antes);
+          await poner(x, z, c);
+          await d.esperar(1500);
+          await foto(`${n}-${antes ? `antes` : `despues`}`);
+        }
     const W = -Math.PI / 2, EE = Math.PI / 2;
     // [nombre, x, z, hacia dónde mira, segundos nadando hacia arriba, ms andando]
     const vistas = [
@@ -219,7 +244,7 @@ for (const t of pedidos) {
       [`22-horreos`, -29, 31, W, 0, 0],
       [`23-garganta`, 28, 88, 0, 0, 0],
     ].filter((v) => !process.env.EVERGROVE_VISTAS || process.env.EVERGROVE_VISTAS.split(`,`).some((x) => v[0].includes(x)));
-    for (const [n, x, z, c, up, w] of vistas) {
+    for (const [n, x, z, c, up, w] of parte === `rincones` ? [] : vistas) {
       await poner(x, z, c);
       if (up) await nadar(1, up * 1000);
       if (n.includes(`campana`)) await nadar(-1, 1500);

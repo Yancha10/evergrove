@@ -40439,6 +40439,7 @@ vec2 alongWind() {
               ((this.lvAlza = t ? q : l + (q - l) * (1 - Math.exp(-e * (q > l ? 9 : 2.2)))), this.lvAlza < 0.004 && (this.lvAlza = 0));
               this.lvAlza && (a.copy(w(P + this.lvAlza)), (lvD = lvLibre(a)));
             } else this.lvAlza = 0;
+            Q && this.lvDeck.libre?.encuadre && (lvD = this.lvDeck.libre.encuadre(this, i, a, P, o, lvD, e, t)); // Aldea: sube o mira a través del muro antes que pegarse
             o = lvD;
             return (
               (this.currentDistance = Math.min(
