@@ -2,6 +2,12 @@
 
 Resumen para probar y para quien siga trabajando en el código (ver también `LAVADO.md`).
 
+## Parcelas en los cementerios
+- `lvCemSlots` en `evergrove.js`: 34 parcelas en Burgueira, 24 en As Eiras y 12 en Belesar, a 3,6 m o más (el mundo de todos pide 3,5). `lvParcelas`, `lvParcelaEn`, `lvVerParcela`; en la API, `memorials.parcelas(k)`, `verParcela(p)` y `move(id, x, z, yaw)`.
+- `src/plugins/cementerios.js`: bordillos, farolillos, bancos, libro de la puerta y «Dónde descansa» en la ficha. `E.cementerios.elegir(k)` mira también en la nube qué parcelas están ocupadas.
+- `crear-rapido.js` pregunta el cementerio; `nube-recuerdos.js`, si la parcela ya es de otro, busca otra en el mismo.
+- Prueba: `node pruebas/sin-navegador.mjs cementerios`.
+
 ## Cámara, mascota al nadar y lápidas en la franja
 - `camera()` en `evergrove.js`: `lvGiro`/`lvGiroA` giran la vista cuando detrás no hay sitio (sentado, hasta media vuelta; andando, poco).
 - `lvFlota` en el compañero: flota donde hay agua. `lvCostura`: distancia a donde el mundo da la vuelta; `lvPon` repite allí la lápida al otro lado y `recuerdos-de-todos.js` pide también lo de enfrente.

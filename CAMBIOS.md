@@ -5,6 +5,12 @@ Cada vez que se publique algo, una línea aquí: `- HH:MM Título: qué cambia p
 de nadie y sin contar por dónde va la seguridad. `tools/build.mjs` lo mete en la app y avisa si falta el día de hoy.
 
 ## 2026-12-24
+- 23:46 Cementerios de Burgueira, As Eiras y Belesar con recuerdos de verdad: cada mascota tiene su parcela con bordillo, flores y un farolillo que se enciende al anochecer.
+- 23:46 Al crear un recuerdo eliges en qué cementerio descansará, o si prefieres dejarlo donde estás.
+- 23:46 Desde la ficha de tu mascota puedes llevarla a otro cementerio cuando quieras.
+- 23:46 Un libro junto a la puerta de cada cementerio cuenta quién descansa allí, te lleva a verlo y dice cuántas parcelas quedan.
+- 23:46 Al poner una lápida dentro de un cementerio se coloca sola en la parcela libre más cercana.
+- 23:46 El cementerio de Burgueira ya sale en la lista del mapa.
 - 19:21 Cámara: con una pared detrás gira y busca sitio, así que ya no desaparece tu viajero en las puertas, dentro de las casas ni en los bancos de las cuevas.
 - 19:21 Tu mascota nada a tu lado con la cabeza fuera, en vez de ir por el fondo.
 - 19:21 Se pueden poner lápidas también en el monte abierto que rodea el mapa.

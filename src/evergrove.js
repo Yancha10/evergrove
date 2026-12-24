@@ -540,6 +540,8 @@
           ice: `Altos de la Aurora`,
           pool: `Oasis del Ocre`,
           burg: `Burgueira`,
+          eiras: `As Eiras`,
+          belesar: `Belesar`,
           star: `La pequeña Vega`,
           moon: `Jardín de la Luna`,
           nacre: `Nácar`,
@@ -36432,7 +36434,30 @@ vec2 alongWind() {
       } catch {}
     return 0;
   }
+  // Parcelas de los tres cementerios: { id, k, x, z, yaw }
+  var lvParcelasL = null;
+  function lvParcelas(k) {
+    lvParcelasL ??= nt.map((e) => ({ id: e.id, k: e.region === `burg` ? `burgueira` : e.region, x: e.anchor[0], z: e.anchor[2], yaw: e.yaw }));
+    return k ? lvParcelasL.filter((e) => e.k === k) : lvParcelasL;
+  }
+  function lvParcelaEn(x, z, r = 0.6) {
+    if (!lvCemIn(x, z, 3) && !lvCampoDe(x, z, 3)) return null;
+    let n = null,
+      m = r;
+    for (let e of lvParcelas()) {
+      let t = Math.hypot(e.x - x, e.z - z);
+      t < m && ((m = t), (n = e));
+    }
+    return n;
+  }
+  // ¿descansa ya alguien ahí? (los de muestra y los que hay puestos)
+  function lvParcelaCon(e, r) {
+    return fF.find((t) => t.plot === e.id) ?? r.find((t) => Math.hypot(t.x - e.x, t.z - e.z) < 2.5)?.memorial ?? null;
+  }
   function mC(e, t, n, r) {
+    let lvP = lvParcelaEn(e, t);
+    if (lvP) return lvParcelaCon(lvP, r) ? `Aquí no: este sitio ya es de otra mascota` : ``;
+    if (lvCemIn(e, t, 0.5) || lvCampoDe(e, t, 0.5)) return `En el cementerio, cada uno tiene su parcela. Acércate a una libre`;
     if (Er(e, t, [], !1) || (lvFranja(e, t) && lvAgua(e, t) != null)) return `Aquí no: hay agua, roca, un muro o un edificio`;
     // justo donde el mundo da la vuelta no: se vería a un lado y se tocaría en el otro
     if (Math.min(...lvCostura(e, t).map(Math.abs)) < 6) return `Aquí no: da unos pasos más y prueba otra vez`;
@@ -36457,7 +36482,7 @@ vec2 alongWind() {
     return ``;
   }
   function hC(e, t, n, r, i, a, o, s = !1) {
-    let c = ii(e, t);
+    let c = lvParcelaEn(e, t)?.id.split(`-`)[0] ?? ii(e, t);
     return {
       x: e,
       z: t,
@@ -38746,9 +38771,20 @@ vec2 alongWind() {
           yaw: Math.round(Math.atan2(s, c) * 1e3) / 1e3,
         });
       };
-    for (let e = 0; e < 12; e++) for (let n of [-1, 1]) t(n * 3.05, 2.6 + e * 2.1, -n, 0);
-    for (let e = 0; e < 11; e++) for (let n of [-3.75, -1.75, 1.75, 3.75]) t(n, 31.6 + e * 2.1, 0, -1);
-    for (let e = 0; e < 7; e++) for (let n of [-3.75, -1.75, 1.75, 3.75]) t(n, 58.6 + e * 2.1, 0, -1);
+    // separadas 3,7 m: en el mundo de todos cada recuerdo necesita ese hueco alrededor
+    for (let e = 0; e < 7; e++) for (let n of [-1, 1]) t(n * 3.05, 2.6 + e * 3.7, -n, 0);
+    for (let e = 0; e < 6; e++) for (let n of [-1, 1]) t(n * 2.75, 32.2 + e * 3.8, 0, -1);
+    for (let e = 0; e < 4; e++) for (let n of [-1, 1]) t(n * 2.75, 58.8 + e * 3.7, 0, -1);
+    // As Eiras y Belesar: hileras en cada rellano, mirando a la puerta; la primera, de espaldas a su muro
+    for (let k of [`eiras`, `belesar`]) {
+      let c = LVCAMPOS[k],
+        n = 0;
+      for (let t of k === `eiras` ? [1.9, 6.9, 14.6, 18.3, 25.4, 29.1] : [1.9, 6.4, 10.1])
+        for (let r of k === `eiras` ? [-3.4, 3.4, -7.1, 7.1] : [-3.2, 3.2, -6.9, 6.9]) {
+          let [i, a] = lvCampoXZ(c, r, t);
+          e.push({ id: k + `-` + String(++n).padStart(2, `0`), region: k, anchor: [Math.round(i * 10) / 10, 0, Math.round(a * 10) / 10], yaw: Math.round(Math.atan2(-c.D[0] * (t < 2 ? -1 : 1), -c.D[1] * (t < 2 ? -1 : 1)) * 1e3) / 1e3 });
+        }
+    }
     return e;
   }
   function lvCemMesh(e, t, n) {
@@ -39195,17 +39231,7 @@ vec2 alongWind() {
             r() < 0.4 && c.oval([u - e * 0.68, y + 0.2, v + (r() - 0.5) * 0.4], [0.09, 0.1, 0.09], FL[Math.floor(r() * FL.length)], void 0, 6);
           }
       }
-      // sepulturas de granito a los lados del paseo; en el césped queda sitio libre
-      for (let v = v0 + 1.6; v < v1 - (fin ? 4.2 : 1.2); v += 2.3)
-        for (let e of [-1, 1]) {
-          if (r() < 0.22) continue;
-          let u = e * 3.5,
-            col = J(`#8f8b84`, `#cfcac0`, r());
-          (B(u, v, 2, 0.95, h, 0.36, col), B(u, v, 1.8, 0.78, h + 0.36, 0.08, J(`#5b5b5a`, `#e2ded5`, r())));
-          (B(u + e * 0.92, v, 0.14, 0.85, h + 0.3, 0.75, col), B(u + e * 0.92, v, 0.12, 0.12, h + 1.05, 0.62, GL), B(u + e * 0.92, v, 0.12, 0.42, h + 1.38, 0.12, GL));
-          for (let i = 0; i < 4; i++) c.oval([u - e * 0.6 + r() * 0.3, h + 0.54, v + (r() - 0.5) * 0.5], [0.11, 0.1, 0.11], FL[Math.floor(r() * FL.length)], void 0, 6);
-          (obj(S * (u - 0.55), v, 0.5, 0.6), obj(S * (u + 0.55), v, 0.5, 0.6));
-        }
+      // las parcelas de los recuerdos las dibuja src/plugins/cementerios.js
       // escalera al rellano siguiente, con su muro de contención
       let nx = q.pisos[pi + 1];
       if (nx) {
@@ -48955,6 +48981,7 @@ vec3 egCine(vec3 c){
       (f.bike && wi(!1), k.chime(), xn.start(e, () => void ne(e)));
     }
     let Cn = fC(),
+      lvPq = null,
       Tn = !1,
       En = ``,
       er = new W(),
@@ -49014,10 +49041,14 @@ vec3 egCine(vec3 c){
     function sr() {
       if (!Tn) return;
       (ir.copy(f.pos).addScaledVector(f.facing, 2.6),
-        (ir.y = z(ir.x, ir.z)),
+        (lvPq = null));
+      // en un cementerio salta sola a la parcela libre más cercana
+      let lvPc = lvParcelaEn(ir.x, ir.z, 3.2);
+      lvPc && !lvParcelaCon(lvPc, Cn) && ((lvPq = lvPc), ir.set(lvPc.x, 0, lvPc.z));
+      ((ir.y = z(ir.x, ir.z)),
         (En = mC(ir.x, ir.z, St.values(), Cn)),
         tr.position.copy(ir),
-        (tr.rotation.y = Math.atan2(-f.facing.x, -f.facing.z)));
+        (tr.rotation.y = lvPq ? lvPq.yaw : Math.atan2(-f.facing.x, -f.facing.z)));
       let e = En ? 0xf08a7a : 0x9fe0a8;
       (nr.material.color.setHex(e), rr.material.color.setHex(e));
     }
@@ -49731,6 +49762,23 @@ vec3 egCine(vec3 c){
         fo(),
         po());
     }
+    // Dónde ponerse para ver una parcela del cementerio: delante, dentro del recinto y con sitio para los pies
+    function lvAnteParcela(e) {
+      let n = Math.sin(e.yaw),
+        r = Math.cos(e.yaw),
+        q = (e, t) => lvCemIn(e, t, -0.45) || lvCampoDe(e, t, -0.45),
+        i;
+      for (let t of [3, 2.6, 2.2, 1.9])
+        for (let a of [0.7, -0.7, 1.7, -1.7, 0]) {
+          let o = new U(e.x + n * t - r * a, 0, e.z + r * t + n * a);
+          if (((i ??= o), q(o.x, o.z) && Math.abs(z(o.x, o.z) - z(e.x, e.z)) < 0.4 && f.can(o))) return [o, new U(e.x - o.x, 0, e.z - o.z).normalize()];
+        }
+      return [i, new U(-n, 0, -r)];
+    }
+    // algo desde arriba, para ver por encima de los recuerdos de la hilera de atrás
+    function lvVerParcela(e) {
+      (ao(`earth`, ...lvAnteParcela(e)), (f.pitch = 0.55), (f.distance = f.currentDistance = 4.4), f.camera(1, !0));
+    }
     function oo(e) {
       if ((V?.close(), (f.lvDeck = void 0), typeof e == `object`)) {
         let t = se(e.plot);
@@ -49750,12 +49798,17 @@ vec3 egCine(vec3 c){
         let [n, , r] = t.anchor,
           i = new U(-Math.sin(t.yaw), 0, -Math.cos(t.yaw));
         ro(`earth`);
+        if (lvParcelaEn(n, r)) {
+          lvVerParcela({ x: n, z: r, yaw: t.yaw });
+          return;
+        }
         let a = new U().crossVectors(i, new U(0, 1, 0)),
           o = [-1.42, 1.42, -0.92, 0.92, 0].map((e) => new U(n, 0, r).addScaledVector(i, -2.92).addScaledVector(a, e));
         (ao(`earth`, o.find((e) => f.can(e)) ?? o[4], i), (f.pitch = 0.16), (f.distance = 4.62), f.camera(1, !0));
       } else if (e === `home`) ao(`earth`, TP(mt));
       else if (e === `ridge`) ao(`earth`, TP([-78, -79]), new U(-0.43, 0, -0.9));
       else if (e === `dunes`) ao(`earth`, TP([83, 51]), new U(0.88, 0, -0.47));
+      else if (e === `cem-burgueira`) (ao(`earth`, TP(lvCemXZ(-1.7, -5.5)), new U(LVCEM_D[0], 0, LVCEM_D[1])), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
       else if (e === `lake`) ao(`earth`, TP([gt.x, 0.65]));
       else if (e === `portal`) ao(`earth`, TP([ht[0], ht[1] + 3.3]));
       else if (e === `belesar`) (ao(`earth`, TP([4526, 5213]), new U(-0.87, 0, 0.49)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
@@ -50644,10 +50697,13 @@ vec3 egCine(vec3 c){
             drop: lvQuita,
           },
           // Cambia de sitio un recuerdo propio (si en la nube ese hueco ya era de otra familia)
-          move(e, t, n) {
+          move(e, t, n, i) {
             let r = Cn.find((t) => t.memorial.id === e);
-            r && ((Cn = Cn.map((e) => (e === r ? { ...e, x: t, z: n } : e))), pC(Cn), ar());
+            r && ((Cn = Cn.map((e) => (e === r ? { ...e, x: t, z: n, yaw: Number.isFinite(i) ? i : e.yaw } : e))), pC(Cn), ar());
           },
+          // Parcelas de un cementerio y quién descansa en cada una (null si está libre)
+          verParcela: (e) => lvVerParcela(e),
+          parcelas: (e) => lvParcelas(e).map((e) => ({ ...e, y: z(e.x, e.z), quien: lvParcelaCon(e, Cn) })),
           get: (e) => Cn.find((t) => t.memorial.id === e)?.memorial,
           restyle(e) {
             let t = Cn.find((t) => t.memorial.id === e.id);
@@ -50662,6 +50718,7 @@ vec3 egCine(vec3 c){
               i = t.memorial.look?.size ?? 1,
               a = new U(t.x + n * 2.6 * i - r * 2.1, 0, t.z + r * 2.6 * i + n * 2.1),
               o = new U(t.x + r * 1.6 - a.x, 0, t.z - n * 1.6 - a.z).normalize();
+            if (lvParcelaEn(t.x, t.z)) return lvVerParcela(t);
             (f.reset(f.space, a, o), (f.distance = f.currentDistance = 3.6 + i), (f.pitch = 0.36));
           },
         },
@@ -51589,9 +51646,11 @@ vec3 egCine(vec3 c){
     );
   }
   (E5(), be(), Tt());
-  function iF(e) {
+  function iF(e, i) {
     let t = se(e);
     if (t) return le(t);
+    // los puestos a mano: su cementerio y su parcela de ahora, o al aire libre
+    if (e.includes(`-libre-`)) return globalThis.Evergrove?.cementerios?.donde(i) ?? `Al aire libre`;
     let n = e.split(`-`)[0],
       r = n === `lake` ? `Lago del Roble` : ct[n];
     return r ? r + ` · Parcela ` + e.split(`-`).at(-1) : `Jardín`;
@@ -51637,7 +51696,7 @@ vec3 egCine(vec3 c){
     function y(e) {
       let n = a(`article`, ``, `match`),
         r = o(e.name, () => void v(e), void 0, `memory`);
-      (r.caption.append(a(`small`, e.species), a(`small`, iF(e.plot), `match-address`)),
+      (r.caption.append(a(`small`, e.species), a(`small`, iF(e.plot, e.id), `match-address`)),
         r.prepend(t.portrait(e)),
         n.append(r));
       let i = a(`div`, ``, `match-links`);
@@ -51818,8 +51877,8 @@ vec3 egCine(vec3 c){
       [`moon-01`, `Lúa`, `Gata`, `A cada ventana le dejaste una luna.`, `garden`],
       [`moon-02`, `Chisco`, `Hámster`, `Oías el cajón de las pipas desde la otra punta de casa.`, `nest`],
       [`burg-01`, `Fento`, `Perro`, `Siempre parabas a esperarme al final de la cuesta.`, `stump`],
-      [`burg-03`, `Serea`, `Tortuga`, `En la laja más tibia del patio aún hay sitio para ti.`, `fountain`],
-      [`burg-10`, `Xesta`, `Periquita`, `Tu silbido se mezclaba con las campanas.`, `nest`],
+      [`burg-04`, `Serea`, `Tortuga`, `En la laja más tibia del patio aún hay sitio para ti.`, `fountain`],
+      [`burg-07`, `Xesta`, `Periquita`, `Tu silbido se mezclaba con las campanas.`, `nest`],
       [`ice-03`, `Néboa`, `Husky`, `Te tumbabas en la nieve hasta que se encendían las farolas.`, `crystal`],
       [`pool-03`, `Duna`, `Gato`, `Las macetas también eran tu jardín.`, `clay`],
       [`star-03`, `Ronsel`, `Conejo`, `A veces los cometas tienen las orejas largas.`, `moonstone`],
@@ -51838,7 +51897,39 @@ vec3 egCine(vec3 c){
       design: i,
       offerings: [],
     })),
-    uF = cF.concat(lF),
+    // Los de los tres cementerios: de ejemplo, para que nadie entre en un sitio vacío
+    lvCF = [
+      [`burg-02`, `Canela`, `Perra`, `Ladrabas al panadero y luego le pedías un trozo.`, `heart`, `rosa`, 9],
+      [`burg-09`, `Moucho`, `Gato`, `Tenías una silla en cada casa de la aldea.`, `stone`, `granito`, 14],
+      [`burg-12`, `Trasno`, `Hurón`, `Aún aparecen calcetines donde los guardabas.`, `lantern`, `arenisca`, 6],
+      [`burg-15`, `Estrela`, `Perra`, `Subías al monte antes que el sol.`, `statue`, `marmol`, 13],
+      [`burg-18`, `Pinga`, `Coneja`, `Movías la nariz cuando llovía.`, `tree`, `arenisca`, 7],
+      [`burg-23`, `Lúpulo`, `Perro`, `Guardabas la puerta y a todos los de dentro.`, `angelwing`, `marmol`, 12],
+      [`eiras-01`, `Mareiro`, `Perro`, `Volvías de la playa con media arena en el pelo.`, `statue`, `arenisca`, 13],
+      [`eiras-02`, `Noa`, `Gata`, `Dormías en la barca hasta que olía a pescado.`, `heart`, `marmol`, 15],
+      [`eiras-04`, `Anduriña`, `Canaria`, `Cantabas más fuerte cuando soplaba el nordés.`, `nest`, `arenisca`, 8],
+      [`eiras-05`, `Curro`, `Perro`, `Ninguna pelota llegó entera al otro lado del río.`, `bench`, `granito`, 11],
+      [`eiras-10`, `Xiana`, `Gata`, `Desde esta cuesta se ve tu ventana.`, `garden`, `rosa`, 16],
+      [`eiras-13`, `Balea`, `Pez`, `La más pequeña de casa, con el nombre más grande.`, `fountain`, `marmol`, 3],
+      [`eiras-17`, `Rolda`, `Perra`, `Contabas a la familia cada noche antes de dormir.`, `temple`, `granito`, 14],
+      [`belesar-01`, `Godello`, `Perro`, `En la vendimia llevabas tú la cuenta de los cestos.`, `stump`, `granito`, 12],
+      [`belesar-02`, `Mencía`, `Gata`, `La sombra de la parra era tuya.`, `garland`, `rosa`, 15],
+      [`belesar-04`, `Socalco`, `Tortuga`, `Tardabas un verano en bajar al río.`, `stone`, `arenisca`, 27],
+      [`belesar-07`, `Ribeira`, `Perra`, `Esperabas la barca aunque no viniera nadie.`, `lantern`, `marmol`, 13],
+    ].map(([e, t, n, r, i, a, o], s) => ({
+      ...cF[1],
+      id: `c3a1f0de-7b52-4e1f-9c44-0000000000` + String(s + 10),
+      plot: e,
+      name: t,
+      species: n,
+      epitaph: r,
+      design: i,
+      look: { material: a, garden: `silvestres`, bloom: 0.5 },
+      born: String(2023 - o) + `-05-12`,
+      died: `2023-10-02`,
+      offerings: [],
+    })),
+    uF = cF.concat(lF, lvCF),
     dF = [
       [`oak-s-1`, `Sombra`, `Perro`, `Contaba cuatro pisadas detrás de las mías.`, `stump`],
       [`oak-s-2`, `Faísca`, `Gata`, `Dormías al borde de mi libro hasta que apagaba la luz.`, `garden`],
@@ -53521,7 +53612,7 @@ vec3 egCine(vec3 c){
         n.fillText(`«` + (e.epitaph || `Siempre a nuestro lado`) + `»`, 600, 1250, 1e3),
         (n.font = `34px Georgia, serif`),
         (n.fillStyle = `#6b5d52`),
-        n.fillText(iF(e.plot), 600, 1360, 1e3),
+        n.fillText(iF(e.plot, e.id), 600, 1360, 1e3),
         (n.font = `600 40px Georgia, serif`),
         (n.fillStyle = `#3f6e66`),
         n.fillText(`Evergrove`, 600, 1470));
@@ -53569,7 +53660,7 @@ vec3 egCine(vec3 c){
         a(`p`, e.species + (e.nickname ? ` · «` + e.nickname + `»` : ``) + (i ? ` · ` + i : ``), `kind`),
       ),
       e.epitaph && r.append(a(`blockquote`, e.epitaph)),
-      r.append(a(`p`, iF(e.plot), `muted`)),
+      r.append(a(`p`, iF(e.plot, e.id), `muted`)),
       Q.append(r),
       n && n.role === `owner` && Q.append(o(`Personalizar su memorial`, () => yL(n), `leaf`, `primary`)),
       // Esencial: los plugins añaden aquí su parte de la ficha (enlace, su voz, su vida...).
@@ -53706,6 +53797,7 @@ vec3 egCine(vec3 c){
       s(`San Bartolomé das Eiras`, `pin`, () => $?.places.church(`eiras`)),
       s(`San Bartolomeu de Belesar`, `pin`, () => $?.places.church(`belesar`)),
       s(`Ponte colgante de Acevedo`, `pin`, () => $?.go(`colgante`)),
+      s(`Cemiterio da Burgueira`, `leaf`, () => $?.go(`cem-burgueira`)),
       s(`Cemiterio das Eiras`, `leaf`, () => $?.go(`cem-eiras`)),
       s(`Cemiterio de Belesar`, `leaf`, () => $?.go(`cem-belesar`)),
       s(`Cuevas del hormiguero`, `leaf`, () => $?.places.realm(`anthill`)),

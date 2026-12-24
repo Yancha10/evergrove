@@ -36,10 +36,10 @@
         [`noche`, `Noche`, `#414868`],
       ];
 
-      function crear() {
+      function crear(en) {
         const tope = R.cupo?.();
         if (tope) return ui.notify(tope);
-        const d = { name: ``, species: `Perro`, design: `stone`, material: `arenisca`, epitaph: ``, image: null };
+        const d = { name: ``, species: `Perro`, design: `stone`, material: `arenisca`, epitaph: ``, image: null, sitio: typeof en === `string` ? en : void 0 };
         let paso = 0;
         const pintar = () => {
           const c = ui.show(`Crear su recuerdo`);
@@ -97,15 +97,32 @@
             const l = ui.el(`label`, `Unas palabras para su piedra (opcional)`),
               w = ui.el(`input`);
             ((w.maxLength = 120), (w.value = d.epitaph), (w.placeholder = `Siempre a nuestro lado`), (w.oninput = () => (d.epitaph = w.value)), l.append(w));
-            c.append(l, ui.el(`p`, `Su recuerdo se colocará en un sitio libre cerca de ti, con espacio alrededor para visitarlo. Luego podrás añadir más fotos, su historia, su sonido, flores y adornos.`, `muted`));
+            c.append(l);
+            // Dónde descansará: una parcela en uno de los cementerios o aquí mismo, al aire libre
+            const C = E.cementerios;
+            if (C) {
+              const chips = ui.el(`div`, ``, `lv-chips`),
+                nota = ui.el(`p`, ``, `muted`);
+              const texto = () => (nota.textContent = d.sitio === `aqui` ? `En un sitio libre cerca de ti, con espacio alrededor para visitarlo.` : `Tendrá su propia parcela en el cementerio, con otros compañeros cerca. Quedan ${C.huecos(d.sitio)} libres.`);
+              d.sitio ??= C.cercano();
+              for (const [k, t] of [...Object.entries(C.cortos), [`aqui`, `Donde estoy`]]) {
+                const b = ui.button(t, () => ((d.sitio = k), chips.querySelectorAll(`button`).forEach((x) => x.classList.toggle(`on`, x === b)), texto()), undefined, `line`);
+                (k === d.sitio && b.classList.add(`on`), chips.append(b));
+              }
+              (texto(), c.append(ui.el(`h4`, `En qué cementerio descansará`, `chip-title`), chips, nota));
+            }
+            c.append(ui.el(`p`, `Luego podrás añadir más fotos, su historia, su sonido, flores y adornos, o llevarlo a otro sitio.`, `muted`));
             const row = ui.el(`div`, ``, `row`);
             row.append(ui.button(`Atrás`, () => ((paso = 1), pintar()), `undo`, `line`), ui.button(`Crear su recuerdo`, hecho, `leaf`, `primary`));
             c.append(row);
           }
         };
-        function hecho() {
-          const p = E.player();
-          if (!p || p.space !== `earth` || p.inside) {
+        let yendo = !1;
+        async function hecho() {
+          if (yendo) return;
+          const p = E.player(),
+            cem = E.cementerios && d.sitio && d.sitio !== `aqui` ? d.sitio : null;
+          if (!cem && (!p || p.space !== `earth` || p.inside)) {
             ui.notify(`Sal al valle para crear su recuerdo: los recuerdos se ponen al aire libre.`);
             return;
           }
@@ -117,7 +134,15 @@
             look: { material: d.material, garden: `silvestres`, bloom: 0.5 },
             ...(d.image ? { image: d.image, photos: [d.image] } : {}),
           };
-          const id = api.memorials.add(m, { star: !0 });
+          let sitio = null;
+          if (cem) {
+            yendo = !0;
+            sitio = await E.cementerios.elegir(cem);
+            yendo = !1;
+            if (!sitio) return ui.notify(`En ese cementerio ya no quedan parcelas libres. Prueba en otro.`);
+            api.go(`cem-` + cem);
+          }
+          const id = api.memorials.add(m, { star: !0, ...(sitio ? { x: sitio.x, z: sitio.z, yaw: sitio.yaw } : {}) });
           ui.close();
           if (!id) return ui.notify(`No he encontrado un sitio libre aquí cerca. Prueba en un prado más abierto.`);
           setTimeout(() => api.memorials.focus(id), 200);
@@ -127,7 +152,7 @@
         pintar();
       }
       E.crear = crear;
-      const b = ui.button(`Crear su recuerdo`, crear, `leaf`, `tool wide`);
+      const b = ui.button(`Crear su recuerdo`, () => crear(), `leaf`, `tool wide`);
       b.classList.add(`lv-crear`);
       ui.railLeft.prepend(b);
     },

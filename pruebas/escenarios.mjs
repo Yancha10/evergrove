@@ -606,4 +606,50 @@ export const escenarios = [
       return `${n} sitios contra una pared`;
     },
   },
+  {
+    id: `cementerios`,
+    nombre: `Cementerios: hay memoriales, se crea en una parcela libre y se muda a otro`,
+    async run(d) {
+      const r = await d.evaluar(async () => {
+        const C = Evergrove.cementerios,
+          M = Evergrove.api.memorials,
+          o = {};
+        for (const k of Object.keys(C.nombres)) {
+          const L = M.parcelas(k),
+            con = L.filter((p) => p.quien).length,
+            juntas = L.some((a, i) => L.some((b, j) => j > i && Math.hypot(a.x - b.x, a.z - b.z) < 3.6)),
+            libre = await C.elegir(k),
+            llena = L.find((p) => p.quien);
+          const id = M.add({ name: `Proba ` + k, species: `Perro` }, { x: libre.x, z: libre.z, yaw: libre.yaw });
+          const otra = await C.elegir(k);
+          const dest = await C.elegir(k === `eiras` ? `belesar` : `eiras`);
+          M.move(id, dest.x, dest.z, dest.yaw);
+          const s = M.spots().find((s) => s.id === id);
+          o[k] = { n: L.length, con, juntas, llenaLibre: M.free(llena.x, llena.z), distinta: otra.id !== libre.id, mudado: Math.hypot(s.x - dest.x, s.z - dest.z) < 0.1, vuelve: (await C.elegir(k)).id === libre.id, fueraDeParcela: M.free(libre.x + 1.5, libre.z) };
+        }
+        return o;
+      });
+      for (const [k, e] of Object.entries(r)) {
+        ok(e.con >= 4, `${k}: solo ${e.con} memoriales`);
+        ok(e.n - e.con >= 6, `${k}: casi no quedan parcelas`);
+        ok(!e.juntas, `${k}: hay parcelas demasiado juntas para el mundo de todos`);
+        ok(!e.llenaLibre && e.distinta, `${k}: se puede poner encima de otro`);
+        ok(e.mudado && e.vuelve, `${k}: no se muda bien ${JSON.stringify(e)}`);
+        ok(!e.fueraDeParcela, `${k}: se puede poner en medio del paseo`);
+        await d.evaluar((k) => Evergrove.api.go(`cem-` + k), k);
+        await d.esperar(900);
+        const m = await d.evaluar((k) => { const D = Evergrove.cementerios.de(k), p = Evergrove.player(); return { ve: !!D.g?.visible, lejos: Math.hypot(D.x - p.x, D.z - p.z), velas: D.copias?.[0].count }; }, k);
+        ok(m.ve && m.lejos < 60 && m.velas >= 4, `${k}: al llegar no se ve ${JSON.stringify(m)}`);
+        // desde el libro se llega a cada uno: cerca, mirándolo y sin caer fuera del recinto
+        const mal = await d.evaluar((k) => Evergrove.api.memorials.parcelas(k).filter((q) => {
+          Evergrove.cementerios.ir(q);
+          const p = Evergrove.player(), v = Math.hypot(q.x - p.x, q.z - p.z), a = (p.x - q.x) * Math.sin(q.yaw) + (p.z - q.z) * Math.cos(q.yaw);
+          return v > 3.9 || a < 1.2;
+        }).map((q) => q.id), k);
+        ok(!mal.length, `${k}: no se llega bien a ${mal.join()}`);
+      }
+      await d.evaluar(() => Evergrove.api.go(`home`));
+      return Object.entries(r).map(([k, e]) => `${k} ${e.con}/${e.n}`).join(`, `);
+    },
+  },
 ];

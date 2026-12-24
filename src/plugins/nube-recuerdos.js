@@ -103,7 +103,11 @@
           const s = api.memorials.spots().find((x) => x.id === id),
             xs = [],
             zs = [];
-          for (let k = 0; k < 400 && xs.length < 40; k++) {
+          // si estaba en un cementerio, otra parcela libre del mismo; si no, unos pasos más allá
+          const enCem = E.cementerios?.libres?.(s.x, s.z) ?? null,
+            giros = [];
+          for (const p of enCem ?? []) xs.length < 40 && (xs.push(p.x), zs.push(p.z), giros.push(p.yaw));
+          for (let k = 0; !enCem && k < 400 && xs.length < 40; k++) {
             const a = k * 2.39996,
               d = 3.8 + Math.sqrt(k + intento * 40) * 1.9,
               x = s.x + Math.cos(a) * d,
@@ -113,7 +117,7 @@
           const libres = xs.length ? await R.rpc(`eg_mem_libres`, { p_id: id, p_x: xs, p_z: zs }) : [];
           const i = (libres ?? []).indexOf(!0);
           if (i < 0) throw e;
-          (api.memorials.move(id, xs[i], zs[i]), ui.notify(`Ese sitio ya era de otra familia. Lo hemos puesto unos pasos más allá.`));
+          (api.memorials.move(id, xs[i], zs[i], giros[i]), ui.notify(enCem ? `Esa parcela ya era de otra familia. Lo hemos puesto en otra del mismo cementerio.` : `Ese sitio ya era de otra familia. Lo hemos puesto unos pasos más allá.`));
           return guardar(id, publico, intento + 1);
         }
       }
