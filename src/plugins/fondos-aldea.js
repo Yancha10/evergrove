@@ -2137,8 +2137,6 @@ body.cine .lv-nadar,body.taller-open .lv-nadar{display:none}`;
           caja.hidden = !ver;
           document.body.classList.toggle(`lv-en-aldea`, si);
           document.body.classList.toggle(`lv-flota`, ver && !si);
-          // flotando en el espacio no hay bici, vuelo ni lápidas: esos botones se quitan
-          ui?.railRight && (ui.railRight.style.display = ver && !si ? `none` : ``);
           mano = 0;
           espera = 7;
         }

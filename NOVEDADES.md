@@ -2,6 +2,10 @@
 
 Resumen para probar y para quien siga trabajando en el código (ver también `LAVADO.md`).
 
+## Cámara, mascota al nadar y lápidas en la franja
+- `camera()` en `evergrove.js`: `lvGiro`/`lvGiroA` giran la vista cuando detrás no hay sitio (sentado, hasta media vuelta; andando, poco).
+- `lvFlota` en el compañero: flota donde hay agua. `lvCostura`: distancia a donde el mundo da la vuelta; `lvPon` repite allí la lápida al otro lado y `recuerdos-de-todos.js` pide también lo de enfrente.
+
 ## Hormiguero, tren, paseo espacial e interiores
 - `src/ext/hormiguero.js`: cueva excavada con una función de distancia; de ella salen la malla, el suelo, las paredes y la cámara. La sala vieja sigue en `ES` como reserva.
 - `src/ext/tren.js`: tren y estación (tablas pisables, asientos, choques). `lvEnEstacion` evita que crezca nada encima. El viejo queda en `vC`/`yC`.

@@ -1551,6 +1551,10 @@
         if (trip.active || trip.fading) (trip.tick(Math.min(0.1, dt || 0.016)), (player = E.player()));
         lastSpace = (player ?? E.player())?.space ?? null;
         paseo.tick(Math.min(0.1, dt || 0.016), player ?? E.player());
+        // en la estación no hay bici, vuelo ni lápidas, y el minimapa no dice nada: esa columna se quita
+        const rail = E.ui?.railRight,
+          sin = on && E.player()?.deck ? `none` : ``;
+        rail && rail.style.display !== sin && (rail.style.display = sin);
         if (!on) return;
         const p = player ?? E.player();
         if (!p || !p.deck || p.space !== `earth` || p.inside || Math.abs(p.x - S.x) > 300 || Math.abs(p.z - S.z) > 300) {

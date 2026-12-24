@@ -582,4 +582,28 @@ export const escenarios = [
       return `hasta ${Math.round(r.max)} m con un cable de ${r.largo}`;
     },
   },
+  {
+    id: `camara-paredes`,
+    nombre: `Cámara: con una pared detrás el viajero se sigue viendo`,
+    async run(d) {
+      await d.evaluar(() => Evergrove.api.go(`home`));
+      await d.esperar(400);
+      const casas = await d.evaluar(() => Evergrove.api.lv.houses().filter((h) => h[1] !== 1 && h[2] > 60).filter((h, i, l) => i % Math.ceil(l.length / 4) === 0).map((h) => h[0]));
+      let n = 0;
+      for (const id of casas) {
+        await d.evaluar(() => Evergrove.api.go(`home`));
+        await d.esperar(200);
+        if (!(await d.evaluar((id) => Evergrove.api.lv.enterHouse(id), id))) continue;
+        for (const [x, z, g] of [[0, 4, 0], [4, 0, 270]]) {
+          await d.evaluar((x, z, g) => Evergrove.api.lv.coloca(x, z, g), x, z, g);
+          await d.esperar(1200);
+          const ve = await d.evaluar(() => !!Evergrove.api.lv.scene().getObjectByName(`Viajero`)?.visible);
+          ok(ve, `no se ve al viajero en la casa ${id}, en ${x}, ${z}`);
+          n++;
+        }
+      }
+      await d.evaluar(() => Evergrove.api.go(`home`));
+      return `${n} sitios contra una pared`;
+    },
+  },
 ];

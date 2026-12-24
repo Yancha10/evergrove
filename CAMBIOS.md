@@ -5,6 +5,10 @@ Cada vez que se publique algo, una línea aquí: `- HH:MM Título: qué cambia p
 de nadie y sin contar por dónde va la seguridad. `tools/build.mjs` lo mete en la app y avisa si falta el día de hoy.
 
 ## 2026-12-24
+- 19:21 Cámara: con una pared detrás gira y busca sitio, así que ya no desaparece tu viajero en las puertas, dentro de las casas ni en los bancos de las cuevas.
+- 19:21 Tu mascota nada a tu lado con la cabeza fuera, en vez de ir por el fondo.
+- 19:21 Se pueden poner lápidas también en el monte abierto que rodea el mapa.
+- 19:21 Estación espacial: fuera los botones que allí no servían.
 - 19:02 Hormiguero nuevo: once salas y unos 350 m de galerías que bajan, con obreras cargadas, soldados, criadero y, al final, la reina.
 - 19:02 Tren de estrellas nuevo: locomotora de vapor, coches con pasajeros y una estación con andén, reloj, taquilla y bancos.
 - 19:02 Estación espacial: en Quest te pones el traje y sales a flotar fuera, siempre enganchado con un cable.

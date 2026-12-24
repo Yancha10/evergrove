@@ -5891,6 +5891,12 @@
       dz = z < c ? LVM.LZ : z >= c + LVM.LZ ? -LVM.LZ : 0;
     return dx || dz ? [dx, dz] : null;
   }
+  // metros hasta las cuatro líneas donde se da la vuelta: [oeste, este, norte, sur]
+  function lvCostura(x, z) {
+    let a = LVM.X0 - (LVM.LX - LVM.X1 + LVM.X0) / 2,
+      c = LVM.Z0 - (LVM.LZ - LVM.Z1 + LVM.Z0) / 2;
+    return [x - a, a + LVM.LX - x, z - c, c + LVM.LZ - z];
+  }
   // la ría donde acaba el Miño, ya en la franja
   var LVRIA = -398.6;
   function lvRia(x, z) {
@@ -36427,7 +36433,9 @@ vec2 alongWind() {
     return 0;
   }
   function mC(e, t, n, r) {
-    if (Er(e, t, [], !1)) return `Aquí no: hay agua, roca, un muro o un edificio`;
+    if (Er(e, t, [], !1) || (lvFranja(e, t) && lvAgua(e, t) != null)) return `Aquí no: hay agua, roca, un muro o un edificio`;
+    // justo donde el mundo da la vuelta no: se vería a un lado y se tocaría en el otro
+    if (Math.min(...lvCostura(e, t).map(Math.abs)) < 6) return `Aquí no: da unos pasos más y prueba otra vez`;
     for (let n of Object.values(ft))
       if (Math.hypot(e - n.x, t - n.z) < 12) return `Aquí no: demasiado cerca de una casa`;
     if (Math.hypot(e - L[0], t - L[1]) < 34) return `Aquí no: es el atrio de la iglesia`;
@@ -40483,12 +40491,18 @@ vec2 alongWind() {
               if (Q) {
                 if (n > D.y + Q.top) return !0;
                 let [a, o] = h(t - D.x, r - D.z, D.yaw);
-                if (Math.abs(a - (D.ox ?? 0)) > D.hx + Q.pad || Math.abs(o) > D.hz + Q.pad) return !0;
+                // sentado en un banco pegado a la pared se está fuera del pasillo: el límite llega hasta donde está uno
+                let [E, F] = this.lvOjo ? h(this.lvOjo.x - D.x, this.lvOjo.z - D.z, D.yaw) : [0, 0];
+                if (
+                  Math.abs(a - (D.ox ?? 0)) > Math.max(D.hx + Q.pad, Math.min(D.hx + 4, Math.abs(E - (D.ox ?? 0)) + 0.15)) ||
+                  Math.abs(o) > Math.max(D.hz + Q.pad, Math.min(D.hz + 4, Math.abs(F) + 0.15))
+                )
+                  return !0;
               }
             } else if (this.perch) return n < this.perch.y + 0.16;
             else if (this.boat) return n < ti + 0.1;
             else if (this.inside) {
-              if (Math.abs(t) > 5.29 || Math.abs(r) > 4.13 || n > 5.18 || n < 0.22 || (r < -3.24 && Math.abs(t) < 1.65))
+              if (Math.abs(t) > 5.29 || Math.abs(r) > 4.4 || n > 5.18 || n < 0.22 || (r < -3.24 && Math.abs(t) < 1.65))
                 return !0;
             } else {
               let e = z(t, r);
@@ -40530,8 +40544,9 @@ vec2 alongWind() {
                 .multiplyScalar(-Math.cos(P))
                 .addScaledVector(this.up, Math.sin(P)),
               o = v(this.bike ? Math.max(this.distance, 5.4) : this.distance, 0.74, Q ? Q.far : this.hall?.sdf ? 8.5 : this.inside ? 4.55 : 14),
-              s = new U(),
-              lvLibre = (t) => {
+              s = new U();
+            this.lvOjo = i;
+            let lvLibre = (t) => {
                 for (let e = 0.15; e < o + 0.13; e += 0.146) if (this.occluded(s.copy(i).addScaledVector(t, e))) return Math.max(0.12, e - 0.21);
                 return o;
               },
@@ -40544,7 +40559,8 @@ vec2 alongWind() {
                 q = 0;
               if (o > 2 && lvD < n - 0.05) {
                 let r = lvD;
-                for (let t of [0.22, 0.42, 0.62, 0.82, 1.02]) {
+                // más arriba no: antes que mirar desde el cielo es mejor girar (lvGiro, abajo)
+                for (let t of [0.18, 0.34, 0.5]) {
                   if (P + t > 1.32) break;
                   let e = lvLibre(w(P + t));
                   if (e > r + 0.25 && ((r = e), (q = t), e >= n)) break;
@@ -40554,6 +40570,43 @@ vec2 alongWind() {
               ((this.lvAlza = t ? q : l + (q - l) * (1 - Math.exp(-e * (q > l ? 9 : 2.2)))), this.lvAlza < 0.004 && (this.lvAlza = 0));
               this.lvAlza && (a.copy(w(P + this.lvAlza)), (lvD = lvLibre(a)));
             } else this.lvAlza = 0;
+            // Con una pared detrás (sentado contra un muro, en un pasillo, en un cuarto pequeño) la cámara
+            // acababa dentro del paseante y dejaba de verse: busca otro lado con sitio y gira hacia él.
+            // Andando se aparta poco, para que «adelante» siga siendo adelante; quieto o sentado, lo que haga falta.
+            if (!this.lvDeck?.libre) {
+              let g = this.lvGiro ?? 0,
+                gira = (g, t) => this.forward.clone().multiplyScalar(-Math.cos(t)).addScaledVector(this.up, Math.sin(t)).applyAxisAngle(this.up, g),
+                k = P + (this.lvAlza ?? 0),
+                h = this.lvGiroA ?? 0;
+              this.lvGiroT = (this.lvGiroT ?? 0) - e;
+              if (o > 2.3 && lvD < (h || g ? 2.75 : 2.3)) {
+                if (this.lvGiroT <= 0 || t) {
+                  this.lvGiroT = 0.16;
+                  let e = r < -0.03 ? [0.5, 0.95, 1.4, 1.9, 2.5, 3.14] : this.speed < 0.15 ? [0.5, 0.95, 1.4, 1.8] : [0.45, 0.85],
+                    n = lvD + 0.35,
+                    i = 0,
+                    a = 0,
+                    // lo que ya valía se mantiene, para no andar cambiando de lado
+                    s = h && Math.abs(h) <= e.at(-1) ? lvLibre(gira(h, k + (this.lvGiroB ?? 0))) : 0;
+                  if (s >= 2.3) ((i = h), (a = this.lvGiroB ?? 0));
+                  else
+                    e: for (let t of Q ? [0] : [0, 0.35, 0.75])
+                      for (let r of e)
+                        for (let e of h < 0 ? [-r, r] : [r, -r]) {
+                          if (k + t > 1.25) continue;
+                          let r = lvLibre(gira(e, k + t));
+                          if (r > n && ((n = r), (i = e), (a = t), r >= Math.min(o, 2.9))) break e;
+                        }
+                  ((this.lvGiroA = i), (this.lvGiroB = a));
+                }
+              } else ((this.lvGiroA = 0), (this.lvGiroB = 0));
+              let A = this.lvGiroA ?? 0,
+                B = this.lvGiroB ?? 0,
+                q = t ? 1 : 1 - Math.exp(-e * (A ? 5 : 3));
+              ((this.lvGiro = g + (A - g) * q), (this.lvGiroC = (this.lvGiroC ?? 0) + (B - (this.lvGiroC ?? 0)) * q));
+              if (Math.abs(this.lvGiro) > 0.004 || this.lvGiroC > 0.004) (a.copy(gira(this.lvGiro, k + this.lvGiroC)), (lvD = lvLibre(a)));
+              else this.lvGiro = this.lvGiroC = 0;
+            }
             Q && this.lvDeck.libre?.encuadre && (lvD = this.lvDeck.libre.encuadre(this, i, a, P, o, lvD, e, t)); // Aldea: sube o mira a través del muro antes que pegarse
             o = lvD;
             return (
@@ -45112,7 +45165,8 @@ void main(){
     let r = n(e, C9(t.species)),
       i = r.root;
     i.name = `Compañero`;
-    let a = new U(),
+    let lvFlota = 0,
+      a = new U(),
       o = new U(),
       s = new U(),
       c = new U(),
@@ -45175,6 +45229,12 @@ void main(){
             oD(l, s, c)),
           i.quaternion.slerp(l, d ? 1 : v(_ * 6.3)),
           i.position.copy(u),
+          // en el agua nada con el lomo fuera, en vez de ir por el fondo
+          (() => {
+            let r = !b && e.space === `earth` && !e.inside && !e.sanctuary && !e.lvDeck && !e.perch && !e.boat ? lvAgua(u.x, u.z) : null,
+              o = r != null && u.y < r - 0.42 && e.pos.y > r - 2.2 ? r - 0.42 - u.y + (y ? 0 : 0.035 * Math.sin(f * 2.4)) : 0;
+            ((lvFlota += (o - lvFlota) * (d ? 1 : v(_ * 6))), (i.position.y += lvFlota));
+          })(),
           lvG?.y && (i.position.y += lvG.y * v(1 - Math.hypot(u.x - lvG.x, u.z - lvG.z) * 1.6)),
           (d = !1),
           (m += ((h || p > 2 ? 0.88 : 0.28) - m) * v(_ * 3)),
@@ -48921,12 +48981,22 @@ vec3 egCine(vec3 c){
       (t.position.set(e.x, z(e.x, e.z), e.z), (t.rotation.y = e.yaw), er.add(t));
       let n = CE(e.memorial.name),
         r = Object.assign({ x: e.x, z: e.z, r: 0.69, h: 1.5 }, { free: !0 });
-      (n.position.copy(t.position), er.add(n), f.objects.push(r), lvPiezas.set(e.memorial.id, [t, n, r]));
+      (n.position.copy(t.position), er.add(n), f.objects.push(r));
+      // cerca de donde el mundo da la vuelta se ve también desde el otro lado
+      let [a, o, s, c] = lvCostura(e.x, e.z),
+        l = [0, a < 260 ? LVM.LX : o < 260 ? -LVM.LX : 0],
+        d = [0, s < 260 ? LVM.LZ : c < 260 ? -LVM.LZ : 0],
+        g = [];
+      for (let e of new Set(l)) for (let r of new Set(d)) if (e || r) for (let i of [t, n]) {
+        let t = i.clone();
+        ((t.position.x += e), (t.position.z += r), er.add(t), g.push(t));
+      }
+      lvPiezas.set(e.memorial.id, [t, n, r, g]);
     }
     function lvQuita(e) {
       let t = lvPiezas.get(e);
       ((Cn = Cn.filter((t) => t.memorial.id !== e)), pC(Cn));
-      t && (Cx(t[0]), Cx(t[1]), (f.objects = f.objects.filter((e) => e !== t[2])), lvPiezas.delete(e));
+      t && (t[3]?.forEach((e) => e.removeFromParent()), Cx(t[0]), Cx(t[1]), (f.objects = f.objects.filter((e) => e !== t[2])), lvPiezas.delete(e));
     }
     function or(e = !Tn) {
       e && (f.space !== `earth` || f.inside || f.perch || f.lvDeck || p.active())
@@ -48945,7 +49015,7 @@ vec3 egCine(vec3 c){
       if (!Tn) return;
       (ir.copy(f.pos).addScaledVector(f.facing, 2.6),
         (ir.y = z(ir.x, ir.z)),
-        (En = lvFranja(ir.x, ir.z) ? `Esto es monte de paso: elige un sitio dentro del mapa` : mC(ir.x, ir.z, St.values(), Cn)),
+        (En = mC(ir.x, ir.z, St.values(), Cn)),
         tr.position.copy(ir),
         (tr.rotation.y = Math.atan2(-f.facing.x, -f.facing.z)));
       let e = En ? 0xf08a7a : 0x9fe0a8;

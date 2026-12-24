@@ -54,6 +54,15 @@
       async function alrededor(x, z) {
         cargando = !0;
         const filas = await pedir(`eg_mem_cerca`, { p_x: x, p_z: z, p_radio: RADIO });
+        // junto a donde el mundo da la vuelta, también lo que hay al otro lado
+        const m = api.lv?.mundo?.();
+        if (filas && m) {
+          const a = m.X0 - (m.LX - m.X1 + m.X0) / 2,
+            c = m.Z0 - (m.LZ - m.Z1 + m.Z0) / 2,
+            ox = x - a < RADIO ? m.LX : a + m.LX - x < RADIO ? -m.LX : 0,
+            oz = z - c < RADIO ? m.LZ : c + m.LZ - z < RADIO ? -m.LZ : 0;
+          for (const [p, q] of ox && oz ? [[ox, 0], [0, oz], [ox, oz]] : ox || oz ? [[ox, oz]] : []) filas.push(...((await pedir(`eg_mem_cerca`, { p_x: x + p, p_z: z + q, p_radio: RADIO })) ?? []));
+        }
         cargando = !1;
         if (!filas) return;
         ((centro = { x, z }), (cuando = Date.now()));
@@ -82,7 +91,9 @@
       let acc = 0,
         ocupado = !1;
       async function paso(p) {
-        const d = (s) => Math.hypot(s.x - p.x, s.z - p.z);
+        const W = api.lv?.mundo?.(),
+          v = (a, L) => (L ? a - L * Math.round(a / L) : a),
+          d = (s) => Math.hypot(v(s.x - p.x, W?.LX), v(s.z - p.z, W?.LZ));
         if (!cargando && (!centro || Math.hypot(p.x - centro.x, p.z - centro.z) > RADIO - VER - 5 || Date.now() - cuando > 3e5)) await alrededor(p.x, p.z);
         const spots = new Map(M.spots().map((s) => [s.id, s]));
         const quiero = [...cerca.values()].filter((f) => d(f) < VER).sort((a, b) => d(a) - d(b)).slice(0, tope());
