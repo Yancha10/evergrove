@@ -1,0 +1,43 @@
+name: Temporal
+on:
+  push:
+    branches: ["tmp-fallos-graves-2"]
+permissions:
+  contents: read
+jobs:
+  rapidas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-package-lock esbuild playwright jsdom
+      - run: npx playwright install --with-deps chromium
+      - run: node tools/build.mjs
+      - run: |
+          sha256sum index.html
+          xz -9 -c index.html | base64 -w 4000 | sed 's/^/IDX /'
+      - run: node pruebas/nube.mjs
+      - run: node pruebas/sin-navegador.mjs
+  navegador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        tamano: [movil, escritorio]
+        que: ["arranque recuerdo", "mapa volar", "ajustes", "casa-burgueira casa-belesar", "casa-eiras", "puente", "cielo", "presa-salir-andando", "presa-salir-volando"]
+    env:
+      EVERGROVE_CALIDAD: low
+      EVERGROVE_DPR: ${{ matrix.tamano == 'movil' && '1' || '0.5' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-package-lock esbuild playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tools/build.mjs
+      - run: node pruebas/navegador.mjs ${{ matrix.que }} --${{ matrix.tamano }}
