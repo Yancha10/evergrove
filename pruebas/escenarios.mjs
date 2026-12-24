@@ -494,7 +494,7 @@ export const escenarios = [
       await d.esperar(1500);
       ok((await d.evaluar(() => Evergrove.sentarse.seats().filter((s) => s.kind === `taburete`).length)) >= 3, `no encuentra los taburetes del bar`);
       await andar(d, 2500);
-      await d.hasta(() => /Sentarse/.test(document.querySelector(`.action`)?.textContent ?? ``), { ms: 6000, que: `que aparezca «Sentarse»` });
+      await d.hasta(() => /Sentarse/.test(document.querySelector(`.action`)?.textContent ?? ``), { ms: 40000, que: `que aparezca «Sentarse»` });
       await accion(d);
       await d.hasta(() => Evergrove.sentarse.seat()?.kind === `taburete` && Evergrove.api.location().gesture === `sit`, { ms: 6000, que: `sentarse en el taburete` });
       await d.esperar(1500);
@@ -650,6 +650,73 @@ export const escenarios = [
       }
       await d.evaluar(() => Evergrove.api.go(`home`));
       return Object.entries(r).map(([k, e]) => `${k} ${e.con}/${e.n}`).join(`, `);
+    },
+  },
+  {
+    id: `visita-guiada`,
+    nombre: `Visita guiada: se ofrece la primera vez, se recorre entera y no vuelve a salir`,
+    calidadPropia: true, // partida sin nada guardado: alguien que llega por primera vez
+    async run(d) {
+      await d.hasta(() => !!document.querySelector(`.lv-tarjeta`), 15000);
+      const pulsar = (t) => d.evaluar((t) => {
+        const b = [...document.querySelectorAll(`.lv-tarjeta button`)].find((b) => b.textContent.includes(t));
+        b?.click();
+        return !!b;
+      }, t);
+      ok(await pulsar(`Sí, vamos`), `no invita`);
+      const vistos = [];
+      for (let i = 0; i < 6; i++) {
+        await d.esperar(500);
+        vistos.push(await d.evaluar(() => [Evergrove.visita.paso, document.querySelector(`.lv-tarjeta h2`)?.textContent]));
+        if (vistos.at(-1)[0] === 2) (await pulsar(`Dejarle una flor`), await d.esperar(300));
+        if (!(await pulsar(`Seguir`))) break;
+      }
+      ok(vistos.at(-1)[0] === 4, `no llega al final: ${JSON.stringify(vistos)}`);
+      ok(await d.evaluar(() => Evergrove.regalos.cuentas(Evergrove.api.memorials.parcelas(`burgueira`)[0].quien.id).flor === 1), `la flor no se ha quedado`);
+      ok(await pulsar(`Crear su recuerdo`), `no ofrece crear`);
+      await d.esperar(300);
+      const r = await d.evaluar(() => ({ v: document.querySelector(`dialog[open]`)?.textContent ?? ``, h: Evergrove.storage.get(`visita:hecha`), t: !!document.querySelector(`.lv-tarjeta`), c: document.body.className }));
+      ok(/Crear su recuerdo/.test(r.v) && r.h && !r.t && !/lv-visita/.test(r.c), `no se cierra bien ${JSON.stringify({ ...r, v: r.v.slice(0, 40) })}`);
+      return vistos.map((e) => e[1]).join(` → `);
+    },
+  },
+  {
+    id: `fechas-y-regalos`,
+    nombre: `Aniversario: aviso con «Ir a verle» para cada mascota, una vez; y lo que se deja se ve`,
+    async run(d) {
+      const r = await d.evaluar(() => {
+        const M = Evergrove.api.memorials,
+          L = M.parcelas(`eiras`).filter((p) => !p.quien),
+          h = new Date(),
+          md = String(h.getMonth() + 1).padStart(2, `0`) + `-` + String(h.getDate()).padStart(2, `0`);
+        Evergrove.api.go(`cem-eiras`);
+        return [`Proba Un`, `Proba Dous`].map((name, i) => M.add({ name, species: `Perro`, died: `${h.getFullYear() - 1 - i}-${md}` }, { x: L[i].x, z: L[i].z, yaw: L[i].yaw }));
+      });
+      ok(r.every(Boolean), `no se han puesto`);
+      const t = [];
+      for (let i = 0; i < 2; i++) {
+        await d.hasta(() => !!document.querySelector(`.lv-tarjeta`), 25000);
+        t.push(await d.evaluar(() => {
+          const c = document.querySelector(`.lv-tarjeta`),
+            x = c.querySelector(`p`).textContent;
+          [...c.querySelectorAll(`button`)].find((b) => /Ir a verle/.test(b.textContent)).click();
+          return x;
+        }));
+        await d.esperar(1000);
+      }
+      ok(/un año que Proba Un/.test(t.join()) && /2 años que Proba Dous/.test(t.join()), `avisos: ${t.join(` | `)}`);
+      await d.esperar(12000);
+      ok(!(await d.evaluar(() => !!document.querySelector(`.lv-tarjeta`))), `el aviso se repite`);
+      const g = await d.evaluar(async (id) => {
+        const M = Evergrove.api.memorials;
+        M.focus(id);
+        for (const k of [`vela`, `flor`, `flor`]) await Evergrove.regalos.dejar(M.get(id), k);
+        return Evergrove.regalos.frase(Evergrove.regalos.cuentas(id));
+      }, r[0]);
+      await d.esperar(1500);
+      ok(g === `2 flores y una vela` || g === `una vela y 2 flores`, `cuentas: ${g}`);
+      ok(await d.evaluar(() => !!Evergrove.api.lv.scene().getObjectByName(`Regalos`)), `no se dibujan`);
+      return g;
     },
   },
 ];

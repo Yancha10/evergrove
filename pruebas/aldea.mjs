@@ -15,7 +15,7 @@ const TAMANOS = { movil: { ancho: 390, alto: 844, movil: true }, escritorio: { a
 const pedidos = process.argv.includes(`--movil`) ? [`movil`] : process.argv.includes(`--escritorio`) ? [`escritorio`] : [`movil`, `escritorio`];
 const dir = new URL(`./resultados/aldea/`, import.meta.url);
 mkdirSync(dir, { recursive: true });
-const almacen = { "evergrove:ajustes": JSON.stringify({ quality: process.env.EVERGROVE_CALIDAD ?? `medium`, hour: 13, weather: 0 }) };
+const almacen = { "evergrove:visita:hecha": `true`, "evergrove:ajustes": JSON.stringify({ quality: process.env.EVERGROVE_CALIDAD ?? `medium`, hour: 13, weather: 0 }) };
 // Rincones donde la cámara se pegaba al muro y dejaba de verse al paseante: [sitio, x, z, hacia dónde mira]
 const RINCONES = [
   [`pescador`, -3.4, 8.1, 0], [`taberna`, -9.3, 22.4, 3.14], [`costureira`, -3.5, 27.7, 3.93], [`forno`, -3.3, 38.7, 3.14],

@@ -8,7 +8,8 @@ export const TAMANOS = {
 };
 
 // EVERGROVE_CALIDAD=low (o medium, high) empieza las pruebas con esa calidad gráfica.
-const partida = () => (process.env.EVERGROVE_CALIDAD ? { "evergrove:ajustes": JSON.stringify({ quality: process.env.EVERGROVE_CALIDAD }) } : {});
+// Alguien que ya ha paseado antes: sin la invitación a la visita guiada, que tiene su propia prueba
+const partida = () => ({ "evergrove:visita:hecha": `true`, ...(process.env.EVERGROVE_CALIDAD ? { "evergrove:ajustes": JSON.stringify({ quality: process.env.EVERGROVE_CALIDAD }) } : {}) });
 
 export async function ejecutar({ motor, abrir, args = process.argv.slice(2) }) {
   const raiz = new URL(`../../`, import.meta.url);

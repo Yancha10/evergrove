@@ -32315,28 +32315,23 @@ void main() {
     };
   }
   (cx(), x());
-  function dx(e, t, n) {
+  // Corro de flores y farolito de cada memorial. Todo en dos mallas: antes eran 23 piezas
+  // sueltas por memorial y en un cementerio eso son cientos de llamadas de dibujo.
+  function dx(e, t, n, m) {
     let r = new W(),
       i = z(e, t),
-      a = new S0({ color: n }),
-      o = new hg({ color: 0xfff2c4 });
-    for (let n = 0; n < 7; n++) {
-      let i = (n / 7) * _ + 0.3,
-        s = 1.05 + (n % 2) * 0.18,
-        c = e + Math.cos(i) * s,
-        l = t + Math.sin(i) * s,
-        u = z(c, l),
-        d = new K(new f1(0.012, 0.012, 0.28, 4), new S0({ color: 5077562 }));
-      d.position.set(c, u + 0.14, l);
-      let f = new K(new f0(0.07, 7, 5), a);
-      ((f.scale.y = 0.6), f.position.set(c, u + 0.3, l));
-      let p = new K(new f0(0.025, 5, 4), o);
-      (p.position.set(c, u + 0.33, l), r.add(d, f, p));
+      a = new Y(),
+      o = new Y();
+    for (let r = 0; r < 7; r++) {
+      let s = (r / 7) * _ + 0.3,
+        c = 1.05 + (r % 2) * 0.18,
+        l = Math.cos(s) * c,
+        u = Math.sin(s) * c,
+        d = z(e + l, t + u) - i;
+      (a.pole([l, d, u], [l, d + 0.28, u], 0.012, 0.012, `#4d7a3a`, 4), a.oval([l, d + 0.3, u], [0.07, 0.042, 0.07], n, [0, 0, 0], 7), o.oval([l, d + 0.33, u], [0.025, 0.025, 0.025], `#fff2c4`, [0, 0, 0], 5));
     }
-    let s = new K(new f1(0.025, 0.03, 0.8, 5), new S0({ color: 5913126 }));
-    s.position.set(e + 0.9, i + 0.4, t - 0.6);
-    let c = new K(new f0(0.09, 10, 8), new hg({ color: n.clone().lerp(new G(1, 1, 1), 0.35) }));
-    return (c.position.set(e + 0.9, i + 0.86, t - 0.6), r.add(s, c), r);
+    (a.pole([0.9, 0, -0.6], [0.9, 0.8, -0.6], 0.03, 0.025, `#5a3a26`, 5), o.oval([0.9, 0.86, -0.6], [0.09, 0.09, 0.09], n.clone().lerp(new G(1, 1, 1), 0.35), [0, 0, 0], 9));
+    return (r.add(a.build(m.lit, !1), o.build(m.glow, !1)), r.position.set(e, i, t), r);
   }
   // Auditoría: altura del suelo para las partículas decorativas (mariposas, luciérnagas,
   // hojas): se cachea en una rejilla de 1 m y se interpola. En Belesar y As Eiras el
@@ -40188,7 +40183,7 @@ vec2 alongWind() {
     let a = pE(n, 0.7, 0.95);
     a.position.y = xE;
     let o = pE(n, 1.6, 0.5);
-    return ((o.position.y = xE), r.add(i, a, o), bE.push({ orb: a, halo: o, base: xE, seed: hE(e) % 100 }), r);
+    return ((o.position.y = xE), r.add(i, a, o), bE.push({ orb: a, halo: o, beam: i, op: i.material.opacity, base: xE, seed: hE(e) % 100 }), r);
   }
   function wE() {
     bE.length = 0;
@@ -40199,8 +40194,11 @@ vec2 alongWind() {
         i = r.base + Math.sin(e * 1.1 + r.seed) * 0.18;
       r.orb.position.y = r.halo.position.y = i;
       let a = r.halo.getWorldPosition(EE).distanceTo(t);
-      (r.halo.scale.setScalar(1.6 + Math.min(a, 260) * 0.035),
-        (r.halo.material.opacity = 0.35 + 0.15 * Math.sin(e * 2 + r.seed)));
+      // de cerca, el haz y el resplandor se apagan: si no, tapan la piedra y queman la imagen
+      let o = d(2.5, 13, a);
+      ((r.beam.material.opacity = r.op * (0.12 + 0.88 * o)),
+        r.halo.scale.setScalar(0.9 + 0.7 * o + Math.min(a, 260) * 0.035),
+        (r.halo.material.opacity = (0.35 + 0.15 * Math.sin(e * 2 + r.seed)) * (0.35 + 0.65 * o)));
     }
   }
   var EE = new U();
@@ -49581,7 +49579,7 @@ vec3 egCine(vec3 c){
               s = f.sanctuary ? 0 : z(r, a);
             if (!f.sanctuary) {
               let t = new W();
-              (it.add(t), gE(e.name, i.portrait(e)).then((e) => t.add(dx(r, a, e))));
+              (it.add(t), gE(e.name, i.portrait(e)).then((e) => t.add(dx(r, a, e, u))));
             }
             (o.position.set(r, s, a),
               (o.rotation.y = n.yaw),
@@ -49811,14 +49809,14 @@ vec3 egCine(vec3 c){
       else if (e === `cem-burgueira`) (ao(`earth`, TP(lvCemXZ(-1.7, -5.5)), new U(LVCEM_D[0], 0, LVCEM_D[1])), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
       else if (e === `lake`) ao(`earth`, TP([gt.x, 0.65]));
       else if (e === `portal`) ao(`earth`, TP([ht[0], ht[1] + 3.3]));
-      else if (e === `belesar`) (ao(`earth`, TP([4526, 5213]), new U(-0.87, 0, 0.49)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
+      else if (e === `belesar`) (ao(`earth`, TP([4508, 5223]), new U(-0.87, 0, 0.49)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
       else if (e === `embalse`) (ao(`earth`, TP([5644, 1046]), new U(-0.2, 0, -0.98)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
       else if (e === `eiras`) (ao(`earth`, TP([1579, 4831]), new U(-0.77, 0, -0.64)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
       else if (e === `colgante`) (ao(`earth`, TP([-476.2, 5233.1]), new U(0.971, 0, -0.238)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6]));
       else if (e === `acevedo`) (ao(`earth`, TP([-655, 4722.5]), new U(-0.55, 0, -0.83)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
-      else if (LVCAMPOS[e.slice(4)] && e.startsWith(`cem-`)) (ao(`earth`, TP(en[e.slice(4)].puerta), new U(LVCAMPOS[e.slice(4)].D[0], 0, LVCAMPOS[e.slice(4)].D[1])), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6]));
+      else if (LVCAMPOS[e.slice(4)] && e.startsWith(`cem-`)) (ao(`earth`, TP(lvCampoXZ(LVCAMPOS[e.slice(4)], 0, 4.4)), new U(LVCAMPOS[e.slice(4)].D[0], 0, LVCAMPOS[e.slice(4)].D[1])), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6]));
       // Auditoría: la llegada a Burgueira caía sobre un punto bloqueado y no se podía andar.
-      else if (e === `burgueira`) (ao(`earth`, TP([800, 3000]), new U(0, 0, -1)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
+      else if (e === `burgueira`) (ao(`earth`, TP([803, 2983.6]), new U(-0.993, 0, -0.12)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
       // Estación Espacial: el paseante queda en tierra bajo la estación y el plugin
       // estacion-espacial.js lo sube a bordo con una cubierta (lv.deck) y su propio cielo.
       else if (e === `iss`) (ao(`earth`, TP([-620, -640]), new U(1, 0, 0)), globalThis.Evergrove?.bus?.emit(`iss`, `enter`));

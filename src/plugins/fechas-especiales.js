@@ -23,7 +23,7 @@
       };
       const motivo = (m) => (hoyEs(m.born) ? `cumple` : hoyEs(m.died) ? `aniversario` : null);
       const flores = new Map(); // id -> group
-      function florecer(id, x, z, y) {
+      function florecer(id, x, z, y, yaw = 0) {
         if (flores.has(id)) return;
         const g = new T.Group();
         const cols = [0xffd27a, 0xf6b8c8, 0xc9a6ff, 0xfff2c4];
@@ -33,6 +33,22 @@
           const f = new T.Mesh(new T.SphereGeometry(0.07, 8, 6), new T.MeshBasicMaterial({ color: cols[i % 4] }));
           (f.position.set(Math.cos(a) * r, 0.25 + (i % 3) * 0.05, Math.sin(a) * r), g.add(f));
         }
+        // y un corro de velas encendidas
+        const cera = new T.MeshLambertMaterial({ color: 0xfbf0d4 }),
+          fuego = new T.MeshBasicMaterial({ color: 0xffce4b }),
+          cil = new T.CylinderGeometry(0.05, 0.055, 0.2, 9),
+          lla = new T.SphereGeometry(0.045, 7, 6),
+          velas = new T.InstancedMesh(cil, cera, 9),
+          llamas = new T.InstancedMesh(lla, fuego, 9),
+          mat = new T.Matrix4();
+        for (let i = 0; i < 9; i++) {
+          // en semicírculo por delante, dentro de la parcela
+          const a = yaw + ((i - 4) / 4) * 1.15,
+            r = 1.18;
+          velas.setMatrixAt(i, mat.makeTranslation(Math.sin(a) * r, 0.24, Math.cos(a) * r));
+          llamas.setMatrixAt(i, mat.makeTranslation(Math.sin(a) * r, 0.4, Math.cos(a) * r));
+        }
+        g.add(velas, llamas);
         const light = new T.PointLight(0xffd9a0, 3, 6);
         (light.position.set(0, 1.6, 0), g.add(light));
         const n = 60,
@@ -47,7 +63,7 @@
         };
         (g.add(pts), g.position.set(x, y, z), E.world.add(g), flores.set(id, g));
       }
-      let avisado = E.storage.get(`fechas:avisado`, ``),
+      let avisado = [].concat(E.storage.get(`fechas:avisado`, []) || []), // antes era uno solo: con dos mascotas el mismo día se repetía sin parar
         acc = 9;
       E.bus.on(`frame`, ({ dt }) => {
         acc += dt ?? 0.016;
@@ -57,16 +73,16 @@
         for (const s of api.memorials.spots?.() ?? []) {
           const m = api.memorials.get(s.id);
           const why = m && motivo(m);
-          if (why) florecer(s.id, s.x, s.z, api.lv.ground?.(s.x, s.z) ?? 0);
+          if (why) florecer(s.id, s.x, s.z, api.lv.ground?.(s.x, s.z) ?? 0, s.yaw);
           else if (flores.has(s.id)) (E.world.remove(flores.get(s.id)), flores.delete(s.id));
-          if (why && !m.ajeno && avisado !== hoy + s.id) {
-            ((avisado = hoy + s.id), E.storage.set(`fechas:avisado`, avisado));
+          if (why && !m.ajeno && !avisado.includes(hoy + s.id)) {
+            ((avisado = [...avisado.filter((e) => e.startsWith(hoy)), hoy + s.id]), E.storage.set(`fechas:avisado`, avisado));
             const years = R.hoy().y - +(why === `cumple` ? m.born : m.died).slice(0, 4);
-            ui.notify(
+            const texto =
               why === `cumple`
                 ? `Hoy es el día de ${m.name}. Su rincón ha florecido.`
-                : `Hoy hace ${years === 1 ? `un año` : years + ` años`} que ${m.name} se fue. Su rincón está lleno de luz por si quieres pasar.`,
-            );
+                : `Hoy hace ${years === 1 ? `un año` : years + ` años`} que ${m.name} se fue. Su rincón está lleno de velas por si quieres pasar.`;
+            E.tarjeta ? E.tarjeta.abrir({ titulo: m.name, texto, botones: [[`Ir a verle`, () => E.regalos?.visitar(m.id), `primary`], [`Hoy no`]] }) : ui.notify(texto);
           }
         }
       });
@@ -89,6 +105,12 @@
             `RRULE:FREQ=YEARLY`,
             `SUMMARY:${title.replace(/[,;\\]/g, ` `)}`,
             `DESCRIPTION:Su rincón en Evergrove: ${R.link(m)}`,
+            // un aviso a las nueve de ese día, con el enlace para volver
+            `BEGIN:VALARM`,
+            `ACTION:DISPLAY`,
+            `TRIGGER:PT9H`,
+            `DESCRIPTION:${title.replace(/[,;\\]/g, ` `)}`,
+            `END:VALARM`,
             `END:VEVENT`,
           );
         }
@@ -105,7 +127,7 @@
           const cal = ics(m);
           cal
             ? box.append(
-                ui.button(`Añadir sus fechas a mi calendario`, () => (R.download(`${m.name} · Evergrove.ics`, `data:text/calendar;charset=utf-8,` + encodeURIComponent(cal)), ui.notify(`Abre el archivo para añadirlo a tu calendario. Se repite cada año.`)), `sun`, `line`),
+                ui.button(`Añadir sus fechas a mi calendario`, () => (R.download(`${m.name} · Evergrove.ics`, `data:text/calendar;charset=utf-8,` + encodeURIComponent(cal)), ui.notify(`Abre el archivo para añadirlo a tu calendario. Te avisará cada año, a las nueve de la mañana.`)), `sun`, `line`),
                 ui.el(`p`, `En esos días su rincón florece solo.`, `muted`),
               )
             : box.append(ui.el(`p`, `Pon en el taller («Textos») el día que llegó y el día que se fue: en esas fechas su rincón florecerá.`, `muted`));

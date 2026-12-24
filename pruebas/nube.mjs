@@ -2,13 +2,13 @@
 // Abre index.html en Chromium y contesta aquí mismo a todo lo que la página pide a Supabase; no sale
 // nada fuera. Datos ficticios. Uso: npm i --no-save playwright && node tools/build.mjs && node pruebas/nube.mjs
 import { readFileSync, mkdirSync } from "node:fs";
-const { chromium } = await import("playwright");
+const { chromium } = await import(process.env.PLAYWRIGHT ?? "playwright");
 const raiz = new URL("../", import.meta.url);
 const html = readFileSync(new URL("index.html", raiz), "utf8");
 const cfg = JSON.parse(readFileSync(new URL("evergrove.config.json", raiz), "utf8"));
 const API = cfg.chat.url.replace(/\/+$/, "");
 mkdirSync(new URL("pruebas/resultados/", raiz), { recursive: true });
-const nav = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const nav = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 let mal = 0;
 const ok = (bien, t, nota = "") => (console.log(`  ${bien ? "✓" : "✗"} ${t}${bien || !nota ? "" : ` · ${nota}`}`), bien || mal++);
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "apikey,authorization,content-type,x-upsert", "access-control-allow-methods": "*" };
@@ -29,7 +29,8 @@ function servidor(rpc = {}) {
     if (u.startsWith("/rest/v1/rpc/")) {
       const fn = u.slice(13).split("?")[0];
       s.llamadas.push(fn);
-      return di(200, rpc[fn]?.(quien, q.postDataJSON() ?? {}) ?? []);
+      const r = rpc[fn]?.(quien, q.postDataJSON() ?? {}) ?? [];
+      return r.__error ? di(400, { message: r.__error }) : di(200, r);
     }
     if (u.startsWith("/storage/v1/object/")) {
       const ruta = u.replace("/storage/v1/object/", "").replace("authenticated/", "");
@@ -165,6 +166,48 @@ console.log("La revisión enseña el retrato público");
     const b = await p.screenshot({ type: "jpeg", quality: 60 });
     console.log("CAPTURA revision " + b.toString("base64"));
   }
+  await p.context().close();
+}
+console.log("Al volver, se cuenta lo que han dejado");
+{
+  let dejado = [{ kind: "flor", n: 2 }, { kind: "vela", n: 1 }];
+  const s = servidor({ eg_mem_mine: () => [{ ...toby, status: "publicado" }], eg_mem_offerings: () => dejado, eg_mem_offer: (q, d) => ((dejado = [...dejado, { kind: d.p_kind, n: 1 }]), null) });
+  const p = await abrir(s, { "visita:hecha": true, "nube:on": true, "nube:acepta": true, "amigos:sesion": { access: "t-dani", refresh: "r-dani", exp: Date.now() + 36e5 } });
+  const t = await p.waitForSelector(".lv-tarjeta p", { timeout: 60000 }).then((e) => e.textContent());
+  ok(/Toby/.test(t) && /2 flores y una vela/.test(t), "la tarjeta dice qué le han dejado", t);
+  await p.evaluate(() => [...document.querySelectorAll(".lv-tarjeta button")].find((b) => b.textContent.includes("Ir a verle")).click());
+  await p.waitForFunction(() => !!Evergrove.api.lv.scene().getObjectByName("Regalos"), null, { timeout: 60000 });
+  ok(await p.evaluate(() => { const q = Evergrove.player(), m = Evergrove.api.memorials.spots()[0]; return Math.hypot(q.x - m.x, q.z - m.z) < 6; }), "«Ir a verle» lleva a su lado y se ven los regalos");
+  await p.evaluate(() => Evergrove.regalos.dejar(Evergrove.api.memorials.get("tobyprueba01"), "hueso"));
+  ok(s.llamadas.includes("eg_mem_offer"), "lo que se deja va a la nube");
+  await p.reload();
+  await p.waitForFunction(() => !!Evergrove?.api?.memorials.get("tobyprueba01"), null, { timeout: 180000 });
+  await p.waitForTimeout(5000);
+  ok(!(await p.$(".lv-tarjeta")), "si no hay nada nuevo, no se avisa otra vez");
+  await p.context().close();
+}
+
+console.log("Dos familias eligen la misma parcela a la vez");
+{
+  let primera = null, libres = null;
+  const s = servidor({
+    eg_mem_mine: () => [],
+    eg_mem_save: (q, d) => {
+      const k = `${d.p_x},${d.p_z}`;
+      if ((primera ??= k) === k) return { __error: "sitio_ocupado" };
+      return [{ status: "privado" }];
+    },
+    eg_mem_libres: (q, d) => ((libres = d), d.p_x.map((_, i) => i > 0)),
+  });
+  const p = await abrir(s, { "visita:hecha": true, "nube:on": true, "nube:acepta": true, "amigos:sesion": { access: "t-dani", refresh: "r-dani", exp: Date.now() + 36e5 } });
+  await p.waitForTimeout(2000);
+  const antes = await p.evaluate(async () => {
+    const M = Evergrove.api.memorials, q = await Evergrove.cementerios.elegir("belesar"), id = M.add({ name: "Proba", species: "Gata" }, { x: q.x, z: q.z, yaw: q.yaw });
+    Evergrove.bus.emit("recuerdo:creado", { id });
+    return { id, p: q.id };
+  });
+  const ahora = await p.waitForFunction((a) => { const s = Evergrove.api.memorials.spots().find((s) => s.id === a.id), q = Evergrove.api.memorials.parcelas("belesar").find((q) => Math.hypot(q.x - s.x, q.z - s.z) < 0.2); return q && q.id !== a.p ? { p: q.id, giro: Math.abs(q.yaw - s.yaw) < 0.01 } : !1; }, antes, { timeout: 40000 }).then((h) => h.jsonValue(), () => null);
+  ok(ahora?.giro, "pasa a otra parcela libre del mismo cementerio", JSON.stringify({ antes, ahora, pedidas: libres?.p_x?.length }));
   await p.context().close();
 }
 await nav.close();

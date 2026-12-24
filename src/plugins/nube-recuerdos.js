@@ -173,6 +173,7 @@
         }
         // Los que solo estaban en este dispositivo se suben ahora.
         for (const m of api.memorials.mine()) if (!estado.has(m.id)) encolar(m.id);
+        E.regalos?.volver(); // ¿le han dejado algo mientras no estaba?
         n && ui.notify(n === 1 ? `Ha vuelto un recuerdo guardado en la nube.` : `Han vuelto ${n} recuerdos guardados en la nube.`);
       }
       // Recuerdo de otra persona por su enlace (si es público y está revisado)
@@ -189,7 +190,7 @@
         const nid = api.memorials.add({ ...m, id: row.id, role: row.mine ? `owner` : `visitor`, ajeno: !row.mine || void 0 }, { x: row.x, z: row.z, yaw: row.yaw });
         return nid ? api.memorials.get(nid) : null;
       }
-      E.nube = { traer, guardar, activa: () => on, recargar: cargarMios, desempaquetar };
+      E.nube = { estado: (id) => estado.get(id), traer, guardar, activa: () => on, recargar: cargarMios, desempaquetar };
 
       // ---------- Visitas ----------
       const visitadoHoy = new Set();
@@ -245,7 +246,9 @@
           box.append(row);
         } else if (st) {
           const row = ui.el(`div`, ``, `row`);
-          for (const k of [`vela`, `flor`, `estrella`])
+          // con sus dibujos delante de la piedra (src/plugins/regalos.js)
+          if (E.regalos) row.append(E.regalos.botones(m));
+          else for (const k of [`vela`, `flor`, `estrella`])
             row.append(
               ui.button(`Dejar ${KIND[k]}`, async () => {
                 try {

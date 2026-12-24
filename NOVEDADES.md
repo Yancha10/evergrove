@@ -2,6 +2,13 @@
 
 Resumen para probar y para quien siga trabajando en el código (ver también `LAVADO.md`).
 
+## Visita guiada, regalos y fechas
+- `src/ext/tarjeta.js`: `E.tarjeta.abrir({titulo, texto, botones, paso, sola})`, una tarjeta al pie, de una en una.
+- `src/plugins/visita-guiada.js`: sale si no hay nada guardado y no se llega por un enlace (`visita:hecha`).
+- `src/plugins/regalos.js`: usa `eg_mem_offer` y `eg_mem_offerings`, que ya existían; sin migraciones. En los de ejemplo se guarda solo en el aparato.
+- `dx` en `evergrove.js`: el corro de flores de cada memorial va en 2 mallas en vez de 23. En la entrada de Burgueira, de 372 a unas 206 llamadas de dibujo. `TE` apaga el haz de cerca.
+- Pruebas: `visita-guiada` y `fechas-y-regalos` en `escenarios.mjs`; en `nube.mjs`, lo que se cuenta al volver y dos familias en la misma parcela (`PLAYWRIGHT` y `CHROME` para decir dónde están).
+
 ## Parcelas en los cementerios
 - `lvCemSlots` en `evergrove.js`: 34 parcelas en Burgueira, 24 en As Eiras y 12 en Belesar, a 3,6 m o más (el mundo de todos pide 3,5). `lvParcelas`, `lvParcelaEn`, `lvVerParcela`; en la API, `memorials.parcelas(k)`, `verParcela(p)` y `move(id, x, z, yaw)`.
 - `src/plugins/cementerios.js`: bordillos, farolillos, bancos, libro de la puerta y «Dónde descansa» en la ficha. `E.cementerios.elegir(k)` mira también en la nube qué parcelas están ocupadas.
