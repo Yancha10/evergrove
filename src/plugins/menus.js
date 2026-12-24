@@ -81,6 +81,8 @@
         const mapa = s.querySelector(`.map-right`);
         if (mapa) return estrecho() && dlg.dataset.mnTab !== `lugares` ? null : mapa;
         const traje = s.querySelector(`.outfitter > .garments:not([hidden]), .outfitter .garments:not([hidden])`);
+        // en pantallas muy bajas se pagina la ventana entera, con el muñeco en la primera
+        if (traje && innerHeight < 600) return s;
         if (traje) return [...s.querySelectorAll(`.outfitter .garments`)].find((e) => e.offsetParent) ?? traje;
         return s;
       }
@@ -104,8 +106,16 @@
             const h = libre - 56;
             (c.style.setProperty(`--mn-h`, h + `px`), c.classList.add(`mn-cols`));
             caja = c;
-            const pasa = dlg.getBoundingClientRect().height + 56 - max;
-            pasa > 1 && c.style.setProperty(`--mn-h`, Math.max(110, h - pasa) + `px`);
+            // con la barra puesta, se ajusta hasta que la ventana cabe justa en la pantalla
+            barra.hidden = !1;
+            barra.parentElement !== dlg && dlg.append(barra);
+            let alto = h;
+            for (let k = 0; k < 3; k++) {
+              const pasa = dlg.getBoundingClientRect().height - max;
+              if (Math.abs(pasa) < 2) break;
+              alto = Math.max(96, alto - pasa);
+              c.style.setProperty(`--mn-h`, alto + `px`);
+            }
             const w = c.clientWidth,
               g = parseFloat(getComputedStyle(c).columnGap) || 0;
             paso = w + g;
@@ -496,12 +506,24 @@
 .mn dialog .mn-densa>button{font-size:.775rem!important;letter-spacing:-.012em;padding:4px 2px!important}
 /* ---- viajero ---- */
 .mn dialog .outfit-tabs{display:flex;flex-wrap:nowrap;gap:3px;padding:4px;margin:0 0 12px;border-radius:15px;background:#153c3312;grid-column:auto}
+.mn dialog .outfit-tabs>button *{font-size:inherit!important;line-height:inherit}
 .mn dialog .outfit-tabs>button{flex:1 1 auto;width:auto!important;min-width:0;min-height:44px;margin:0!important;padding:3px 6px!important;border:0!important;border-radius:12px!important;background:none!important;box-shadow:none!important;color:inherit!important;font-size:.8rem;line-height:1.1;display:grid;place-items:center;text-align:center}
 .mn dialog .outfit-tabs>button.primary,.mn dialog .outfit-tabs>button.on,.mn dialog .outfit-tabs>button[aria-pressed=true],.mn dialog .outfit-tabs>button[aria-selected=true],.mn dialog .outfit-tabs>button[aria-current]{background:#1f5145!important;color:#fff!important}
 .mn dialog .outfitter{align-items:start}
 .mn dialog .outfit-side>.vault-chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 0}
 .mn dialog .outfit-side>.vault-chips>button.line{margin:0;min-height:48px;font-size:.86rem;padding:4px 8px}
-@media (max-width:760px){.mn dialog .outfitter{gap:10px}.mn dialog .outfitter .mannequin{max-width:none;width:auto;display:grid;grid-template-columns:auto;justify-items:center;position:relative}.mn dialog .outfitter .mannequin canvas{width:auto;height:min(150px,20vh)}.mn dialog .outfitter .mannequin .spin{position:absolute;right:0;bottom:0;width:auto}.mn dialog .outfitter~p.muted{font-size:.74rem;margin:8px 0 0}.mn dialog .outfitter~.primary{margin-top:10px}}
+@media (max-width:760px){.mn dialog .outfitter{gap:8px}.mn dialog .outfitter .mannequin{max-width:none;width:100%;display:grid;justify-items:center;position:relative}.mn dialog .outfitter .mannequin canvas{width:auto;height:min(170px,21vh)}.mn dialog .outfitter .mannequin .spin{position:absolute;right:0;top:50%;transform:translateY(-50%);width:auto;margin:0}.mn dialog .outfitter~p.muted{display:none}.mn dialog .outfitter~.primary{margin-top:8px}.mn dialog .outfit-side>.vault-chips{margin-top:6px}.mn dialog .outfit-tabs{margin-bottom:8px}}
+@media (max-height:599px){.mn dialog .outfitter,.mn dialog .outfit-side{display:block!important}.mn dialog .outfitter .mannequin{break-inside:avoid;margin:0 0 10px}.mn dialog .outfitter .mannequin canvas{height:min(230px,44vh)!important;width:auto;display:block;margin:0 auto}.mn dialog .outfit-panels{display:block!important}.mn dialog :is(.outfit-side,.outfit-panels .garments,.outfit-panels .garments>*){overflow:visible!important;max-height:none!important;contain:none}.mn dialog .outfit-panels .look-chips{display:block;text-align:center;break-inside:auto!important}.mn dialog .outfit-panels .look-chips>button{display:inline-flex;width:auto;margin:3px;padding:4px 9px!important;vertical-align:top}.mn dialog .outfit-tabs{break-inside:avoid}.mn dialog .outfitter~p.muted{display:none}}
+.mn dialog .outfit-panels .look-chips>button{min-height:42px}
+.mn dialog .outfit-panels .chip-title{margin:0 0 5px}.mn dialog .outfit-panels .look-chips{margin-bottom:12px}
+.mn dialog .outfit-panels{min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important;padding:0!important}
+.mn dialog :is(.outfit-side,.outfitter,.outfit-panels .garments){min-width:0}
+.mn dialog .outfit-panels .garments{gap:0;display:block}
+.mn dialog .outfit-panels .garments[hidden]{display:none}
+.mn dialog .outfit-panels .colour-pick{display:inline-flex!important;flex-direction:column-reverse;align-items:center;justify-content:flex-end;gap:5px;width:calc(25% - 6px);margin:0 3px 10px!important;font-size:.7rem;line-height:1.15;vertical-align:top;min-height:82px;break-inside:avoid}
+.mn dialog .outfit-panels .colour-pick input{appearance:none;-webkit-appearance:none;width:44px;height:44px;min-height:44px;padding:0;margin:0;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #153c3333;overflow:hidden;cursor:pointer}
+.mn dialog .outfit-panels .colour-pick input::-webkit-color-swatch-wrapper{padding:0}.mn dialog .outfit-panels .colour-pick input::-webkit-color-swatch{border:0;border-radius:50%}
+.mn dialog .outfit-panels .garments>label{margin:0 0 10px;text-align:center}
 .mn dialog .chip-title{text-align:center;margin:2px 0 7px;font-size:.84rem;opacity:.82}
 /* ---- crear, fichas y textos ---- */
 .mn dialog .photo-drop{display:flex;justify-content:center;width:100%;box-sizing:border-box;border-radius:16px;min-height:54px;margin:0 0 14px}
@@ -511,7 +533,7 @@
 .mn dialog .songbook li{break-inside:avoid}
 .mn dialog .lv-cam h3{text-align:center}
 @media (max-width:360px),(max-height:620px){.mn dialog[open]{--mn-m:18px}.mn .mn-ficha{min-height:92px;padding-top:10px;gap:5px}.mn .mn-ficha i{width:38px;height:38px}}
-@media (max-width:360px){.mn .mn-ficha span{font-size:.72rem}.mn .mn-inicio{gap:7px}}
+@media (max-width:360px){.mn dialog .outfit-tabs>button{font-size:.68rem!important;padding:3px!important}.mn dialog .outfit-side>.vault-chips>button.line{font-size:.74rem;gap:5px}.mn .mn-ficha span{font-size:.72rem}.mn .mn-inicio{gap:7px}}
 @media (max-height:520px){.mn dialog .map-left .map svg,.mn dialog .map-left .map{max-height:calc(92vh - 262px)}.mn dialog .map-left>p.muted{display:none}.mn .mn-inicio{grid-template-columns:repeat(5,1fr)}.mn dialog[open]{width:min(720px,calc(100vw - 24px))}}
 @media (prefers-reduced-motion:reduce){.mn dialog *{transition:none!important}}
 html.lv-contraste.mn dialog :is(.mn-ficha,.mn-ops>button,.match){border:2px solid #0b1a17!important}`;
