@@ -201,13 +201,13 @@
           `uniform vec3 uVer;uniform float uAbre;
           void hueco(){
             vec3 r=vW-cameraPosition;
-            float q=(uAbre<0.||(vN.y>.5&&vW.y<cameraPosition.y))?0.:1.-smoothstep(.4,1.,length(r));
+            float q=(uAbre<0.||(vN.y>.5&&vW.y<cameraPosition.y))?0.:1.-smoothstep(.5,.68,length(r));
             if(uAbre>.01&&!(vN.y>.6&&vW.y<uVer.y-.8)){
               vec3 e=uVer-cameraPosition;
               float t=dot(r,e)/dot(e,e);
               if(t>0.&&t<.95){
-                float d=length(r-e*t)/max(t,.02),R=1.95*uAbre;
-                q=max(q,(1.-smoothstep(R*.74,R,d))*(1.-smoothstep(.82,.95,t)));
+                float d=length(r-e*t)/max(t,.02),R=2.35*uAbre;
+                q=max(q,(1.-smoothstep(R*.86,R,d))*(1.-smoothstep(.82,.95,t)));
               }
             }
             if(q>0.&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))<q)discard;
@@ -248,6 +248,19 @@
           }
           return !1;
         },
+        // ¿hay algo sólido ahí, aunque la cámara lo pueda cruzar (muebles, tablas)?
+        hay(wx, wy, wz) {
+          const x = wx - O.x,
+            y = wy - O.y,
+            z = wz - O.z;
+          for (const o of cerca(x, z)) {
+            if (y < o.y0 || y > o.y1) continue;
+            const ux = x - o.x,
+              uz = z - o.z;
+            if (Math.abs(ux * o.c - uz * o.s) < o.hx && Math.abs(uz * o.c + ux * o.s) < o.hz) return !0;
+          }
+          return !1;
+        },
         // La cámara nunca se pega a la nuca: si un muro la frena, primero sube por encima (casas sin
         // techo) y, si no puede, se queda detrás del muro y se abre en él un hueco para ver al paseante.
         // «a» es la dirección de la mirada (se cambia aquí); devuelve la distancia.
@@ -269,7 +282,16 @@
           Math.abs(alza) < 0.004 && (alza = 0);
           alza && (a.copy(dir(P + alza)), (d = rayo(a, libre.tapa)));
           const fin = d < M ? Math.min(M, rayo(a, macizo)) : d,
-            tras = d < Math.min(fin, ya ? fin : f.currentDistance + 0.3) - 0.04;
+            ve = ya ? fin : Math.min(fin, f.currentDistance + 0.3);
+          // ¿hay algo entre el ojo y su espalda, a la altura de los hombros o de las rodillas?
+          let tras = d < ve - 0.04;
+          const ex = i.x + a.x * ve,
+            ey = i.y + a.y * ve,
+            ez = i.z + a.z * ve,
+            bx = f.pos.x - f.forward.x * 0.36,
+            bz = f.pos.z - f.forward.z * 0.36;
+          for (const h of [1.35, 0.5])
+            for (let e = 0.1, y = f.pos.y + h; e < 0.97 && !tras; e += 0.12 / ve) tras = libre.hay(bx + (ex - bx) * e, y + (ey - y) * e, bz + (ez - bz) * e);
           abre.value = ya ? +tras : abre.value + (+tras - abre.value) * (1 - Math.exp(-dt * (tras ? 14 : 6)));
           abre.value < 0.01 && !tras && (abre.value = 0);
           ver.set(f.pos.x, f.pos.y + 1.2, f.pos.z);
@@ -2139,6 +2161,9 @@ body.cine .lv-nadar,body.taller-open .lv-nadar{display:none}`;
         },
         get solidos() {
           return solidos.length;
+        },
+        get hueco() {
+          return abre.value;
         },
         // la cámara de antes (pegada al muro), para comparar en las pruebas
         camaraVieja(si) {
