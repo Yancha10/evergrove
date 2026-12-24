@@ -1346,6 +1346,12 @@
           { x: -4.7, y: 1.6, z: 62.6, color: `#ffcf70`, r: 4.5, k: 1.5, tiembla: 0.12 },
         ];
         const velas = { n: E.storage.get(`cuevas:velas-moura`, 0) };
+        const SITIOS_MOURA = [];
+        (E.asientosDe ??= []).push(() => {
+          if (E.lugares.id !== `moura`) return [];
+          const O = { x: -1800, y: 1200, z: -1800 };
+          return SITIOS_MOURA.map(([x, y, z, yaw]) => ({ x: O.x + x, y: O.y + y, z: O.z + z, yaw, kind: `banco`, side: 1 }));
+        });
         E.lugares.add({
           id: `moura`,
           nombre: `Cova da Moura`,
@@ -1557,11 +1563,16 @@
               const [x, y, z] = worms[i];
               geo.tube([x, y, z], [x, y - 0.25 - r() * 0.35, z], 0.006, 0.004, 3, L0(`#9ff6e6`), L0(`#9ff6e6`), 0.5);
             }
+            SITIOS_MOURA.length = 0;
             for (const [x, z, yaw] of [
               [V.x - 6.3, V.z + 1, Math.PI / 2 + 0.15],
               [V.x + 6.3, V.z - 1, Math.PI / 2 + 0.15],
             ])
+              {
               geo.box(x, 0.24, z, 0.9, 0.24, 0.34, yaw, L0(`#837766`));
+              // dos sitios en cada banco (sentarse.js)
+              for (const o of [-0.45, 0.45]) SITIOS_MOURA.push([x + Math.cos(yaw) * o, 0.48, z - Math.sin(yaw) * o, yaw]);
+            }
             // el hilo de oro: mesa de piedra con un ovillo que brilla y un hilo que cruza la sala
             const F = S.fio,
               gold = L0(`#ffcf6a`),

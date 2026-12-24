@@ -708,6 +708,8 @@
             bench.add(l);
           }
           plant(P, R, F.at(-2, 2.6), bench, -0.6);
+          // para sentarse (sentarse.js): el banco del ocaso; la postura está hecha para 58 cm de alto y este tiene 49
+          (E.asientosPlaneta ??= {}).ocaso = [{ center: bench.position.clone().addScaledVector(bench.position.clone().normalize(), -0.09), rotation: bench.quaternion.clone() }];
           const scope = new T.Group();
           for (const a of [0, 2.1, 4.2]) {
             const leg = cyl(0.025, 0.025, 1.1, `#3a3a3a`, 5);

@@ -290,6 +290,8 @@
 
       // ================================================================ sitios y edificios
       let edificios = [];
+      const ASIENTOS = [];
+      (E.asientosDe ??= []).push(() => (aqui() ? ASIENTOS : []));
       const FUERA = { id: `val`, nombre: `El valle` };
       const SITIOS = [
         { id: `cuerda`, nombre: `Al pie de la cuerda`, x: 0, z: 0, rx: 6, rz: 5 },
@@ -649,6 +651,12 @@
             const cc = Math.cos(dy),
               ss = Math.sin(dy);
             for (const e of [-1, 1]) b.caja(lx + e * (hx - 0.15) * cc, 0.2, lz - e * (hx - 0.15) * ss, 0.06, 0.2, 0.15, dy, madera[1]);
+            // sitios para sentarse (sentarse.js)
+            for (const e of hx > 0.75 ? [-0.45, 0.45] : [0]) {
+              const [x, z] = P(lx + e * cc, lz - e * ss),
+                [x1, z1] = P(lx + e * cc + ss, lz - e * ss + cc);
+              ASIENTOS.push({ x: O.x + x, y: O.y + (b.y ?? 0) + 0.47, z: O.z + z, yaw: Math.atan2(x1 - x, z1 - z), kind: `banco`, side: 1 });
+            }
             b.choca(lx, lz, hx, 0.18, 0, 0.47, dy);
           },
           barrica(lx, lz, r = 0.42, a = 1.05) {
@@ -2003,6 +2011,7 @@
 .lv-nadar button[data-pulsado=true]{background:#e9c46a;color:#1c2b27}
 @media (pointer:fine) and (min-width:761px){.lv-nadar{bottom:96px}.lv-nadar button{width:50px;height:50px}}
 @media (max-height:470px){.lv-nadar{bottom:128px;flex-direction:row}}
+body.lv-flota .lv-nadar{bottom:176px}
 body.cine .lv-nadar,body.taller-open .lv-nadar{display:none}`;
       document.head.append(css);
       const flecha = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -2014,7 +2023,7 @@ body.cine .lv-nadar,body.taller-open .lv-nadar{display:none}`;
         b.type = `button`;
         b.className = `tool`;
         b.innerHTML = flecha(d) + `<span>${n}</span>`;
-        b.setAttribute(`aria-label`, v > 0 ? `Nadar hacia arriba` : `Nadar hacia abajo`);
+        b.setAttribute(`aria-label`, n);
         b.title = `${n} · ${v > 0 ? `Espacio` : `C`}`;
         b.setAttribute(`aria-keyshortcuts`, tecla);
         let id = null,
@@ -2034,13 +2043,19 @@ body.cine .lv-nadar,body.taller-open .lv-nadar{display:none}`;
         caja.append(b);
       }
       (ui?.railRight?.parentElement ?? document.body).append(caja);
+      E._mano = () => mano;
       let avisado = E.storage.get(`aldea:nadar`, !1),
         espera = 0;
       E.bus.on(`frame`, ({ dt }) => {
-        const si = aqui();
-        if (caja.hidden === si) {
-          caja.hidden = !si;
+        // los mismos botones sirven para flotar fuera de la estación espacial (estacion-espacial.js)
+        const si = aqui(),
+          ver = si || !!E._flota?.();
+        if (caja.hidden === ver) {
+          caja.hidden = !ver;
           document.body.classList.toggle(`lv-en-aldea`, si);
+          document.body.classList.toggle(`lv-flota`, ver && !si);
+          // flotando en el espacio no hay bici, vuelo ni lápidas: esos botones se quitan
+          ui?.railRight && (ui.railRight.style.display = ver && !si ? `none` : ``);
           mano = 0;
           espera = 7;
         }

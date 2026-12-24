@@ -211,6 +211,10 @@
             list.push(...(f(p) ?? []));
           } catch {}
         if (p && !p.deck) for (const q of lv.bancos?.() ?? []) for (const e of [-0.51, 0.51]) list.push({ x: q.x + Math.cos(q.yaw) * e, y: q.y + BENCH, z: q.z - Math.sin(q.yaw) * e, yaw: q.yaw, kind: `banco` });
+        // los taburetes de bellota de la plaza del hormiguero
+        if (p?.inside && p.interior === `realm`) for (const [x, y, z, yaw] of E.hormiguero ?? []) list.push({ x, y, z, yaw, kind: `taburete`, free: 1 });
+        // los bancos del andén del tren de estrellas
+        if (p && p.space === `earth` && !p.inside && !p.deck) list.push(...(E.tren?.asientos ?? []));
         cache = { t: now, list };
         return list;
       }
@@ -284,8 +288,28 @@
       let chosen = null,
         chosenAt = 0,
         seat = null; // asiento en el que está sentado el paseante (o null)
+      // En un planeta «arriba» cambia de un punto a otro: el banco lleva su giro completo.
+      const planetas = (z, q = z === `vega` ? `star` : z) => (q && lv.bancoPlaneta?.(q) ? [lv.bancoPlaneta(q), ...(E.asientosPlaneta?.[q] ?? [])] : []);
+      function planeta(p, z = p.space) {
+        let best = null;
+        for (const b of planetas(z)) {
+          const d = b.center.distanceTo(v3.set(p.x, p.y, p.z));
+          if (d < 2.3 && (!best || d < best.d)) best = { b, d };
+        }
+        if (!best) return null;
+        // dos plazas: si ya hay alguien en las dos, no se ofrece
+        const g = sitters().filter((q) => d3.set(q.p[0], q.p[1], q.p[2]).distanceTo(best.b.center) < 1).length;
+        return g < 2 ? { s: { planeta: best.b, kind: `banco`, x: best.b.center.x, y: best.b.center.y, z: best.b.center.z, yaw: 0 }, d: best.d } : null;
+      }
       E._asiento = (pos, zone) => {
         if (!pos || !Number.isFinite(pos.x)) return;
+        if (planetas(zone).length) {
+          const f = planeta(pos, zone);
+          if (!f) return;
+          const me = E.player();
+          me && Math.hypot(me.x - pos.x, me.y - pos.y, me.z - pos.z) < 0.05 && (seat = f.s);
+          return { ...f.s.planeta, reach: 9, lvAsiento: f.s };
+        }
         const me = E.player(),
           mine = !!me && Math.abs(me.x - pos.x) < 0.02 && Math.abs(me.z - pos.z) < 0.02;
         let s = null;
@@ -305,12 +329,13 @@
       function here(p) {
         const now = performance.now();
         // volando, en el catamarán o en marcha (andando deprisa o en bici) no se ofrece
-        if (now - hint.t > 200) hint = { t: now, f: p.flying || p.deck || (E.api?.location?.()?.s ?? 0) > 0.6 ? null : nearest(p, !0) };
+        if (now - hint.t > 200) hint = { t: now, f: p.flying || (E.api?.location?.()?.s ?? 0) > 0.6 ? null : (planeta(p) ?? nearest(p, !0)) };
         return hint.f;
       }
       function sit(p) {
-        const f = nearest(p, !0);
+        const f = planeta(p) ?? nearest(p, !0);
         if (!f) return;
+        if (f.s.planeta) return ((chosen = null), (seat = f.s), sitting() || lv.gesture(`sit`));
         ((chosen = { ...f.s, yaw: facing(f.s, p) }), (chosenAt = performance.now()), (seat = chosen));
         // si ya estaba sentado en el suelo, primero se levanta y luego se sienta en el asiento
         if (sitting()) (lv.gesture(`sit`), setTimeout(() => sitting() || lv.gesture(`sit`), 150));

@@ -2,6 +2,13 @@
 
 Resumen para probar y para quien siga trabajando en el código (ver también `LAVADO.md`).
 
+## Hormiguero, tren, paseo espacial e interiores
+- `src/ext/hormiguero.js`: cueva excavada con una función de distancia; de ella salen la malla, el suelo, las paredes y la cámara. La sala vieja sigue en `ES` como reserva.
+- `src/ext/tren.js`: tren y estación (tablas pisables, asientos, choques). `lvEnEstacion` evita que crezca nada encima. El viejo queda en `vC`/`yC`.
+- `estacion-espacial.js`: `E.iss.paseo` (traje, cable y rejilla de choques) sobre el mismo `libre` de la aldea; `E._flota` enseña subir/bajar y `E._quieto` impide dar la vuelta al mundo durante el viaje.
+- `lvVia` en `evergrove.js`: nivela las calles de Acevedo. `src/plugins/interiores-mimo.js`: `E._rehace` y `E._viste`.
+- Asientos en planetas: `E.asientosPlaneta[id]` y `lv.bancoPlaneta(id)`.
+
 ## Sentarse, bebidas e interiores
 - `src/plugins/sentarse.js` (de Duet, ampliado): reconoce los asientos por sus piezas; bancos sueltos en `Evergrove.bancos` y `Evergrove.asientosDe`.
 - `lvBarca` en `evergrove.js` y pose `remar` del viajero. Dentro de las casas se avanza a pasitos (`move`) para no saltarse tabiques.

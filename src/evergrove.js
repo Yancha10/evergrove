@@ -5707,8 +5707,78 @@
     return r;
   }
   function wn(e, t) {
-    let n = t > 3985 && t < 5075 ? lvCampoH(e, t, lvWn(e, t)) : lvWn(e, t);
+    let n = t > 3985 && t < 5075 ? lvCampoH(e, t, lvVia(e, t, lvWn(e, t))) : lvWn(e, t);
     return t > 2200 && t < 5900 ? lvPisar(e, t, n) : n;
+  }
+  // el andén, el tren y sus primeros raíles (src/ext/tren.js): ahí no crece nada
+  function lvEnEstacion(x, z, r) {
+    let a = x - (ht[0] + 7.5 - Math.sin(0.35) * 5.5),
+      b = z - (ht[1] - 3 - Math.cos(0.35) * 5.5),
+      u = a * Math.cos(0.35) - b * Math.sin(0.35),
+      k = a * Math.sin(0.35) + b * Math.cos(0.35);
+    return u > -6.6 - r && u < 2.4 + r && k > -20 - r && k < 13 + r;
+  }
+  // Calles de Acevedo: el lugar cuelga de una ladera y las calles la cruzan de lado, así que quedaban
+  // inclinadas y con hoyos donde se allana cada casa. Aquí la calzada va llana de lado a lado, sube y
+  // baja suave a lo largo, y la ladera se le une por los bordes.
+  var LVVIA = { x0: -850, x1: -405, z0: 4560, z1: 4900 },
+    lvViaG = null;
+  function lvViaInit() {
+    let G = new Map();
+    for (let e of globalThis.__LV_PUEBLOS?.calles ?? []) {
+      let q = [];
+      for (let t = 1; t < e.length; t += 2) q.push([e[t] / 10, e[t + 1] / 10]);
+      if (!q.some(([x, z]) => x > LVVIA.x0 && x < LVVIA.x1 && z > LVVIA.z0 && z < LVVIA.z1)) continue;
+      // el eje cada 3 m, con la altura de la ladera suavizada a lo largo (los cabos se quedan en su sitio)
+      let p = [q[0]];
+      for (let t = 1; t < q.length; t++) {
+        let [a, b] = q[t - 1],
+          [c, f] = q[t],
+          n = Math.max(1, Math.round(Math.hypot(c - a, f - b) / 3));
+        for (let i = 1; i <= n; i++) p.push([a + ((c - a) * i) / n, b + ((f - b) * i) / n]);
+      }
+      let h = p.map(([x, z]) => lvWn(x, z));
+      for (let k = 0; k < 14; k++) h = h.map((e, t) => (t && t < h.length - 1 ? (h[t - 1] + 2 * e + h[t + 1]) / 4 : e));
+      let w = [2.6, 2.1, 1.6, 1.1][e[0]] ?? 1.5;
+      for (let t = 1; t < p.length; t++) {
+        let [a, b] = p[t - 1],
+          [c, f] = p[t],
+          s = { a, b, dx: c - a, dz: f - b, inv: 1 / Math.max(1e-4, (c - a) ** 2 + (f - b) ** 2), h0: h[t - 1], h1: h[t], w };
+        for (let i = Math.floor((Math.min(a, c) - 9) / 12); i <= Math.floor((Math.max(a, c) + 9) / 12); i++)
+          for (let j = Math.floor((Math.min(b, f) - 9) / 12); j <= Math.floor((Math.max(b, f) + 9) / 12); j++) {
+            let k = i * 8192 + j;
+            G.has(k) ? G.get(k).push(s) : G.set(k, [s]);
+          }
+      }
+    }
+    return G;
+  }
+  // [altura de la calzada, cuánto manda aquí (1 en la calzada, 0 a cinco metros)] o null
+  function lvViaDe(x, z) {
+    if (x < LVVIA.x0 || x > LVVIA.x1 || z < LVVIA.z0 || z > LVVIA.z1 || !globalThis.__LV_ACEVEDO) return null;
+    lvViaG ??= lvViaInit();
+    let L = lvViaG.get(Math.floor(x / 12) * 8192 + Math.floor(z / 12));
+    if (!L) return null;
+    let W = 0,
+      H = 0,
+      M = 0;
+    for (let e of L) {
+      let t = v(((x - e.a) * e.dx + (z - e.b) * e.dz) * e.inv, 0, 1),
+        n = Math.max(0, Math.hypot(x - e.a - t * e.dx, z - e.b - t * e.dz) - e.w);
+      if (n > 5) continue;
+      let m = 1 - d(0.3, 5, n),
+        u = m / (n * n + 0.05);
+      // dentro de la calzada cuenta más el tramo cuyo eje está más cerca, para que no haya escalones
+      u /= 0.3 + Math.hypot(x - e.a - t * e.dx, z - e.b - t * e.dz) ** 2;
+      ((W += u), (H += u * y(e.h0, e.h1, t)), (M = Math.max(M, m)));
+    }
+    if (!W) return null;
+    let b = Math.min(x - LVVIA.x0, LVVIA.x1 - x, z - LVVIA.z0, LVVIA.z1 - z);
+    return [H / W, M * d(0, 25, b)];
+  }
+  function lvVia(x, z, h) {
+    let e = lvViaDe(x, z);
+    return e ? y(h, e[0], e[1]) : h;
   }
   // Repaso: las casas en cuesta se asientan en un rellano a la altura de su puerta, como las de verdad
   // (banqueadas en la ladera), en vez de quedar como torres con el pie en el fondo de la pendiente.
@@ -5717,7 +5787,7 @@
     LVPIS = 3.6;
   function lvPisInit() {
     let G = new Map(),
-      raw = (x, z) => (z > 3985 && z < 5075 ? lvCampoH(x, z, lvWn(x, z)) : lvWn(x, z));
+      raw = (x, z) => (z > 3985 && z < 5075 ? lvCampoH(x, z, lvVia(x, z, lvWn(x, z))) : lvWn(x, z));
     for (let e of ur) {
       if (e.cem || e.id === 516 || e.points.length < 3) continue;
       let hs = e.points.map(([x, z]) => raw(x, z)),
@@ -5769,7 +5839,9 @@
       let u = w / (dd + 0.08);
       ((W += u), (H += u * P.h), (M = Math.max(M, w)));
     }
-    return W ? y(n, H / W, M) : n;
+    // el rellano de una casa no se come la calle: en la calzada manda la calle
+    let lvV = W ? lvViaDe(x, z) : null;
+    return W ? y(n, H / W, M * (1 - (lvV ? d(0.55, 0.98, lvV[1]) : 0))) : n;
   }
   function lvWn(e, t) {
     if (t > 3545 && lvValIn(e, t)) return e < 160 && e > -1420 && t > 3640 ? lvAcH(e, t) : lvValH(e, t); // Acevedo
@@ -6208,7 +6280,8 @@
     return (
       vt.some((r) => r.region !== `star` && b(e, t, r.anchor[0], r.anchor[2]) < (1.65 + n) ** 2) ||
       _t.some((r) => b(e, t, ...r) < (1.85 + n) ** 2) ||
-      b(e, t, ...ht) < (4.5 + n) ** 2
+      b(e, t, ...ht) < (4.5 + n) ** 2 ||
+      lvEnEstacion(e, t, n)
     );
   }
   // Buceo: solo el paseante (f.can pasa lvP) cruza el lecho del Miño; animales, recuerdos
@@ -34997,9 +35070,18 @@ vec2 alongWind() {
         (_S = `#412933`));
     });
   (cx(), x(), m5(), vS());
+  var lvReinaN = -1,
+    LV_REINA = [
+      `«Pasa, pasa. Hacía mucho que no bajaba nadie tan grande hasta aquí.»`,
+      `«Tengo catorce mil hijas y me sé el nombre de todas. Bueno, de casi todas.»`,
+      `«Lo pequeño también se echa de menos. Aquí abajo no olvidamos a nadie.»`,
+      `«¿Has visto el jardín de las setas? Las plantó mi abuela.»`,
+      `«Coge una miga si tienes hambre, que el camino de vuelta es cuesta arriba.»`,
+      `«Si quieres volver rápido, las raíces de mi derecha suben hasta la puerta.»`,
+    ];
   var yS = { reef: `Bajo el agua`, cave: `Cueva de cristal`, anthill: `El hormiguero` },
     bS = { x: 13, z0: -16, z1: 13, top: 9 },
-    xS = { x: 24, z0: -30, z1: 13.5, top: 10 },
+    xS = globalThis.__LV_HORMIGUERO ? { x: 58, z0: -190, z1: 14.4, top: 60, sdf: !0 } : { x: 24, z0: -30, z1: 13.5, top: 10 },
     SS = [
       `Nemo`,
       `Burbuja`,
@@ -35491,7 +35573,23 @@ vec2 alongWind() {
         (r.position.set(e, 3, t), i.add(r));
       }
     }
-    if (e === `anthill`) {
+    // Hormiguero: la cueva excavada de src/ext/hormiguero.js (lo de debajo queda de reserva)
+    let lvH = e === `anthill` ? globalThis.__LV_HORMIGUERO : null,
+      lvHr = null;
+    globalThis.Evergrove && (globalThis.Evergrove.hormiguero = null);
+    if (lvH) {
+      let e = [`Hámster`, `Ratón`, `Caracol`, `Mariquita`, `Hámster`, `Pez`, `Grillo`, `Conejo`];
+      lvHr = lvH.crear({
+        Shape: Y,
+        u: n,
+        T: { Group: W, Mesh: K, BufferGeometry: fh, BufferAttribute: eh, InstancedMesh: l_, PointLight: ny, HemisphereLight: hv, CanvasTexture: a1, MeshLambertMaterial: S0, PlaneGeometry: u0, Matrix4: df, Quaternion: _d, Vector3: U, SRGB: nd },
+        objetos: t,
+        recuerdo: (t, n, r, i, a, o) => u(wS(`anthill`, t, e[t]), n, r, i, a, o),
+      });
+      (i.add(lvHr.root), o.push((e) => lvHr.tick(e)));
+      globalThis.Evergrove && (globalThis.Evergrove.hormiguero = lvHr.asientos);
+      for (let e of t) e.y0 ??= lvH.suelo(e.x, e.z);
+    } else if (e === `anthill`) {
       let r = `#5a3622`;
       c.box([0, -0.12, -8], [70, 0.24, 70], `#7a4a2c`);
       let s = [
@@ -35728,13 +35826,18 @@ vec2 alongWind() {
       }
       i.add(new hv(0xffe2b0, 6964260, 1.6));
     }
-    i.add(c.build(n.lit), l.build(n.glow, !1));
+    lvHr || i.add(c.build(n.lit), l.build(n.glow, !1));
     {
       let e_ = lvRealmLife(e);
       (i.add(e_.root), o.push((e) => e_.tick(e)));
+      lvHr &&
+        o.push(() => {
+          let e = globalThis.Evergrove?.player?.();
+          e && e_.root.position.set(e.x, e.y, e.z);
+        });
     }
     let d = e === `reef` ? 2781328 : e === `cave` ? 1314844 : 2759184,
-      p = new K(new f0(e === `anthill` ? 48 : 28, 24, 16), new hg({ color: d, side: 1, fog: !1 }));
+      p = new K(new f0(lvHr ? 400 : e === `anthill` ? 48 : 28, 24, 16), new hg({ color: d, side: 1, fog: !1 }));
     i.add(p);
     {
       let t = e === `anthill` ? 13 : 12,
@@ -35769,12 +35872,13 @@ vec2 alongWind() {
     let m = new ny(e === `cave` ? 0x9fd8ff : e === `reef` ? 0x9fe0ff : 0xffd27a, 18, 30);
     return (
       m.position.set(0, 6, 0),
-      i.add(m),
+      lvHr || i.add(m),
       {
         root: i,
         flame: m,
         views: [],
         memorials: s,
+        ...(lvHr ? { floor: lvH.piso, sube: lvHr.sube, reina: lvHr.reina } : {}),
         fog: e === `reef` ? 0.045 : e === `cave` ? 0.03 : 0.026,
         background: d,
         tick(e) {
@@ -36374,7 +36478,10 @@ vec2 alongWind() {
   function _C(e, t = 0) {
     return new S0({ color: e, emissive: t, emissiveIntensity: +!!t });
   }
+  // Tren de estrellas nuevo (src/ext/tren.js); lo de debajo queda de reserva
+  var lvTrenT = () => ({ Shape: Y, T: { Group: W, Mesh: K, MeshLambertMaterial: S0, MeshBasicMaterial: hg, CanvasTexture: a1, PlaneGeometry: u0, SRGB: nd } });
   function vC() {
+    if (globalThis.__LV_TREN) return globalThis.__LV_TREN.tren(lvTrenT());
     let e = new W();
     e.name = `Tren de estrellas`;
     let t = _C(2241374),
@@ -36436,6 +36543,7 @@ vec2 alongWind() {
     };
   }
   function yC(e, t, n, r) {
+    if (globalThis.__LV_TREN) return globalThis.__LV_TREN.estacion({ ...lvTrenT(), x: e - Math.sin(n) * 5.5, z: t - Math.cos(n) * 5.5, yaw: n, suelo: r, t: (e) => globalThis.Evergrove?.t?.(e) ?? e });
     let i = new W();
     ((i.name = `Estación del tren de estrellas`), i.position.set(e, r(e, t), t), (i.rotation.y = n));
     let a = _C(0xcbbfa8),
@@ -36480,8 +36588,8 @@ vec2 alongWind() {
     let e = new yp();
     ((e.background = new G(726064)), (e.fog = new vp(726064, 0.004)));
     let t = new ey(55, 1, 0.1, 3e3);
-    e.add(new oy(9085144, 1.6));
-    let n = new ay(0xffe8c0, 2.4);
+    e.add(new oy(0xa9bcf0, 2.3));
+    let n = new ay(0xffe8c0, 3);
     (n.position.set(30, 40, 20), e.add(n));
     let r = f(808),
       i = 2600,
@@ -36542,17 +36650,19 @@ vec2 alongWind() {
           (p.star.rotation.y += e * 3));
         let l = new U().subVectors(v, o).normalize().cross(y).normalize(),
           d = new U().subVectors(o, v).normalize(),
+          // de costado y cerca de las ruedas al salir; luego se abre y se ve el tren entero
           f = o
             .clone()
-            .addScaledVector(l, 4.5 * (1 - i) + 1.2)
-            .addScaledVector(d, 3 + 7 * i)
-            .add(new U(0, 1.6 + 2.4 * i, 0));
+            .addScaledVector(l, 5.2 + 7.5 * i)
+            .addScaledVector(d, -6 + 19 * i)
+            .add(new U(0, 1.1 + 5.4 * i, 0));
         (t.position.copy(f),
           t.lookAt(
             o
               .clone()
-              .add(new U(0, 1.2, 0))
-              .lerp(u.position, i * i * 0.35),
+              .add(new U(0, 1.5, 0))
+              .addScaledVector(d, 2 + 4 * i)
+              .lerp(u.position, i * i * i * 0.3),
           ),
           (t.aspect = n),
           t.updateProjectionMatrix());
@@ -37298,6 +37408,7 @@ vec2 alongWind() {
     (s.box([0, 1.15, 4.7], [1.9, 2.3, 0.14], _S),
       s.box([0, 1.15, 4.66], [1.6, 2.1, 0.1], o ? `#6b4a33` : u),
       c.oval([0.6, 1.1, 4.6], [0.05, 0.05, 0.05], gS, void 0, 6));
+    let lvReh = globalThis.Evergrove?._rehace?.(a);
     let y = [],
       lvW = [];
     for (let e of [-1, 1])
@@ -37310,8 +37421,9 @@ vec2 alongWind() {
           r.add(n),
           y.push(n));
       }
-    (o || a.bar || a.lvSolo || lvRug(d, 0, 0.9, 2.6 + i() * 1.2, 1.8 + i() * 0.8), a.draw(d));
-    let b = !!a.bar || !!a.lvSolo || [`a biblioteca`, `a casa do mariñeiro`, `o estudio de fotografía`, `o forno de pan`].includes(a.name);
+    (o || a.bar || a.lvSolo || lvReh || lvRug(d, 0, 0.9, 2.6 + i() * 1.2, 1.8 + i() * 0.8), (lvReh ?? a.draw)(d));
+    globalThis.Evergrove?._viste?.(d, a, o); // src/plugins/interiores-mimo.js
+    let b = !!a.bar || !!a.lvSolo || !!lvReh || [`a biblioteca`, `a casa do mariñeiro`, `o estudio de fotografía`, `o forno de pan`].includes(a.name);
     if (!o && !b) {
       let e = i() > 0.5 ? 1 : -1,
         lvZ = lv2 && e < 0 ? -2.4 : 1.3;
@@ -40356,6 +40468,9 @@ vec2 alongWind() {
             if (this.sanctuary) {
               if (Math.abs(t) > 18.46 || Math.abs(r) > 24.85 || n < 0.18) return !0;
             } else if (this.inside && this.lvFloor?.solid(t, n, r)) return !0;
+            else if (this.inside && this.hall?.sdf) {
+              // el hormiguero: paredes, techo y suelo los da solid()
+            }
             else if (this.inside && this.hall) {
               let e = this.hall;
               if (Math.abs(t) > e.x + 0.4 || r < e.z0 - 1.2 || r > e.z1 + 0.35 || n > (e.top ?? 8.8) - 0.15 || n < 0.22)
@@ -40395,7 +40510,7 @@ vec2 alongWind() {
               if (i > 5 || i < -5 || a > 5 || a < -5) continue;
               let o = i * i + a * a;
               if (o > (Math.max(e.r, e.crown ?? 0) + 0.16) ** 2) continue;
-              let s = n - (this.inside || this.sanctuary ? (e.lvl ? (this.lvFloor?.H ?? 0) : 0) : z(e.x, e.z));
+              let s = n - (this.inside || this.sanctuary ? (e.lvl ? (this.lvFloor?.H ?? 0) : (e.y0 ?? 0)) : z(e.x, e.z));
               if (
                 (o < (e.r + 0.16) ** 2 && s < e.h) ||
                 (e.crown && s > (e.canopy ?? 0) && s < e.h * 1.7 && o < (e.crown + 0.11) ** 2)
@@ -40414,7 +40529,7 @@ vec2 alongWind() {
                 .clone()
                 .multiplyScalar(-Math.cos(P))
                 .addScaledVector(this.up, Math.sin(P)),
-              o = v(this.bike ? Math.max(this.distance, 5.4) : this.distance, 0.74, Q ? Q.far : this.inside ? 4.55 : 14),
+              o = v(this.bike ? Math.max(this.distance, 5.4) : this.distance, 0.74, Q ? Q.far : this.hall?.sdf ? 8.5 : this.inside ? 4.55 : 14),
               s = new U(),
               lvLibre = (t) => {
                 for (let e = 0.15; e < o + 0.13; e += 0.146) if (this.occluded(s.copy(i).addScaledVector(t, e))) return Math.max(0.12, e - 0.21);
@@ -48693,7 +48808,7 @@ vec3 egCine(vec3 c){
             ? `Bajo el agua. Aquí no hace falta respirar: pasea entre los corales.`
             : e === `cave`
               ? `La cueva de cristal. Las luces del techo son gusanos de luz.`
-              : `Las cuevas del hormiguero: seis salas unidas por túneles. Busca la sala de los recuerdos.`,
+              : `El hormiguero baja y baja. Sigue las flechas: al final de todo espera la reina.`,
         ));
     }
     function mn() {
@@ -49469,7 +49584,16 @@ vec3 egCine(vec3 c){
             (n.position.set(fn.x, e.position.y + 0.2, fn.z), I.add(n));
           }
           let e = yC(ht[0] + 7.5, ht[1] - 3, 0.35, z);
-          (I.add(e.root), f.objects.push({ x: ht[0] + 7.5, z: ht[1] - 3, r: 1.2, h: 3 }));
+          I.add(e.root);
+          if (e.tablas) {
+            f.objects.push(...e.solidos);
+            lvTablas = lvTablas.filter((e) => !e.tren);
+            for (let t of e.tablas) {
+              let { a: n, b: r } = t;
+              lvTablas.push({ ...t, tren: 1, baranda: !1, mx: (n[0] + r[0]) / 2, mz: (n[2] + r[2]) / 2, r: Math.hypot(r[0] - n[0], r[2] - n[2]) / 2 + t.w });
+            }
+            globalThis.Evergrove && (globalThis.Evergrove.tren = { asientos: e.asientos, sube: e.sube, spin: e.spin, star: e.star, techo: e.techo });
+          } else f.objects.push({ x: ht[0] + 7.5, z: ht[1] - 3, r: 1.2, h: 3 });
           for (let e of Object.values(ft)) e.id !== `burg` && I.add(tj(u, e));
           for (let [e, t] of _t) (I.add(hS(u, e, t)), f.objects.push({ x: e, z: t, r: 0.65, h: 1.27 }));
           for (let e of lvTerrazaObjects()) f.objects.push(e); // mesas y sillas de la terraza del Bar Rocha
@@ -49759,6 +49883,13 @@ vec3 egCine(vec3 c){
           wt === `anthill` ? `Salir del hormiguero` : `Volver arriba`,
           mn,
         );
+        if (Tt.sube) {
+          a(Math.hypot(n - Tt.sube.x, r - Tt.sube.z), 2.6, `Subir por las raíces a la salida`, mn);
+          a(Math.max(0, Math.hypot(n - Tt.reina.position.x, r - Tt.reina.position.z) - 5.2), 3.4, `Hablar con la reina`, () => {
+            (Ca(`bow`), k.chime(), (Tt.reina.habla = ta + 3));
+            i.warn(LV_REINA[(lvReinaN = (lvReinaN + 1) % LV_REINA.length)]);
+          });
+        }
         for (let e of Tt.memorials)
           a(
             Math.hypot(e.x - n, e.z - r),
@@ -49864,7 +49995,7 @@ vec3 egCine(vec3 c){
               `Santuario · ` + pe[e.land],
               () => void so({ land: e.land, level: 1 }),
             );
-          a(Math.hypot(n - ht[0], r - ht[1]), 4.13, `Subir al tren de estrellas · Vega`, () => oo(`star`));
+          a(Math.min(Math.hypot(n - ht[0], r - ht[1]), globalThis.Evergrove?.tren ? Math.hypot(n - globalThis.Evergrove.tren.sube[0], r - globalThis.Evergrove.tren.sube[1]) : 1 / 0), 4.13, `Subir al tren de estrellas · Vega`, () => oo(`star`));
           {
             let e = un(0, 17.3);
             Math.abs(e.x - n) < 4 &&
@@ -49921,6 +50052,8 @@ vec3 egCine(vec3 c){
     }
     // Mundo sin fin: pasado el medio de la franja se sigue por el otro lado del mapa, sin que se note
     function lvDaVuelta() {
+      // de camino a la estación espacial se espera en un punto fuera del borde: ahí no se da la vuelta
+      if (globalThis.Evergrove?._quieto?.()) return;
       let e = lvVuelta(f.pos.x, f.pos.z);
       if (!e) return;
       let [t, n] = e;
@@ -49936,6 +50069,7 @@ vec3 egCine(vec3 c){
       let r = B ? t - B : 16,
         a = SM(r),
         o = Math.min(a, 0.091);
+      document.body.classList.contains(`lv-viajando`) !== !!xn.active && document.body.classList.toggle(`lv-viajando`, !!xn.active);
       if (((B = t), xn.active)) {
         (xn.tick(Math.min(r, 100) / 1e3, d.aspect), c.render(xn.scene, xn.camera));
         return;
@@ -50071,6 +50205,7 @@ vec3 egCine(vec3 c){
         nt && (nt.root.userData.lvPropio = !0),
         (b.root.visible = f.currentDistance > 1.92 && (V?.traveler ?? !0)),
         br && (b.root.visible = !1),
+        globalThis.Evergrove?.tren?.techo?.(d.position, f.pos), // la marquesina no tapa la vista a quien está debajo
         (O.visible = b.root.visible && !p.active() && !(f.lvDeck?.libre?.peso > 0.3)),
         b.label && (b.label.visible = !V),
         S.animate(o, f, g, n.motion, !!V),
@@ -50381,6 +50516,14 @@ vec3 egCine(vec3 c){
           door: (e) => { let t = xt().find((t) => t.h.id === e); return t ? [+t.x.toFixed(1), +t.z.toFixed(1), Math.round((t.yaw * 180) / Math.PI)] : null; },
           // bancos del juego de este sitio (centro y giro), para el plugin sentarse
           bancos: () => (f.inside || f.planet ? [] : (f.sanctuary ? hj : _j).map((e) => ({ x: e.center.x, y: e.center.y, z: e.center.z, yaw: 2 * Math.atan2(e.rotation.y, e.rotation.w) }))),
+          // el banco que trae cada planeta, con su giro completo (allí «arriba» cambia de un punto a otro)
+          bancoPlaneta: (e) => (dt(e) ? lj(e)[0] : null),
+          // dentro de un sitio, colocar al paseante en un punto (pruebas y atajos): rumbo en grados
+          coloca: (x, z, g = 0) => {
+            if (!f.inside) return !1;
+            let e = (g * Math.PI) / 180;
+            return (f.reset(f.space, new U(x, f.lvFloor?.at?.(x, z, 0) || 0, z), new U(Math.sin(e), 0, -Math.cos(e))), f.camera(1, !0), !0);
+          },
           enterHouse: (e) => { let t = xt().find((t) => t.h.id === e); return t && f.space === `earth` && !f.inside ? (_n(t.h), !0) : !1; },
           shop: (e) => lvLook[e]?.shop ?? null,
           houses: () => ur.map((e) => [e.id, e.kind, Math.round(e.area), +e.x.toFixed(1), +e.z.toFixed(1), +e.w.toFixed(1), +e.d.toFixed(1), +e.yaw.toFixed(3)]),

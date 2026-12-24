@@ -510,4 +510,65 @@ export const escenarios = [
       return `taburete con birra y banco de San Pedro`;
     },
   },
+  {
+    nombre: `Hormiguero: bajar andando de la entrada a la reina`,
+    async correr(d) {
+      await d.evaluar(() => Evergrove.api.go(`home`));
+      await d.esperar(400);
+      await d.evaluar(() => Evergrove.api.places.realm(`anthill`));
+      await d.esperar(900);
+      const r = await d.evaluar(() => {
+        const H = __LV_HORMIGUERO,
+          lv = Evergrove.api.lv,
+          ruta = [[1.5, -6], `praza`, [-17, -22], `setas`, [-41, -46], `arroyo`, [-14, -77], `recuerdos`, [14, -98], [26, -93], `criadeiro`, [33.5, -108], [34.6, -112], [31, -122], [12, -118], `cuartel`, [-31, -127], [-40, -142], `galeria`, [-11, -164], [6, -161], `reina`];
+        let q = Evergrove.player(),
+          m = 0;
+        for (const e of ruta) {
+          const s = H.S[e],
+            [x, z] = s ? [s.x, s.z] : e,
+            cerca = s ? (s.id === `reina` ? 9 : 3.6) : 1.2;
+          for (let n = 0; n < 1500 && Math.hypot(q.x - x, q.z - z) > cerca; n++) {
+            lv.anda(Math.atan2(z - q.z, x - q.x), 0.08);
+            const w = Evergrove.player();
+            ((m += Math.hypot(w.x - q.x, w.z - q.z)), (q = w));
+          }
+          if (Math.hypot(q.x - x, q.z - z) > cerca) return { falla: s?.id ?? e.join() };
+        }
+        return { m, y: q.y };
+      });
+      ok(!r.falla, `no se llega a ${r.falla}`);
+      ok(r.m > 250 && r.y < -20, `la bajada es corta: ${r.m} m, ${r.y}`);
+      await d.evaluar(() => Evergrove.api.go(`home`));
+      return `${Math.round(r.m)} m andados, ${Math.round(-r.y)} m de bajada`;
+    },
+  },
+  {
+    nombre: `Estación espacial: llegar, salir con el traje y que el cable no deje irse`,
+    async correr(d) {
+      await d.evaluar(() => Evergrove.api.go(`home`));
+      await d.esperar(400);
+      await d.evaluar(() => Evergrove.api.go(`iss`));
+      await d.hasta(() => Evergrove.iss.on || (Evergrove.iss.trip && Evergrove.iss.skipTrip(), !1), { ms: 30000, que: `llegar a la estación` });
+      await d.evaluar(() => Evergrove.iss.inside());
+      ok(await d.evaluar(() => Evergrove.iss.paseo.sal()), `no se puede salir con el traje`);
+      await d.esperar(300);
+      const r = await d.evaluar(() => {
+        const P = Evergrove.iss.paseo,
+          lv = Evergrove.api.lv;
+        let max = 0;
+        for (let a = 0; a < 6.2; a += 0.7)
+          for (let i = 0; i < 500; i++) {
+            lv.anda(a, 0.3);
+            const q = Evergrove.player();
+            max = Math.max(max, Math.hypot(q.x - P.A.x, q.y - P.A.y, q.z - P.A.z));
+          }
+        return { max, largo: P.LARGO, on: P.on };
+      });
+      ok(r.on && r.max > 20 && r.max <= r.largo + 0.5, `el cable no sujeta: ${r.max} de ${r.largo}`);
+      await d.evaluar(() => Evergrove.api.go(`home`));
+      await d.esperar(400);
+      ok(!(await d.evaluar(() => Evergrove.iss.paseo.on)), `se sigue con el traje al volver`);
+      return `hasta ${Math.round(r.max)} m con un cable de ${r.largo}`;
+    },
+  },
 ];

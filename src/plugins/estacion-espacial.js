@@ -893,9 +893,310 @@
       }
       function arrive() {
         on = !0;
-        if (board(RECTS[0], [-2 - RECTS[0].cx, 0], Math.PI / 2)) say(`Te damos la bienvenida a la Estación Espacial Internacional, a 400 km sobre la Tierra. Camina por los módulos; desde Quest puedes salir fuera.`);
+        if (board(RECTS[0], [-2 - RECTS[0].cx, 0], Math.PI / 2)) say(`Te damos la bienvenida a la Estación Espacial Internacional, a 400 km sobre la Tierra. En Quest puedes ponerte el traje y salir fuera.`);
         else on = !1;
       }
+      // ---------------------------------------------------------------- paseo espacial
+      // En la esclusa Quest se pone uno el traje y sale flotando. El juego lo mueve como en la
+      // aldea asolagada (deck «libre»: subir, bajar y avanzar), sin suelo. Un cable de seguridad va
+      // de la argolla de la esclusa a la espalda: se ve, se tensa y no deja ir más lejos de LARGO.
+      // Para no atravesar la estación, la primera vez se apunta en una rejilla por dónde pasa su casco.
+      const paseo = (() => {
+        const REJ = 0.9, // lado de la casilla
+          LARGO = 62,
+          A = { x: S.x, y: S.y - 0.2 * K, z: S.z + 8.05 * K }, // la argolla, en la tapa de Quest
+          SALE = [0, -1.1, 10.4]; // donde se aparece al salir (medidas de la estación)
+        let rejilla = null,
+          fuera = !1,
+          traje = null,
+          cable = null,
+          vy = 0,
+          reloj = 0,
+          tirante = 0,
+          avisado = !1,
+          oculto = [];
+        const llave = (x, y, z) => (Math.floor(x / REJ) + 200) * 1e6 + (Math.floor(y / REJ) + 200) * 1e3 + Math.floor(z / REJ) + 200;
+        function apuntar() {
+          rejilla = new Set();
+          const v = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
+          built.root.updateWorldMatrix(!0, !0);
+          const mira = (o) => {
+            if (o === built.innMesh || o === built.crewMesh || o === built.labels || o === built.outLabel || built.floaters.includes(o) || o.isSprite) return;
+            const g = o.isMesh && o.geometry,
+              P = g?.attributes?.position;
+            if (P) {
+              const n = g.index?.count ?? P.count;
+              for (let i = 0; i + 2 < n; i += 3) {
+                for (let k = 0; k < 3; k++) (v[k].fromBufferAttribute(P, g.index ? g.index.getX(i + k) : i + k).applyMatrix4(o.matrixWorld), (v[k].x -= S.x), (v[k].y -= S.y), (v[k].z -= S.z));
+                const [a, b, c] = v,
+                  m = Math.min(260, Math.ceil(Math.max(a.distanceTo(b), a.distanceTo(c)) / (REJ * 0.6)) || 1),
+                  w = Math.min(260, Math.ceil(Math.max(b.distanceTo(c), a.distanceTo(b)) / (REJ * 0.6)) || 1);
+                for (let p = 0; p <= m; p++)
+                  for (let q = 0; q <= w; q++) {
+                    const f = p / m,
+                      h = (q / w) * f,
+                      e = 1 - f;
+                    rejilla.add(llave(a.x * e + b.x * (f - h) + c.x * h, a.y * e + b.y * (f - h) + c.y * h, a.z * e + b.z * (f - h) + c.z * h));
+                  }
+              }
+            }
+            o.children.forEach(mira);
+          };
+          mira(built.root);
+        }
+        // ¿se cabe con el traje? (los pies en x, y, z del mundo)
+        const cabe = (x, y, z) => {
+          ((x -= S.x), (y -= S.y), (z -= S.z));
+          for (const h of [0.1, 0.95, 1.8]) for (const [a, b] of [[0, 0], [0.55, 0], [-0.55, 0], [0, 0.55], [0, -0.55]]) if (rejilla.has(llave(x + a, y + h, z + b))) return !1;
+          return !0;
+        };
+        const libre = {
+          cam: null,
+          peso: 0,
+          suelo(e, pos) {
+            // el cable no da más de sí: se resbala por la esfera en vez de quedarse clavado
+            const v = new T.Vector3(e.x - A.x, pos.y - A.y, e.z - A.z),
+              h = Math.hypot(v.x, v.z),
+              max = Math.sqrt(Math.max(0, LARGO * LARGO - v.y * v.y));
+            if (h > max) (tirante = 1, (v.x *= max / h), (v.z *= max / h));
+            return new T.Vector3(A.x + v.x, pos.y, A.z + v.z);
+          },
+          puede: (e) => cabe(e.x, e.y, e.z),
+          tapa: (x, y, z) => rejilla.has(llave(x - S.x, y - S.y, z - S.z)),
+          nadar(sube, dt, anda, f) {
+            dt = Math.min(dt, 0.1);
+            reloj += dt;
+            sube = Math.max(-1, Math.min(1, sube + (E._mano?.() ?? 0)));
+            const calma = !!lv()?.calm?.();
+            // sin peso: arranca y frena despacio, y quieto se mece un poco
+            vy += (sube * 2.6 + (sube || calma ? 0 : Math.cos(reloj * 0.8) * 0.09) - vy) * (1 - Math.exp(-dt * 1.8));
+            const y = f.pos.y + vy * dt,
+              h = Math.hypot(f.pos.x - A.x, f.pos.z - A.z),
+              max = Math.sqrt(Math.max(0, LARGO * LARGO - h * h));
+            if (Math.abs(y - A.y) > max) ((tirante = 1), (vy = 0));
+            else if (cabe(f.pos.x, y, f.pos.z)) f.pos.y = y;
+            else vy *= -0.2;
+            libre.peso += (0.42 + (calma ? 0 : 0.1 * Math.sin(reloj * 0.9)) - libre.peso) * Math.min(1, dt * 3);
+          },
+        };
+        // el traje va colgado de la propia figura, para que se mueva con ella; el casco es
+        // transparente y dentro se ve la cara y el sombrero de siempre
+        function vestir(si) {
+          const L = lv(),
+            raiz = built.alt.children.find((o) => o.name === `Viajero`) ?? L.scene().children.find((o) => o.name === `Viajero`);
+          if (!si) {
+            for (const o of oculto) o.visible = !0;
+            traje?.forEach((o) => o.removeFromParent());
+            return ((oculto = []), (traje = null));
+          }
+          const cuerpo = raiz?.children[0]?.children;
+          if (!cuerpo || traje) return;
+          const Sh = L.pet.Shape,
+            mat = L.pet.mats?.lit ?? new T.MeshLambertMaterial({ vertexColors: !0 }),
+            BL = `#f4f4ef`,
+            GR = `#b9bfc6`,
+            RO = `#d8452f`;
+          traje = [];
+          const pon = (en, fn, m = mat) => {
+            const s = new Sh();
+            fn(s);
+            const o = new T.Mesh(s.build(m, !1).geometry, m);
+            (en.add(o), traje.push(o));
+            return o;
+          };
+          const quita = (o) => o && (oculto.push(o), (o.visible = !1));
+          const [torso, p1, p2] = cuerpo;
+          torso.children.forEach((o, i) => i !== 1 && o.isMesh && i !== 3 && i !== 4 && quita(o));
+          pon(torso, (s) => {
+            s.oval([0, 0.12, 0], [0.34, 0.36, 0.27], BL, void 0, 16).oval([0, -0.12, 0], [0.3, 0.18, 0.25], BL, void 0, 14);
+            s.box([0, 0.12, 0.27], [0.3, 0.22, 0.08], GR).box([-0.07, 0.15, 0.32], [0.06, 0.06, 0.02], RO).box([0.05, 0.15, 0.32], [0.1, 0.05, 0.02], `#4aa3d8`).box([0, 0.07, 0.32], [0.2, 0.025, 0.02], `#3a4250`);
+            // mochila con las bombonas y la argolla del cable
+            s.box([0, 0.16, -0.34], [0.52, 0.62, 0.24], BL).box([0, 0.38, -0.47], [0.4, 0.08, 0.02], RO).box([0, 0.05, -0.47], [0.3, 0.2, 0.02], GR);
+            for (const e of [-1, 1]) s.pole([e * 0.16, -0.12, -0.42], [e * 0.16, -0.28, -0.42], 0.05, 0.03, GR, 8);
+            s.ring([0, -0.1, -0.5], 0.06, 0.018, `#e8b84a`, void 0, 12);
+            s.ring([0, 0.4, 0], 0.3, 0.05, GR, [Math.PI / 2, 0, 0], 22);
+            // bandera de Evergrove: una hoja
+            s.oval([0.2, 0.3, 0.2], [0.05, 0.03, 0.02], `#4f8f5a`, [0, 0.6, 0.5], 8);
+          });
+          for (const i of [3, 4]) {
+            const b = torso.children[i];
+            b && pon(b, (s) => (s.oval([0, -0.14, 0.01], [0.13, 0.24, 0.13], BL, void 0, 12), s.ring([0, -0.3, 0.02], 0.1, 0.03, RO, [Math.PI / 2, 0, 0], 14), s.oval([0, -0.4, 0.03], [0.11, 0.12, 0.12], GR, void 0, 10)));
+          }
+          for (const p of [p1, p2]) p && (p.children.forEach((o, i) => i < 2 && quita(o)), pon(p, (s) => (s.oval([0, -0.16, 0], [0.14, 0.24, 0.15], BL, void 0, 12), s.ring([0, -0.36, 0], 0.12, 0.03, RO, [Math.PI / 2, 0, 0], 14), s.oval([0, -0.47, 0.04], [0.14, 0.11, 0.2], GR, void 0, 12))));
+          const casco = new T.Mesh(new T.SphereGeometry(0.6, 28, 20), new T.ShaderMaterial({
+              transparent: !0,
+              depthWrite: !1,
+              // cristal: casi nada de frente y más claro hacia el borde
+              vertexShader: `varying float vB; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); vB=1.-abs(dot(normalize(normalMatrix*normal),normalize(-p.xyz))); gl_Position=projectionMatrix*p; }`,
+              fragmentShader: `varying float vB; void main(){ gl_FragColor=vec4(mix(vec3(.62,.78,.95),vec3(1.),vB*vB),.1+.75*vB*vB*vB); }`,
+            }));
+          (casco.position.set(0, 0.76, 0), casco.scale.set(1, 0.95, 1), torso.add(casco), traje.push(casco));
+          // dos brillos en el cristal, que es lo que hace que se lea como cristal
+          const br = new T.MeshBasicMaterial({ color: 0xffffff, transparent: !0, opacity: 0.55, depthWrite: !1 });
+          for (const [x, y, r] of [[-0.32, 1.06, 0.075], [-0.41, 0.9, 0.04]]) {
+            const m = new T.Mesh(new T.SphereGeometry(r, 10, 8), br);
+            (m.position.set(x, y, 0.36), m.scale.set(1, 1.4, 0.3), torso.add(m), traje.push(m));
+          }
+        }
+        // el cable: un tubo fino que se rehace en cada fotograma
+        const N = 44,
+          L5 = 5;
+        function ponCable(si) {
+          if (!si) return (cable?.removeFromParent(), void 0);
+          if (!cable) {
+            const g = new T.BufferGeometry(),
+              I = [];
+            g.setAttribute(`position`, new T.BufferAttribute(new Float32Array((N + 1) * L5 * 3), 3));
+            g.setAttribute(`normal`, new T.BufferAttribute(new Float32Array((N + 1) * L5 * 3), 3));
+            for (let i = 0; i < N; i++) for (let k = 0; k < L5; k++) {
+              const a = i * L5 + k,
+                b = i * L5 + ((k + 1) % L5);
+              I.push(a, a + L5, b, b, a + L5, b + L5);
+            }
+            g.setIndex(I);
+            cable = new T.Group();
+            const m = new T.Mesh(g, new T.MeshLambertMaterial({ color: 0xff9a3c, emissive: 0x5a2a08, side: 2 }));
+            m.frustumCulled = !1;
+            const arg = new T.Mesh(new T.TorusGeometry(0.34, 0.07, 8, 20), new T.MeshLambertMaterial({ color: 0xffcf4a, emissive: 0x4a3408 }));
+            arg.position.set(A.x, A.y, A.z + 0.1);
+            cable.add(m, arg);
+          }
+          built.alt.add(cable);
+        }
+        const a = new T.Vector3(),
+          b = new T.Vector3(),
+          c = new T.Vector3(),
+          u = new T.Vector3(),
+          n1 = new T.Vector3(),
+          n2 = new T.Vector3();
+        function tira(p) {
+          const g = cable.children[0].geometry,
+            P = g.attributes.position,
+            Q = g.attributes.normal;
+          a.set(A.x, A.y, A.z + 0.35);
+          b.set(p.x - Math.sin(p.yaw) * 0.5, p.y + 0.55, p.z - Math.cos(p.yaw) * 0.5);
+          const d = a.distanceTo(b),
+            flojo = Math.sqrt(Math.max(0, 1 - (d / LARGO) ** 2)) * Math.min(5, 1 + d * 0.16);
+          const en = (t, o) => {
+            const s = Math.sin(t * Math.PI);
+            return o.set(a.x + (b.x - a.x) * t + Math.sin(t * 9 + reloj * 0.5) * 0.35 * flojo * s, a.y + (b.y - a.y) * t + Math.sin(t * 6.3 + reloj * 0.4) * 0.5 * flojo * s, a.z + (b.z - a.z) * t + (0.9 * flojo + Math.cos(t * 7 + reloj * 0.3) * 0.3 * flojo) * s);
+          };
+          for (let i = 0; i <= N; i++) {
+            en(i / N, c);
+            en(Math.min(1, (i + 1) / N), u).sub(c);
+            u.lengthSq() < 1e-8 && u.set(0, 0, 1);
+            u.normalize();
+            n1.set(0, 1, 0).cross(u);
+            n1.lengthSq() < 1e-4 && n1.set(1, 0, 0);
+            n1.normalize();
+            n2.crossVectors(u, n1);
+            for (let k = 0; k < L5; k++) {
+              const w = (k / L5) * Math.PI * 2,
+                x = n1.x * Math.cos(w) + n2.x * Math.sin(w),
+                y = n1.y * Math.cos(w) + n2.y * Math.sin(w),
+                z = n1.z * Math.cos(w) + n2.z * Math.sin(w);
+              P.setXYZ(i * L5 + k, c.x + x * 0.055, c.y + y * 0.055, c.z + z * 0.055);
+              Q.setXYZ(i * L5 + k, x, y, z);
+            }
+          }
+          P.needsUpdate = Q.needsUpdate = !0;
+        }
+        // tres cosas que se les escaparon a los astronautas, flotando cerca
+        const COSAS = [
+          { t: `la llave inglesa`, p: [-6, 5, 13] },
+          { t: `un guante`, p: [9, -6, 11] },
+          { t: `la foto de un perro con casco`, p: [2, 11, 15] },
+        ];
+        let sueltas = null;
+        function ponCosas() {
+          if (sueltas) return;
+          const m = (h, e = 0) => new T.MeshLambertMaterial({ color: h, emissive: e });
+          sueltas = COSAS.map((o, i) => {
+            const g = new T.Group();
+            if (i === 0) {
+              const q = new T.Mesh(new T.BoxGeometry(0.12, 0.8, 0.07), m(0xd6dade, 0x30343a)),
+                w = new T.Mesh(new T.TorusGeometry(0.16, 0.06, 8, 14, 4.6), m(0xd6dade, 0x30343a));
+              (w.position.set(0, 0.52, 0), (w.rotation.z = 2.4), g.add(q, w));
+            } else if (i === 1) {
+              g.add(new T.Mesh(new T.SphereGeometry(0.24, 12, 10), m(0xf4f4ef, 0x303030)));
+              for (let k = 0; k < 4; k++) {
+                const d = new T.Mesh(new T.CylinderGeometry(0.055, 0.06, 0.26, 8), m(0xf4f4ef, 0x303030));
+                (d.position.set(-0.15 + k * 0.1, 0.28, 0), g.add(d));
+              }
+              const p = new T.Mesh(new T.TorusGeometry(0.17, 0.05, 8, 16), m(0xd8452f, 0x300a06));
+              ((p.rotation.x = Math.PI / 2), (p.position.y = -0.2), g.add(p));
+            } else {
+              const v = document.createElement(`canvas`);
+              v.width = v.height = 128;
+              const x = v.getContext?.(`2d`);
+              if (x) {
+                ((x.fillStyle = `#fffdf6`), x.fillRect(0, 0, 128, 128), (x.fillStyle = `#1d2a44`), x.fillRect(10, 10, 108, 88));
+                const o = (h, a, b, c, d) => ((x.fillStyle = h), x.beginPath(), x.ellipse(a, b, c, d, 0, 0, 7), x.fill());
+                (o(`#cfe6ff`, 64, 56, 38, 38), o(`#b9763e`, 64, 60, 24, 22), o(`#7a4a26`, 43, 54, 8, 16), o(`#7a4a26`, 85, 54, 8, 16), o(`#fff3dc`, 64, 69, 13, 10), o(`#17110f`, 55, 55, 3.5, 4.5), o(`#17110f`, 73, 55, 3.5, 4.5), o(`#17110f`, 64, 64, 5, 3.5));
+              }
+              const t = new T.CanvasTexture(v);
+              ((t.colorSpace = T.SRGBColorSpace ?? `srgb`), g.add(new T.Mesh(new T.PlaneGeometry(0.8, 0.8), new T.MeshBasicMaterial({ map: t, side: 2 }))));
+            }
+            g.position.set(S.x + o.p[0] * K, S.y + o.p[1] * K, S.z + o.p[2] * K);
+            built.alt.add(g);
+            return g;
+          });
+        }
+        const cerca = (p) => {
+          let m = null;
+          sueltas?.forEach((g, i) => {
+            const d = Math.hypot(p.x - g.position.x, p.y + 1 - g.position.y, p.z - g.position.z);
+            g.visible && d < 3.4 && (!m || d < m.d) && (m = { i, d });
+          });
+          return m;
+        };
+        return {
+          libre,
+          LARGO,
+          A,
+          get on() {
+            return fuera;
+          },
+          get casillas() {
+            return rejilla?.size ?? 0;
+          },
+          sal() {
+            if (!on || fuera) return !1;
+            rejilla || apuntar();
+            const o = { x: A.x, y: S.y + SALE[1] * K, z: A.z, yaw: 0, hx: LARGO * 2, hz: LARGO * 2, at: [0, SALE[2] * K - (A.z - S.z)], face: 0.5, room: { top: 400, pad: 400, eye: 1.5, far: 6.4, pitch: [-0.75, 1.1] }, libre };
+            if (!lv()?.deck?.(o)) return !1;
+            ((cur = { id: `paseo`, inside: !1, hx: 0, hz: 0, cx: 0, cz: 0 }), (fuera = !0), (vy = 0), (libre.peso = 0), (avisado = !1));
+            (setMode(!1), vestir(!0), ponCable(!0), ponCosas());
+            return !0;
+          },
+          fin() {
+            if (!fuera) return;
+            ((fuera = !1), vestir(!1), ponCable(!1));
+          },
+          tick(dt, p) {
+            if (!fuera) return;
+            if (cur?.id !== `paseo` || !on || !p?.deck) return this.fin();
+            tira(p);
+            sueltas?.forEach((g, i) => ((g.rotation.x += dt * (0.2 + i * 0.07)), (g.rotation.y += dt * 0.3)));
+            if (tirante) {
+              tirante = 0;
+              if (!avisado) ((avisado = !0), say(`El cable no da más de sí. Tira de ti con suavidad: de aquí no te vas flotando.`));
+            }
+          },
+          cerca,
+          coge(p) {
+            const m = cerca(p);
+            if (!m) return;
+            sueltas[m.i].visible = !1;
+            const q = sueltas.filter((g) => g.visible).length;
+            say(`Has recuperado ${COSAS[m.i].t}. ` + (q ? (q === 1 ? `Queda una cosa flotando por ahí.` : `Quedan dos cosas flotando por ahí.`) : `Era lo último. La tripulación te debe un café en polvo.`));
+          },
+        };
+      })();
+      // mientras se flota fuera se ven los botones de subir y bajar (fondos-aldea.js)
+      E._flota = () => paseo.on;
+      // de camino a la estación nadie da la vuelta al mundo (lvDaVuelta en evergrove.js)
+      E._quieto = () => trip.active || trip.fading;
       // espacio en el que estaba el paseante en el último fotograma (antes del viaje)
       let lastSpace = null;
       E.bus.on(`iss`, () => {
@@ -1194,6 +1495,7 @@
       const ISS = `Estación Espacial Internacional`;
       function moduleAt(x, z) {
         if (!cur) return ``;
+        if (cur.id === `paseo`) return `Paseo espacial`;
         if (!cur.inside) return `Viga exterior`;
         if (cur.id === `unity`) return z > 2.28 ? `Quest` : z < -9 ? `Cupola` : z < -2.28 ? `Tranquility` : `Unity`;
         if (cur.id === `harmony`) return z > 2.2 ? `Columbus` : z < -2.2 ? `Kibo` : `Harmony`;
@@ -1224,6 +1526,7 @@
           const p = E.player();
           return p ? { x: p.x - S.x, y: p.y - S.y, z: p.z - S.z } : null;
         },
+        paseo,
         outside: () => goOut(),
         inside: () => goIn(),
         // el viaje en cápsula desde la Tierra
@@ -1247,11 +1550,13 @@
         // el viaje puede subir al paseante a bordo aquí mismo: entonces se vuelve a leer
         if (trip.active || trip.fading) (trip.tick(Math.min(0.1, dt || 0.016)), (player = E.player()));
         lastSpace = (player ?? E.player())?.space ?? null;
+        paseo.tick(Math.min(0.1, dt || 0.016), player ?? E.player());
         if (!on) return;
         const p = player ?? E.player();
         if (!p || !p.deck || p.space !== `earth` || p.inside || Math.abs(p.x - S.x) > 300 || Math.abs(p.z - S.z) > 300) {
           on = !1;
           cur = null;
+          paseo.fin();
           return;
         }
         t += dt || 0.016;
@@ -1289,17 +1594,38 @@
       const dist = (pl, lx, lz, need) => (on && cur && cur.inside === need ? Math.hypot(pl.x - (S.x + lx * K), pl.z - (S.z + lz * K)) : 1 / 0);
       E.actions.add({
         id: `iss-salir`,
-        radius: 1.6 * K,
-        label: `Salir al exterior`,
-        distance: (pl) => dist(pl, 0, 7.0, !0),
+        radius: 1.3 * K,
+        label: `Subir a la viga`,
+        distance: (pl) => dist(pl, 0, 3.9, !0),
         run: () => goOut() && say(`Sales por la esclusa Quest y caminas por encima de la viga. Abajo, la Tierra.`),
       });
       E.actions.add({
         id: `iss-entrar`,
         radius: 2.2 * K,
         label: `Volver dentro por Quest`,
-        distance: (pl) => dist(pl, TRUSS_X, 0, !1),
+        distance: (pl) => (cur?.id === `viga` ? dist(pl, TRUSS_X, 0, !1) : 1 / 0),
         run: () => goIn() && say(`Vuelves a entrar por la esclusa Quest.`),
+      });
+      E.actions.add({
+        id: `iss-traje`,
+        radius: 1.7 * K,
+        label: `Ponerte el traje y salir`,
+        distance: (pl) => dist(pl, 0, 7.0, !0),
+        run: () => paseo.sal() && say(matchMedia?.(`(pointer: coarse)`)?.matches ? `Traje puesto y cable enganchado. Muévete como siempre y usa «Subir» y «Bajar» para flotar.` : `Traje puesto y cable enganchado. Muévete como siempre; Espacio sube y C baja.`),
+      });
+      E.actions.add({
+        id: `iss-coger`,
+        radius: 3.4,
+        label: `Cogerlo`,
+        distance: (pl) => (paseo.on ? (paseo.cerca(pl)?.d ?? 1 / 0) : 1 / 0),
+        run: () => paseo.coge(E.player()),
+      });
+      E.actions.add({
+        id: `iss-esclusa`,
+        radius: 4.6,
+        label: `Volver a entrar`,
+        distance: (pl) => (paseo.on ? Math.hypot(pl.x - paseo.A.x, pl.y + 1 - paseo.A.y, pl.z - paseo.A.z) : 1 / 0),
+        run: () => (paseo.fin(), goIn() && say(`Cierras la esclusa y te quitas el casco. Qué silencio había ahí fuera.`)),
       });
       E.actions.add({
         id: `iss-casa`,

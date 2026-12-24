@@ -5,6 +5,13 @@ Cada vez que se publique algo, una línea aquí: `- HH:MM Título: qué cambia p
 de nadie y sin contar por dónde va la seguridad. `tools/build.mjs` lo mete en la app y avisa si falta el día de hoy.
 
 ## 2026-12-24
+- 18:50 Hormiguero nuevo: once salas y unos 350 m de galerías que bajan, con obreras cargadas, soldados, criadero y, al final, la reina.
+- 18:50 Tren de estrellas nuevo: locomotora de vapor, coches con pasajeros y una estación con andén, reloj, taquilla y bancos.
+- 18:50 Estación espacial: en Quest te pones el traje y sales a flotar fuera, siempre enganchado con un cable.
+- 18:50 Estación espacial: se vuelve a llegar desde la Tierra; el viaje se cortaba antes de atracar.
+- 18:50 Acevedo: las calles van llanas de lado a lado y sin hoyos, también junto a la casa amarilla del cruce.
+- 18:50 Casas por dentro: música, telar, fotografía, establo y alpendre rehechos, y más detalle en las demás.
+- 18:50 Te puedes sentar también en los planetas, la Cova da Moura, la aldea asolagada, el andén y el hormiguero.
 - 17:41 Sentarse: sillas, sofás, taburetes y bancos de las casas, los bares, las iglesias y la calle, si no hay nadie en el sitio.
 - 17:41 En los bares, también en las sillas blancas del Bar Rocha, se pide café, cerveza, vino, whisky, Coca-Cola y más.
 - 17:41 En los bancos de las iglesias se puede rezar, recordar a tu mascota, poner una vela o quedarse en silencio.
