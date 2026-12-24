@@ -487,7 +487,7 @@
             }
         }
         // si por lo que sea se acaba dentro del río de Belesar (donde no se bucea), a la orilla
-        if (++tic % 45 === 0 && !p.flying && !p.deck && !p.boat && lv.wet?.(p.x, p.z)) {
+        if (!lv.agua && ++tic % 45 === 0 && !p.flying && !p.deck && !p.boat && lv.wet?.(p.x, p.z)) {
           if (++mojado > 1) {
             let d = null;
             for (let r = 4; r < 160 && !d; r += 4)

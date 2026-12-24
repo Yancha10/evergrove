@@ -421,6 +421,7 @@
         (ye = 18.4));
     });
   function xe(e, t) {
+    if (lvFranja(e, t)) return lvAgua(e, t) != null ? `Ría do Miño` : `Monte aberto`;
     if (t > 3545 || e > LVRS_X0) {
       let n = t > 3545 && lvValIn(e, t) ? lvValPlace(e, t) : lvRSPlace(e, t),
         r = globalThis.Evergrove?._calle?.(e, t); // calle en la que estás (plugin calles.js)
@@ -5251,7 +5252,13 @@
     return r.d < r.hw;
   }
   function lvValH(x, z) {
-    let r = lvValRiver(x, z),
+    let r = lvValRiver(x, z);
+    // el Miño baja en U: a media ladera, entre un brazo y el otro, el relieve pasa de uno a otro sin escalón
+    if (x > (z > 5650 ? 1950 : 2260) && x < 3000 && z > 4600) {
+      let k = d(60, 210, r.d - r.hw) * Math.max(d(2260, 2400, x), d(5650, 5850, z) * d(1950, 2150, x)) * (1 - d(2880, 3000, x));
+      k > 0 && (r = { ...r, wl: y(r.wl, y(-398.5, -326, d(2400, 2880, x)), k), d: r.d - r.hw + y(r.hw, 90, k), hw: y(r.hw, 90, k) });
+    }
+    let
       sb = r.d - r.hw,
       h;
     if (sb < 0) h = r.wl - 1.2 - Math.min(5, -sb * 0.08);
@@ -5263,9 +5270,9 @@
     // enlace con Burgueira al norte, con el cañón de Belesar al este y al norte del río
     let wN = 1 - d(3545, 4300, z);
     if (wN > 0) h = y(h, wn(x, 3545), wN);
-    if (x > 3050 && z <= 5810) {
-      let t = d(3050, 3600, x) * (1 - d(5600, 5810, z));
-      t > 0 && (h = y(h, lvRSPatch(3600, z), t));
+    if (x > 3050 && x < LVRS_X && z <= LVRS_Z + 5600) {
+      let t = d(3050, 3600, x) * (1 - d(LVRS_Z + 5510, LVRS_Z + 5600, z)) * (z < 5400 ? 1 : y(1, d(0, 260, sb), d(5400, 5650, z) * (1 - d(3480, 3600, x))));
+      t > 0 && (h = y(h, lvRSPatch(3600, Math.min(z, LVRS_Z + 5510)), t));
     }
     if (x >= LVRS_X && z > LVRS_Z + 5510) {
       let t = 1 - d(LVRS_Z + 5510, LVRS_Z + 5600, z);
@@ -5667,7 +5674,7 @@
   ];
   // Lavado: socalcos, los bancales de viña de la Ribeira Sacra, en las laderas sobre el río.
   function lvRSVine(x, z) {
-    if (x < LVRS_X + 8) return 0;
+    if (x < LVRS_X + 8 || x > LVM.X1) return 0;
     let o = globalThis.__LV_RS;
     if (!o) return 0;
     // primero lo barato: casi todo el terreno se descarta sin medir la pendiente
@@ -5790,31 +5797,74 @@
     }
     return (t < 566 && (n = y((t - 110) * 0.047 + m(e * 0.022, t * 0.027) * 1.45, n, d(148, 565, t))), n);
   }
+  // Mundo sin fin: ya no hay borde. El mapa es un toro: LVM.LX metros hacia el este (o LVM.LZ hacia el
+  // sur) se vuelve al punto de partida. Entre un extremo y el otro hay una franja de monte abierto que
+  // une los dos relieves (yr), así que el cambio de lado (lvVuelta) cae siempre en medio del monte.
+  // LX y LZ son múltiplos de 168: trozos de suelo (24), hierba (12) y árboles (7) encajan al dar la vuelta.
+  var LVM = { X0: -2000, X1: 6530, Z0: -190, Z1: 6380, LX: 9240, LZ: 7392 };
+  function lvCx(x) {
+    return x < LVM.X0 ? x + LVM.LX : x >= LVM.X0 + LVM.LX ? x - LVM.LX : x;
+  }
+  function lvCz(z) {
+    return z < LVM.Z0 ? z + LVM.LZ : z >= LVM.Z0 + LVM.LZ ? z - LVM.LZ : z;
+  }
+  function lvFranja(x, z) {
+    return ((x = lvCx(x)), (z = lvCz(z)), x > LVM.X1 || z > LVM.Z1 || (z < 144 && (Math.abs(x) > 175 || z < -175)));
+  }
+  // al pasar de la mitad de la franja: [cuánto mover x, cuánto mover z], o null
+  function lvVuelta(x, z) {
+    let a = LVM.X0 - (LVM.LX - LVM.X1 + LVM.X0) / 2,
+      c = LVM.Z0 - (LVM.LZ - LVM.Z1 + LVM.Z0) / 2,
+      dx = x < a ? LVM.LX : x >= a + LVM.LX ? -LVM.LX : 0,
+      dz = z < c ? LVM.LZ : z >= c + LVM.LZ ? -LVM.LZ : 0;
+    return dx || dz ? [dx, dz] : null;
+  }
+  // la ría donde acaba el Miño, ya en la franja
+  var LVRIA = -398.6;
+  function lvRia(x, z) {
+    let a = lvCx(x);
+    return (a > LVM.X1 + 250 || a < -1900) && z > 5600 && z < 6900 && yr(x, z) < LVRIA;
+  }
+  // Nivel del agua donde se nada, o null. (En el Baixo Miño se anda por el fondo: fondo-rio.js.)
+  function lvAgua(x, z) {
+    if (((x = lvCx(x)), (z = lvCz(z)), z < 144)) return Math.abs(x) < 150 && z > -150 && li(x, z) ? ti : null;
+    if (x > LVRS_X - 5) {
+      let e = lvRSWet(x, z);
+      if (e) return e === 1 ? globalThis.__LV_RS.res : globalThis.__LV_RS.riv;
+    }
+    return z > 5600 && !lvValWet(x, z) && lvRia(x, z) ? LVRIA : null;
+  }
+  function lvHielo(x, z) {
+    return x < -40 && x > -150 && z < -60 && z > -150 && ci(x, z) ? 9.4 : null;
+  }
   function Tn(e, t) {
-    return t <= 134
-      ? Math.abs(e) <= 134 && t >= -134
-      : t < 365
-        ? Math.abs(e + (t - 134) * 0.39) < 134 + (t - 134) * 0.67
-        : (t <= 3545 && e >= -1805 && (e <= 2460 || (e < LVRS_X + 20 && t > 600))) ||
-          // Lavado: el camino a la Ribeira Sacra y el cañón de Belesar
-          (e >= LVRS_X && e <= LVRS_X + 2930 && t <= LVRS_Z + 5510) ||
-          // y el Baixo Miño hasta As Eiras
-          (t > 3540 && t <= 6380 && e >= -1805 && e <= 4720);
+    return Number.isFinite(e + t);
   }
   function En(e, t) {
+    // Mundo sin fin: al otro lado del borde, el mismo árbol en su sitio
+    let lvA = lvCx((e + 0.5) * fr) - (e + 0.5) * fr,
+      lvB = lvCz((t + 0.5) * fr) - (t + 0.5) * fr;
+    if (lvA || lvB) {
+      let n = lvEn(e + Math.round(lvA / fr), t + Math.round(lvB / fr));
+      return n && { ...n, x: n.x - lvA, z: n.z - lvB };
+    }
+    return lvEn(e, t);
+  }
+  function lvEn(e, t) {
     let n = e * 4096 + t;
     if (dr.has(n)) return dr.get(n);
     let r = f(n ^ 42491),
       i = (e + 0.16 + r() * 0.68) * fr,
       a = (t + 0.16 + r() * 0.68) * fr,
       o = null;
-    if (a > 144) {
+    if (a > 144 || Math.abs(i) > 178 || a < -178) {
       let e = m(i * 0.013, a * 0.017) + 0.52 * m(i * 0.042, a * 0.037),
         t = E(i, a),
         n = !!t || e > 0.12,
         s = 0.72 + r() * (n ? 1.09 : 0.75);
       (t || (n ? r() < 0.82 : r() < 0.104)) &&
         (a > 350 || !O(i, a)) &&
+        !(lvFranja(i, a) && yr(i, a) < LVRIA + 1.5) &&
         vn(i, a) > 2.67 &&
         vn(i, a, !0) > 1.28 &&
         !Sn(i, a) &&
@@ -5897,12 +5947,12 @@
     );
   }
   function er(e, t) {
-    if (t < 2) return [];
+    if (t < 2 && t > -45 && Math.abs(e) < 45) return [];
     let n = pr.slice(),
       r = Math.floor(e / fr),
       i = Math.floor(t / fr);
     for (let e = r - 21; e <= r + 21; e++)
-      for (let t = Math.max(i - 21, 20); t <= i + 21; t++) {
+      for (let t = i - 21; t <= i + 21; t++) {
         let r = En(e, t);
         r && n.push(r);
       }
@@ -6077,6 +6127,26 @@
     return Math.abs(e - gt.x) < gt.half && Math.abs(t - gt.z) <= gt.length / 2;
   }
   function yr(e, t) {
+    ((e = lvCx(e)), (t = lvCz(t)));
+    return t > LVM.Z1 ? lvCose(t - LVM.Z1, LVM.LZ - LVM.Z1 + LVM.Z0, lvFila(e, LVM.Z1), lvFila(e, LVM.Z0), e, t) : lvFila(e, t);
+  }
+  // une dos alturas a lo largo de la franja, con lomas suaves que se apagan en los extremos
+  function lvCose(u, W, a, b, x, z) {
+    let k = u / W;
+    return y(a, b, k * k * (3 - 2 * k)) + Math.sin(k * Math.PI) * (17 * m(x * 0.007 + 5, z * 0.007 - 3) + 4 * m(x * 0.026, z * 0.024));
+  }
+  function lvFila(x, z) {
+    return x > LVM.X1 ? lvCose(x - LVM.X1, LVM.LX - LVM.X1 + LVM.X0, lvNuc(LVM.X1, z), lvNuc(LVM.X0, z), x, z) : lvNuc(x, z);
+  }
+  // el mapa de siempre; al norte, alrededor del jardín, monte abierto en vez del borde
+  function lvNuc(e, t) {
+    if (t >= 144) return wn(e, t);
+    let k = d(150, 232, Math.max(Math.abs(e), -t));
+    if (k === 0) return lvYr(e, t);
+    let n = wn(e, Math.max(t, 100)) + d(150, 330, Math.max(Math.abs(e), -t)) * (1 - d(60, 144, t)) * (9 + 13 * m(e * 0.009, t * 0.009));
+    return k === 1 ? n : y(lvYr(e, t), n, k);
+  }
+  function lvYr(e, t) {
     if (t >= 144) return wn(e, t);
     let n = d(111, 152, Math.max(Math.abs(e), Math.abs(t))) * (t < 100 ? 1 : d(38, 83, Math.abs(e + 24))),
       r = d(19, 63, Math.sqrt(e * e + t * t)),
@@ -6144,15 +6214,18 @@
   // Buceo: solo el paseante (f.can pasa lvP) cruza el lecho del Miño; animales, recuerdos
   // y puntos de apeo siguen tratando el agua como pared.
   function Er(e, t, n, r = !1, lvP = !1) {
+    let lvX = e,
+      lvZ = t;
     if (!Number.isFinite(e + t)) return !0;
     if (r) {
       if (Math.abs(e) > 5.35 || Math.abs(t) > 4.32 || (t < -3.28 && Math.abs(e) < 1.7)) return !0;
     } else {
+      ((e = lvCx(e)), (t = lvCz(t)));
       if (
-        !Tn(e, t) ||
-        (e > LVRS_X - 5 && ((lvRSWet(e, t) > 0 && lvBridgeY(e, t) == null) || lvRSDam(e, t))) ||
+        // el paseante (lvP) nada; los animales y el aterrizaje siguen evitando el agua
+        (e > LVRS_X - 5 && ((!lvP && lvRSWet(e, t) > 0 && lvBridgeY(e, t) == null) || lvRSDam(e, t))) ||
         (t > 3545 && ((lvValWet(e, t) && !(lvP && globalThis.__LV_BUCEO)) || lvEirasHit(e, t))) ||
-        li(e, t) ||
+        (!lvP && li(e, t)) ||
         k(e, t) ||
         (t > 144 && (bn(e, t) || tr(e, t) || rr(e, t) || b(e, t, ...Se) < 1.03 || lvHorreoHit(e, t) || lvCemWall(e, t) || lvCampoHit(e, t))) ||
         (Math.abs(t + 15) < 14 && Math.abs(e - 18) > 1.45 && Math.abs(e - 18) < 2)
@@ -6163,7 +6236,7 @@
         if (Math.abs(r) < 5.33 && Math.abs(i) < 4.22) return !0;
       }
     }
-    for (let r of n) if (b(r.x, r.z, e, t) < (r.r + 0.29) ** 2) return !0;
+    for (let r of n) if (b(r.x, r.z, lvX, lvZ) < (r.r + 0.29) ** 2) return !0;
     return !1;
   }
   var ei,
@@ -6187,8 +6260,8 @@
         rt(),
         (ei = Object.values(ft).filter((e) => e.id !== `burg`)),
         (ti = -0.62),
-        (ni = (e, t) => (t > 144 ? 0 : d(48, 106, (-e - t) * 0.72 + 5 * m(e / 20, t / 20)))),
-        (ri = (e, t) => (t > 144 ? 0 : d(45, 81, e * 0.85 + t * 0.35 + 5 * m(e / 21, t / 21)))),
+        (ni = (e, t) => (t > 144 ? 0 : d(48, 106, (-e - t) * 0.72 + 5 * m(e / 20, t / 20)) * (1 - d(150, 225, Math.max(Math.abs(e), Math.abs(t)))))),
+        (ri = (e, t) => (t > 144 ? 0 : d(45, 81, e * 0.85 + t * 0.35 + 5 * m(e / 21, t / 21)) * (1 - d(150, 225, Math.max(Math.abs(e), Math.abs(t)))))),
         (ii = (e, t) => (t > 144 ? `burg` : ni(e, t) > 0.5 ? `ice` : ri(e, t) > 0.5 ? `pool` : `oak`)),
         (ai = (e, t, n, r) => Math.sqrt((e / n) ** 2 + (t / r) ** 2)),
         (oi = (e) => 0.32 + 0.92 * Math.cos(((e + 15) * Math.PI) / 32)),
@@ -40098,9 +40171,9 @@ vec2 alongWind() {
                   ? new U(e.x, ti + 0.02, e.z)
                   : this.inside && this.lvFloor
                     ? new U(e.x, this.lvFloor.at(e.x, e.z, e.y || 0), e.z)
-                    : !this.inside && !this.sanctuary && e.x > LVRS_X && lvBridgeY(e.x, e.z) != null
-                      ? new U(e.x, Math.max(lvBridgeY(e.x, e.z), z(e.x, e.z)), e.z)
-                      : new U(e.x, this.inside || this.sanctuary ? 0 : z(e.x, e.z), e.z);
+                    : this.inside || this.sanctuary
+                      ? new U(e.x, 0, e.z)
+                      : new U(e.x, lvPiso(e.x, e.z, this.pos), e.z);
           }
           can(e) {
             if (!Number.isFinite(e.x + e.y + e.z)) return !1;
@@ -40147,6 +40220,39 @@ vec2 alongWind() {
             }
             (this.pos.copy(e), this.last.copy(e));
           }
+          // Contra un tronco, un muro o una casa no se queda uno clavado: se rodea, siempre por el mismo lado.
+          lvRodea(o, c, r) {
+            let k = this.lvLado || 1;
+            for (let e of [0.42, 0.84, 1.2, 1.5])
+              for (let t of [k, -k]) {
+                if (e > 1 && t !== k && e < 1.4) continue;
+                if (this.lvPaso(o.clone().applyAxisAngle(this.up, e * t), c * (e > 1 ? 0.85 : 1), r)) return ((this.lvLado = t), !0);
+              }
+            return (Math.abs(o.x) > 1e-4 && this.lvPaso(new U(o.x, 0, 0), c, r)) || (Math.abs(o.z) > 1e-4 && this.lvPaso(new U(0, 0, o.z), c, r));
+          }
+          lvNada() {
+            if (this.space !== `earth` || this.inside || this.sanctuary || this.lvDeck || this.perch || this.boat) return !1;
+            let e = lvAgua(this.pos.x, this.pos.z);
+            return e != null && this.pos.y < e - 0.5;
+          }
+          // Un paso. Al aire libre no hay cuesta que pare: en lo muy empinado se trepa (o se baja) despacio.
+          lvPaso(e, c, r) {
+            let q = this.ground(this.pos.clone().addScaledVector(e, c)),
+              D = Math.max(0.27, c * 1.37),
+              h = Math.abs(q.y - this.pos.y);
+            if (h <= D) return this.can(q) ? (this.transport(q), !0) : !1;
+            if (this.space !== `earth` || this.inside || this.sanctuary || this.lvDeck || this.perch || this.boat) return !1;
+            // de un puente no se cae uno por la barandilla
+            let b = this.pos.x > LVRS_X ? lvBridgeY(this.pos.x, this.pos.z) : null;
+            if ((b != null && Math.abs(this.pos.y - b) < 1.2 && q.y < this.pos.y - 1.2) || lvAcColganteY(this.pos.x, this.pos.z, this.pos.y) != null) return !1;
+            let k = v((D / h) * 0.8, 0.09, 1),
+              t = this.ground(this.pos.clone().addScaledVector(e, c * k)),
+              g = t.y - this.pos.y;
+            if (!this.can(t)) return !1;
+            if (Math.abs(g) <= D) return (this.transport(t), !0);
+            // un muro bajo o la orilla: se sube o se baja a pulso
+            return ((this.pos.y += Math.sign(g) * Math.min(Math.abs(g), 4.2 * r)), this.last.copy(this.pos), !0);
+          }
           move(e, t, n, r) {
             (!Number.isFinite(this.pos.lengthSq()) || this.pos.length() > 2.5e4) && this.reset(this.space, this.last);
             let i = Math.min(1, Math.hypot(e, t));
@@ -40155,6 +40261,7 @@ vec2 alongWind() {
                 (i * (this.inside ? 2.05 : this.boat ? 3.4 : this.bike ? (n ? 13.2 : 9.4) : n ? 5.61 : 3.01) -
                   this.speed) *
                 (1 - Math.exp(-r * (i > 0 ? 14 : 26)))),
+              this.lvNada() && (this.speed = Math.min(this.speed, n ? 3.6 : 2.3)),
               this.speed < 0.012)
             ) {
               this.speed = 0;
@@ -40165,16 +40272,11 @@ vec2 alongWind() {
               s = Math.atan2(this.up.dot(new U().crossVectors(this.facing, o)), this.facing.dot(o));
             this.facing.applyAxisAngle(this.up, v(s, -r * 13, r * 13)).normalize();
             let c = this.speed * r,
-              l = (e) => {
-                let t = this.ground(this.pos.clone().addScaledVector(e, c));
-                return !this.can(t) || Math.abs(t.y - this.pos.y) > Math.max(0.27, c * 1.37)
-                  ? !1
-                  : (this.transport(t), !0);
-              };
+              l = (e) => this.lvPaso(e, c, r);
             if (!l(o)) {
               if (this.planet) {
                 for (let e of [0.66, -0.66, 1.12, -1.12]) if (l(o.clone().applyAxisAngle(this.up, e))) return;
-              } else (Math.abs(o.x) > 1e-4 && l(new U(o.x, 0, 0)), Math.abs(o.z) > 1e-4 && l(new U(0, 0, o.z)));
+              } else this.lvRodea(o, c, r);
             }
           }
           occluded(e) {
@@ -40281,7 +40383,14 @@ vec2 alongWind() {
                 o,
                 t ? o : this.currentDistance + (o - this.currentDistance) * (1 - Math.exp(-e * 6)),
               )),
-              { target: i, eye: i.clone().addScaledVector(a, this.currentDistance) }
+              ((l) => {
+                // en cuestas muy empinadas la cámara no se arrastra por la hierba
+                if (!this.planet && !this.inside && !this.sanctuary && !this.lvDeck && !this.perch && this.space === `earth`) {
+                  let e = z(l.x, l.z) + Math.min(1.15, 0.16 + this.currentDistance * 0.22);
+                  l.y < e && (l.y = e);
+                }
+                return { target: i, eye: l };
+              })(i.clone().addScaledVector(a, this.currentDistance))
             );
           }
         }));
@@ -40728,7 +40837,8 @@ void main(){
             .lerp(new G(0.9, 0.98, 1.2), u.weights[3]),
           c)
         ) {
-          let t = Math.min(1, Math.max(0, (p.z - 90) / 100));
+          // (fuera del jardín, por cualquier lado, las sierras acompañan al paseante: no hay final)
+          let t = Math.min(1, Math.max(0, (p.z - 90) / 100, (Math.abs(p.x) - 140) / 100, (-p.z - 140) / 100));
           (t > 0.01 && !l && ((l = TD(!0)), e.add(l)),
             (c.visible = t < 1),
             l && (l.visible = t > 0),
@@ -41890,8 +42000,10 @@ void main(){
       for (let _ = 0; _ <= n; _++) {
         _ % 16 === 15 && (yield); // Rendimiento: también a media fila en las piezas de mucho detalle
         let y = (r + 1) * h + _ + 1,
-          b = e + _ * o,
-          x = t + r * o,
+          lvX = e + _ * o,
+          lvZ = t + r * o,
+          b = lvCx(lvX),
+          x = lvCz(lvZ),
           S = g[y],
           C = ni(b, x),
           D = ri(b, x),
@@ -41905,7 +42017,7 @@ void main(){
           (N.lerp(s, D * (1 - j * 0.9))
             .lerp(f, C)
             .lerp(p, C * (0.74 + A * 0.22)),
-          x <= 144 && S > 10 && N.lerp(C > 0.54 ? u : l, d(11, 22, S) * (1 - 0.23 * C)),
+          x <= 144 && Math.abs(b) < 190 && S > 10 && N.lerp(C > 0.54 ? u : l, d(11, 22, S) * (1 - 0.23 * C)),
           C > 0.38 && N.lerp(u, 0.12 * C * d(-0.56, 0.5, A)),
           N.lerp(c, j * 0.65 * (1 - D * 0.72)),
           x > 144)
@@ -41943,7 +42055,7 @@ void main(){
           ee = g[y - h] - g[y + h],
           te = Math.hypot(P, 2 * o, ee);
         a.effects(0, (1 - D) * (1 - C) * (1 - 0.75 * O));
-        let ne = a.vertex(b, S, x, N, P / te, (2 * o) / te, ee / te);
+        let ne = a.vertex(lvX, S, lvZ, N, P / te, (2 * o) / te, ee / te);
         _ && r && a.idx.push(ne - n - 2, ne - 1, ne, ne, ne - n - 1, ne - n - 2);
       }
       yield; // Rendimiento
@@ -41996,7 +42108,7 @@ void main(){
         r = t + c() * 12,
         i = yr(n, r);
       if (
-        (r > 144 ? bn(n, r, 0.36) || vn(n, r, !0) < 1.04 : i < -0.57 || vr(n, r) || _r(n, r) < 1.035) ||
+        (r > 144 || lvFranja(n, r) ? i < LVRIA || bn(n, r, 0.36) || vn(n, r, !0) < 1.04 : i < -0.57 || vr(n, r) || _r(n, r) < 1.035) ||
         (r > 160 && r < 290 && C(n, r, 0.4)) ||
         (n > LVRS_X && lvRSWet(n, r)) ||
         (r > 3545 && (lvValWet(n, r) || lvPraia(n, r))) ||
@@ -42334,6 +42446,23 @@ void main(){
     }
     return {
       root: r,
+      // Mundo sin fin: al dar la vuelta, el suelo y la hierba que ya se ven se llevan al otro lado
+      vuelta(dx, dz) {
+        let q = [...p];
+        p.clear();
+        for (let [k, e] of q) {
+          let [a, c] = k.split(`_`).map(Number),
+            n = a + dx / rk + `_` + (c + dz / rk);
+          ((e.vale = n + `_` + (e.vale ?? e.slot).split(`_`)[2]), (e.mesh.position.x += dx), (e.mesh.position.z += dz), e.mesh.updateMatrix(), e.mesh.updateMatrixWorld(!0), p.set(n, e));
+        }
+        let g = [...m];
+        m.clear();
+        for (let [k, e] of g) {
+          let [a, c] = k.split(`_`).map(Number);
+          ((e.position.x += dx), (e.position.z += dz), e.updateMatrix(), e.updateMatrixWorld(!0), m.set(a + dx / 12 + `_` + (c + dz / 12), e));
+        }
+        ((lvJob = null), (f.length = 0), (lvGrass.length = 0), (_ = [_[0] + dx, _[1] + dz + 6]));
+      },
       refresh: function (t, i, a) {
         if (b(t, i, ..._) < 5.5 ** 2 && a === v) {
           S();
@@ -42357,13 +42486,12 @@ void main(){
         let O = [6, 7, 9][a];
         for (let e = D - O; e <= D + O; e++)
           for (let t = E - O; t <= E + O; t++) {
-            if (e < -7 || (e < 6 && (t < -7 || t > 6))) continue;
             let n = Math.max(Math.abs(t - E), Math.abs(e - D)),
               r = n <= 1 ? 64 : n <= 3 ? 24 : n <= 6 ? 10 : 6,
               i = t + `_` + e;
             w.add(i);
             let a = p.get(i);
-            if (a?.slot === i + `_` + r) continue;
+            if (a && (a.vale ?? a.slot) === i + `_` + r) continue;
             let o = { key: i, x: t, z: e, resolution: r, n };
             // Al cargar, lo de alrededor sale ya con poco detalle y luego se afina.
             lvL && n <= 1 && !a && r > 24 && x({ key: i, x: t, z: e, resolution: 24, n });
@@ -46351,7 +46479,18 @@ void main(){
   (cx(), x(), di(), gr());
   // Lo que hay debajo al volar: el tablero del puente o la coronación de la presa, la superficie
   // del agua, o el terreno. Con el terreno solo, al aterrizar se atravesaba el puente.
+  // Altura a la que pisa el paseante: el puente (si viene por arriba), el agua donde nada o el terreno.
+  function lvPiso(x, z0, P) {
+    let n = z(x, z0);
+    if (x > LVRS_X) {
+      let b = lvBridgeY(x, z0);
+      if (b != null && (!P || P.y > b - 2.6 || Math.hypot(P.x - x, P.z - z0) > 3)) return Math.max(b, n);
+    }
+    let w = lvAgua(x, z0);
+    return w == null ? n : lvRSWet(lvCx(x), lvCz(z0)) === 1 ? w - 0.8 : Math.max(n, w - 0.8);
+  }
   function lvSuelo(x, t) {
+    ((x = lvCx(x)), (t = lvCz(t)));
     let n = z(x, t),
       lvC = lvAcColganteY(x, t);
     if (lvC != null) return Math.max(lvC, n); // Acevedo: pasarela colgante
@@ -46361,7 +46500,7 @@ void main(){
       let r = lvRSWet(x, t);
       if (r) return Math.max(n, r === 1 ? globalThis.__LV_RS.res : globalThis.__LV_RS.riv);
     }
-    return t > 3545 && lvValWet(x, t) ? Math.max(n, lvValRiver(x, t).wl) : n;
+    return t > 3545 && lvValWet(x, t) ? Math.max(n, lvValRiver(x, t).wl) : t > 5600 && lvRia(x, t) ? Math.max(n, LVRIA) : n;
   }
   function xM(e) {
     let t = new U(),
@@ -48483,7 +48622,7 @@ void main(){
       if (!Tn) return;
       (ir.copy(f.pos).addScaledVector(f.facing, 2.6),
         (ir.y = z(ir.x, ir.z)),
-        (En = mC(ir.x, ir.z, St.values(), Cn)),
+        (En = lvFranja(ir.x, ir.z) ? `Esto es monte de paso: elige un sitio dentro del mapa` : mC(ir.x, ir.z, St.values(), Cn)),
         tr.position.copy(ir),
         (tr.rotation.y = Math.atan2(-f.facing.x, -f.facing.z)));
       let e = En ? 0xf08a7a : 0x9fe0a8;
@@ -49325,7 +49464,7 @@ void main(){
                       : ft[f.room].name
               : t.includes(` · `) // pueblo y calle: con eso basta
                 ? t
-                : (ot === `burg` && f.space === `earth` ? (f.pos.z > 3545 && lvValIn(f.pos.x, f.pos.z) ? `Baixo Miño` : f.pos.x > LVRS_X0 ? `Ribeira Sacra` : ct[ot]) : ct[ot]) + (t ? ` · ` + t : ``));
+                : (f.space === `earth` && !f.inside && lvFranja(f.pos.x, f.pos.z) ? `Galicia` : ot === `burg` && f.space === `earth` ? (f.pos.z > 3545 && lvValIn(f.pos.x, f.pos.z) ? `Baixo Miño` : f.pos.x > LVRS_X0 ? `Ribeira Sacra` : ct[ot]) : ct[ot]) + (t ? ` · ` + t : ``));
       // Estación Espacial: el plugin da el nombre del lugar (y del módulo) mientras se está a bordo.
       let lvP = f.lvDeck ? globalThis.Evergrove?._place?.() : null;
       lvP && (r = lvP);
@@ -49593,6 +49732,14 @@ void main(){
       }
       ((o?.name !== at?.name || o?.memory !== at?.memory) && i.action(o), (at = o));
     }
+    // Mundo sin fin: pasado el medio de la franja se sigue por el otro lado del mapa, sin que se note
+    function lvDaVuelta() {
+      let e = lvVuelta(f.pos.x, f.pos.z);
+      if (!e) return;
+      let [t, n] = e;
+      ((f.pos.x += t), (f.pos.z += n), f.last.copy(f.pos), Se?.vuelta?.(t, n), nt?.reset?.());
+      globalThis.Evergrove?.bus?.emit(`vuelta`, { dx: t, dz: n });
+    }
     function mo(t) {
       if (ia) return;
       if (((aa = requestAnimationFrame(mo)), ho())) {
@@ -49616,6 +49763,7 @@ void main(){
         p.active()
           ? (V || p.update({ ...s, rise: m || s.rise }, a), i.air(p.status()), p.active() || ((m = 0), nt?.reset()))
           : CM(f, s, a),
+        f.space === `earth` && !f.inside && !f.sanctuary && !f.perch && !f.lvDeck && lvDaVuelta(),
         fo(),
         po());
       let l = _D(ca, la(), o);
@@ -50002,7 +50150,7 @@ void main(){
             let e = Math.hypot(dx, dz);
             if (e < 1e-5 || e > 2) return !1;
             let t = f.ground(new U(f.pos.x + dx, f.pos.y, f.pos.z + dz));
-            return !f.can(t) || Math.abs(t.y - f.pos.y) > Math.max(0.27, e * 1.37) ? !1 : (f.transport(t), !0);
+            return f.lvPaso(new U(dx / (e || 1), 0, dz / (e || 1)), e, 1 / 60);
           },
           church: () => ({ x: L[0], z: L[1] }),
           river: () => lvValSamples(),
@@ -50011,7 +50159,13 @@ void main(){
           colganteAlto: (s) => { let e = lvAcColgante(); return e ? lvAcColganteAlto(lvAcColganteS(e.a[0], e.a[2]), s) : null; },
           tamuxe: () => lvAcRio().p ?? [], // Acevedo: [x, z, cota del lecho]
           eirasQ: (e, t) => lvEirasQ(e, t),
+          anda: (a, m) => { let o = new U(Math.cos(a), 0, Math.sin(a)); return f.lvPaso(o, m, 1 / 60) || !!f.lvRodea(o, m, 1 / 60); }, // un paso como el de verdad, rodeando
           vias: () => lvVias(),
+          // Mundo sin fin: medidas de la vuelta, si un punto cae en la franja y el agua donde se nada
+          mundo: () => ({ ...LVM, ria: LVRIA }),
+          franja: (x, z) => lvFranja(x, z),
+          agua: (x, z) => lvAgua(x, z),
+          hielo: (x, z) => lvHielo(x, z), // la laguna helada
           eirasChurch: () => LVEIRAS_CH,
           // ¿agua donde no se puede estar de pie? (el puente y la presa cuentan como suelo)
           wet: (e, t) => (e > LVRS_X - 5 && lvRSWet(e, t) > 0 && lvBridgeY(e, t) == null) || !1,

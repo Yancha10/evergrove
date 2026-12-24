@@ -408,4 +408,72 @@ export const escenarios = [
       return notas.join(`, `);
     },
   },
+  {
+    id: `mundo-sin-fin`,
+    nombre: `El mundo no se acaba: andando por los cuatro lados se vuelve por el otro`,
+    async run(d) {
+      const notas = [];
+      const c = await d.evaluar(() => {
+        const g = Evergrove.api.lv.ground, M = Evergrove.api.lv.mundo();
+        let m = 0;
+        for (let i = 0; i < 1500; i++) {
+          const x = M.X0 - 340 + (i * 37) % 680, z = (i * 131) % 6300, w = -1900 + ((i * 97) % 8300), q = M.Z0 - 400 + (i * 29) % 760;
+          m = Math.max(m, Math.abs(g(x, z) - g(x + M.LX, z)), Math.abs(g(w, q) - g(w, q + M.LZ)));
+        }
+        return m;
+      });
+      ok(c < 0.001, `el relieve no casa al dar la vuelta (${c.toFixed(2)} m)`);
+      for (const [lado, x, z, a] of [[`oeste`, -2340, 3000, Math.PI], [`este`, 6870, 3000, 0], [`norte`, -900, -590, -Math.PI / 2], [`sur`, 1500, 6780, Math.PI / 2]]) {
+        await d.evaluar((x, z) => Evergrove.api.lv.teleport(x, z), x, z);
+        await d.esperar(300);
+        const p0 = await jugador(d);
+        const pasos = await d.evaluar((a) => { let n = 0; for (let i = 0; i < 700; i++) Evergrove.api.lv.anda(a, 0.09) && n++; return n; }, a);
+        await d.esperar(500);
+        const p1 = await jugador(d);
+        ok(Math.hypot(p1.x - p0.x, p1.z - p0.z) > 5000, `hacia el ${lado} no se da la vuelta (${pasos} pasos, en ${p1.x.toFixed(0)}, ${p1.z.toFixed(0)})`);
+        notas.push(lado);
+      }
+      return `da la vuelta por ` + notas.join(`, `);
+    },
+  },
+  {
+    id: `cruzar-nadando`,
+    nombre: `Cruzar a nado el Miño en Belesar, de orilla a orilla`,
+    async run(d) {
+      const r = await d.evaluar(() => {
+        const lv = Evergrove.api.lv;
+        lv.teleport(4400, 5200);
+        let n = 0;
+        for (let i = 0; i < 2600; i++) {
+          lv.anda(0, 0.09);
+          const q = lv.player(), w = lv.agua(q.x, q.z);
+          w != null && q.y < w - 0.5 && n++;
+        }
+        const q = lv.player();
+        return { x: q.x, n, seco: lv.agua(q.x, q.z) == null };
+      });
+      ok(r.n > 300, `no llega a nadar (${r.n} pasos en el agua)`);
+      ok(r.x > 4500 && r.seco, `no sale por la otra orilla (x ${r.x.toFixed(0)})`);
+      return `${(r.n * 0.09).toFixed(0)} m a nado`;
+    },
+  },
+  {
+    id: `pesca-zonas`,
+    nombre: `Pescar: cada agua tiene sus animales y quedan en el cuaderno`,
+    async run(d) {
+      const notas = [];
+      for (const [zona, x, z] of [[`hielo`, -74, -85], [`encoro`, 5285, 1031], [`canon`, 4404, 5236], [`baixo`, 2081, 4909], [`foz`, 1095, 5812], [`ria`, -2056, 6102]]) {
+        await d.evaluar((x, z) => Evergrove.api.lv.teleport(x, z), x, z);
+        await d.hasta(() => { const p = Evergrove.player(); return Evergrove.pesca.cerca(p.x, p.z, p.y); }, { ms: 12000, que: `encontrar agua en ${zona}` });
+        const r = await d.evaluar(() => { const p = Evergrove.player(), n = Evergrove.pesca.cerca(p.x, p.z, p.y); Evergrove.pesca.lanzar(); return n.z; });
+        ok(r === zona, `en ${zona} dice que el agua es ${r}`);
+        await d.hasta(() => Evergrove.pesca.estado()?.fase === 1, { ms: 20000, que: `que pique en ${zona}` });
+        const id = await d.evaluar(() => Evergrove.pesca.estado()?.id);
+        ok(!id || (await d.evaluar((z, id) => id in Evergrove.pesca.zonas[z].l && Evergrove.pesca.capturas().by[id] > 0, zona, id)), `${id} no vive en ${zona} o no se apunta`);
+        notas.push(id ?? `nada`);
+        await d.hasta(() => !Evergrove.pesca.estado(), { ms: 12000, que: `soltarlo` });
+      }
+      return notas.join(`, `);
+    },
+  },
 ];

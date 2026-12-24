@@ -250,3 +250,13 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - **Cámara**: con una pared detrás sube por encima en vez de pegarse a la nuca. Bici más visible.
 - **Interiores**: tipo `nave`, y casa de piedra para las de bajo de piedra y planta encalada.
 - `Evergrove.api.lv.vias()`: trazado de calles y caminos, para las pruebas.
+
+## Mundo sin fin (rama `mundo-sin-fin`)
+- El mapa es un **toro** de 9240 × 7392 m (`LVM`). Entre extremos, una franja de monte cose los dos relieves
+  (`lvCose`, `lvFila`); a mitad de franja `lvDaVuelta` pasa al paseante al otro lado y `vuelta()` se lleva el
+  suelo ya dibujado. `Tn` ya no limita nada. Al norte, el jardín se abre al monte.
+- **Paso** (`lvPaso`, `lvRodea`): trepar en vez de parar, rodear troncos y muros, y nadar (`lvAgua`, `lvPiso`).
+  Se corrigen tres escalones de terreno de hasta 269 m junto al codo del Miño.
+- Se quita el «te sacamos del agua» de `pueblos.js` (sigue si el motor no da `lv.agua`).
+- **Pesca por zonas** (`pesca.js`): sustituye al botón de `paseos-rio.js`, que queda de reserva. Mismo guardado (`pesca`).
+- **Tus pasos** (`contador.js`): tiempo, pasos y distancia de hoy y en total, solo en el dispositivo.
