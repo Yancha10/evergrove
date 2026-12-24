@@ -241,3 +241,12 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - `aligerar`: lo que queda más allá del alcance de la cámara ya no se repasa en cada fotograma.
 - **Ratón libre** (plugin `raton-libre`): en el ordenador, la tecla P gira la cámara al mover el
   ratón, sin pinchar. Clic = acción; Esc suelta el ratón. Apagado por defecto; se recuerda.
+
+## Repaso de los pueblos (rama `repaso`)
+- **Rellanos** (`lvPisar`): toda casa con más de 1,3 m de desnivel bajo la planta se asienta a la altura
+  de su puerta y el terreno se funde en 3,6 m. Así ninguna casa enseña ya un muro ciego bajo sus ventanas.
+- **Ladera oeste de Belesar** suavizada (el ajuste del cauce la comprimía a más del 100 %).
+- **Fachadas** comprobadas con Street View y satélite: 28 en Belesar, 13 en As Eiras y 5 en Burgueira.
+- **Cámara**: con una pared detrás sube por encima en vez de pegarse a la nuca. Bici más visible.
+- **Interiores**: tipo `nave`, y casa de piedra para las de bajo de piedra y planta encalada.
+- `Evergrove.api.lv.vias()`: trazado de calles y caminos, para las pruebas.

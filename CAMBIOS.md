@@ -5,6 +5,10 @@ Cada vez que se publique algo, una línea aquí: `- HH:MM Título: qué cambia p
 de nadie y sin contar por dónde va la seguridad. `tools/build.mjs` lo mete en la app y avisa si falta el día de hoy.
 
 ## 2026-12-24
+- 13:01 La bici se ve siempre al montar: más grande, con alforjas rojas, y la cámara sube si hay una casa detrás.
+- 13:01 Belesar: la ladera y las casas asentadas como las de verdad, y 28 fachadas repasadas mirando la calle real.
+- 13:01 As Eiras y Burgueira: 18 fachadas más como las de verdad, y las casas en cuesta sobre su rellano.
+- 13:01 Interiores según el edificio: naves y garajes por dentro son naves, y las casas de bajo de piedra, casas viejas.
 - 11:45 Volar sin frenazos: se despega desde cualquier sitio y el vuelo salva laderas y puentes en vez de pararse.
 - 11:45 Arreglo de la pasarela colgante de Acevedo: se cruza andando aunque te tuerzas, en bici o corriendo, y se pasa por debajo.
 - 10:49 Este registro: todo lo que va cambiando, desde el primer día.
