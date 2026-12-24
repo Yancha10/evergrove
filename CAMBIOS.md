@@ -5,6 +5,7 @@ Cada vez que se publique algo, una línea aquí: `- HH:MM Título: qué cambia p
 de nadie y sin contar por dónde va la seguridad. `tools/build.mjs` lo mete en la app y avisa si falta el día de hoy.
 
 ## 2026-12-24
+- 18:11 Aldea bajo el agua: en las casas pequeñas la cámara ya no se pega a la espalda; si hay un muro en medio, se abre un hueco para verte.
 - 17:41 Sentarse: sillas, sofás, taburetes y bancos de las casas, los bares, las iglesias y la calle, si no hay nadie en el sitio.
 - 17:41 En los bares, también en las sillas blancas del Bar Rocha, se pide café, cerveza, vino, whisky, Coca-Cola y más.
 - 17:41 En los bancos de las iglesias se puede rezar, recordar a tu mascota, poner una vela o quedarse en silencio.
