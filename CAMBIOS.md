@@ -5,6 +5,7 @@ Cada vez que se publique algo, una línea aquí: `- HH:MM Título: qué cambia p
 de nadie y sin contar por dónde va la seguridad. `tools/build.mjs` lo mete en la app y avisa si falta el día de hoy.
 
 ## 2026-12-24
+- 17:35 Desactivar Amigos ya no afecta a tus recuerdos guardados en la nube, y al volver a activarlo siguen ahí tus amigos y tus mensajes.
 - 16:21 Color de cine: sombras más frías, luces más cálidas y más contraste en todo el mundo.
 - 16:21 Piedra y tejas con relieve: los muros enseñan sus sillares y los tejados sus tejas al acercarte.
 - 16:21 Las casas y los árboles asientan mejor en el suelo, con su sombra al pie.
