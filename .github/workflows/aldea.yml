@@ -3,7 +3,7 @@
 name: Aldea
 on:
   push:
-    branches: ["duet/aldea-asolagada"]
+    branches: ["duet/aldea-asolagada", "duet/camara-aldea"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,11 +19,11 @@ jobs:
       fail-fast: false
       matrix:
         tamano: [movil, escritorio]
-        parte: [capturas, recorrido]
+        parte: [capturas, recorrido, rincones]
     env:
       EVERGROVE_IMPRIMIR: "1"
       EVERGROVE_ALDEA: ${{ matrix.parte }}
-      EVERGROVE_CALIDAD: ${{ matrix.parte == 'capturas' && 'medium' || 'low' }}
+      EVERGROVE_CALIDAD: ${{ matrix.parte == 'recorrido' && 'low' || 'medium' }}
       EVERGROVE_DPR: ${{ matrix.parte == 'recorrido' && '0.5' || '1' }}
     steps:
       - uses: actions/checkout@v4

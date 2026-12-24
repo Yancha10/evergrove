@@ -44,7 +44,7 @@
 .lv-rev .tabs button[aria-pressed=true]{background:#2f2a26;color:#fff;border-color:#2f2a26}
 .lv-rev article{background:#fffdf6;border:1px solid #e3dac9;border-radius:18px;padding:14px;margin:12px 0}
 .lv-rev .fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:10px 0}
-.lv-rev .fotos img{width:100%;border-radius:12px;display:block}
+.lv-rev .fotos img{width:100%;border-radius:12px;display:block}.lv-rev .fotos figure{margin:0}
 .lv-rev .txt{white-space:pre-wrap}.lv-rev .av{background:#fbe9e4;border-radius:12px;padding:8px 12px}
 .lv-rev .cod{font:700 2rem/1.2 ui-monospace,monospace;letter-spacing:.12em;text-align:center;margin:18px 0}
 .lv-rev select,.lv-rev input{font:inherit;min-height:46px;width:100%;box-sizing:border-box;border-radius:12px;border:1px solid #cfc5b4;padding:8px 12px;background:#fff;color:inherit;margin:6px 0}`;
@@ -111,6 +111,26 @@
     wrap.scrollTop = 0;
   }
 
+  // ¿Son dos imágenes distintas? Se comparan muy reducidas, con el mismo recorte cuadrado de la miniatura
+  async function distintas(a, b) {
+    const [p, q] = await Promise.all(
+      [a, b].map(async (src) => {
+        const i = new Image();
+        i.src = src;
+        await i.decode();
+        const c = el(`canvas`),
+          d = Math.min(i.naturalWidth, i.naturalHeight);
+        c.width = c.height = 16;
+        const g = c.getContext(`2d`);
+        g.drawImage(i, (i.naturalWidth - d) / 2, (i.naturalHeight - d) / 2, d, d, 0, 0, 16, 16);
+        return g.getImageData(0, 0, 16, 16).data;
+      }),
+    );
+    let s = 0;
+    for (let k = 0; k < p.length; k++) s += Math.abs(p[k] - q[k]);
+    return s / (p.length * 0.75) > 20;
+  }
+
   function ficha(f) {
     const d = f.data ?? {},
       a = el(`article`);
@@ -127,7 +147,19 @@
       fotos.append(img);
       R.bajar(p).then((u) => (img.src = u), () => (img.replaceWith(el(`p`, `Una foto no se ha podido abrir.`, `av`)), faltan++));
     }
-    rutas.length ? a.append(fotos) : a.append(el(`p`, `Sin fotos.`, `m`));
+    // El retrato que ve todo el mundo (ficha, lápida y panteón) va aparte de las fotos y puede no ser la misma
+    if (d.thumb) {
+      const fig = el(`figure`),
+        img = el(`img`);
+      img.alt = `Retrato público de ${d.name ?? `la mascota`}`;
+      img.onerror = () => (fig.replaceWith(el(`p`, `Su retrato no se ha podido abrir.`, `av`)), faltan++);
+      (fig.append(img, el(`figcaption`, `Retrato que ve todo el mundo`, `m`)), fotos.prepend(fig));
+      img.src = String(d.thumb);
+      const ojo = (t) => fotos.after(el(`p`, t, `av`));
+      if (!d.image) queueMicrotask(() => ojo(`Tiene retrato pero no foto principal. Míralo bien.`));
+      else R.bajar(d.image).then((u) => distintas(String(d.thumb), u)).then((x) => x && ojo(`Su retrato no se parece a su foto principal. Míralo bien.`), () => 0);
+    }
+    rutas.length || d.thumb ? a.append(fotos) : a.append(el(`p`, `Sin fotos.`, `m`));
     // Todo el texto que verá la gente, sea cual sea el campo
     const vistos = new Set([`name`, `species`, `nickname`, `born`, `died`, `image`, `photos`, `sound`, `thumb`, `id`, `role`]);
     const textos = [];

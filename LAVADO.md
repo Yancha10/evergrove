@@ -151,8 +151,23 @@ está al lado, paseos en grupo...) puede usarla igual que el chat.
 - Base de datos (migración `evergrove_amigos`): tablas `eg_profiles`, `eg_friendships`, `eg_messages` con RLS y sin
   acceso directo; todo pasa por funciones `eg_*` que comprueban `auth.uid()` (solo se escribe a amigos aceptados, sin
   enlaces, máximo 15 mensajes por minuto, 300 caracteres).
-- Limpieza de identidades anónimas viejas (no es automática en Supabase):
-  `delete from auth.users where is_anonymous and created_at < now() - interval '90 days';`
+- Limpieza de identidades anónimas viejas: **no hace falta** y es peligrosa. Los recuerdos, los amigos y los mensajes
+  se borran en cascada con su dueño. No filtrar nunca por `created_at` (es la antigüedad, no la última visita) ni por
+  `last_sign_in_at` (en una identidad anónima no cambia al volver: solo se renueva su sesión, en `auth.sessions`).
+  Si algún día sobran identidades vacías, esta consulta **solo cuenta** las que no tienen nada y llevan un año sin
+  aparecer:
+  ```sql
+  select count(*) from auth.users u
+   where u.is_anonymous and u.created_at < now() - interval '1 year'
+     and not exists (select 1 from auth.sessions s where s.user_id = u.id
+                      and greatest(s.created_at, s.updated_at, s.refreshed_at at time zone 'utc') > now() - interval '1 year')
+     and not exists (select 1 from public.eg_mem m where m.owner = u.id)
+     and not exists (select 1 from public.eg_mem_family f where f.member = u.id)
+     and not exists (select 1 from public.eg_mem_llaves k where k.owner = u.id)
+     and not exists (select 1 from public.eg_admins a where a.id = u.id)
+     and not exists (select 1 from public.eg_friendships f where strpos(to_jsonb(f)::text, u.id::text) > 0);
+  ```
+  Para borrar esas mismas, antes copia de seguridad del proyecto y mirar el número: si no cuadra, no seguir.
 
 ## Rama `memorial-esencial`: el recuerdo en el centro
 
@@ -221,7 +236,7 @@ estación) con el nombre de la sala (`E._place`).
   (para pruebas automáticas).
 - Un lugar con `libre` (lo usa `fondos-aldea`) no va por rectángulos: `lv.deck({ ..., libre })` pregunta al plugin
   por el suelo (`suelo(p)`), si se cabe (`puede(p)`), qué tapa la cámara (`tapa(x, y, z)`), la altura al nadar
-  (`nadar(sube, dt, anda, f)`) y la postura (`peso`). Se prueba con `node pruebas/aldea.mjs`.
+  (`nadar(sube, dt, anda, f)`), la postura (`peso`) y, si quiere, el encuadre de la cámara (`encuadre`). Se prueba con `node pruebas/aldea.mjs`.
 - Evento del bus `cuevas` → `{ id, dentro }` al entrar y salir.
 - Guarda en el navegador `cuevas:visitas` y `cuevas:velas-moura`.
 - Único cambio en `src/evergrove.js` (marcado `// Cuevas:`): el aviso de «no se vuela» pregunta antes a

@@ -158,10 +158,11 @@
     const type = /^data:([^;]+)/.exec(dataUrl)?.[1] ?? `application/octet-stream`;
     const r = await fetch(base + `/storage/v1/object/recuerdos/` + path, {
       method: `POST`,
-      headers: { apikey: KEY, Authorization: `Bearer ` + s.access, "Content-Type": type, "x-upsert": `true` },
+      headers: { apikey: KEY, Authorization: `Bearer ` + s.access, "Content-Type": type },
       body: R.dataToBytes(dataUrl),
     });
-    if (!r.ok) throw new Error(`No se pudo subir (${r.status})`);
+    // Nunca se escribe encima: el nombre es la huella de la foto, así que si ya está, es la misma
+    if (!r.ok && r.status !== 409 && String((await r.json().catch(() => null))?.statusCode) !== `409`) throw new Error(`No se pudo subir (${r.status})`);
     return path;
   };
   R.bajar = async (path, publico = !1) => {

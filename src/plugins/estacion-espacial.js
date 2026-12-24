@@ -1542,7 +1542,7 @@
       }
       function goIn() {
         if (!on) return !1;
-        return board(RECTS[2], [0, 7.0 - RECTS[2].cz], Math.PI);
+        return board(RECTS[2], [0, 6.4 - RECTS[2].cz], 0);
       }
       const inside = (R, x, z, m = 0.02) => Math.abs(x - R.cx) <= R.hx + m && Math.abs(z - R.cz) <= R.hz + m;
       let t = 0;

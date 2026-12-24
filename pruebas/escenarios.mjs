@@ -38,6 +38,13 @@ async function apartado(d, titulo) {
   await d.esperar(350);
 }
 
+// En el móvil los destinos del mapa están en su pestaña «Lugares» (menus.js); en escritorio se ven al lado.
+async function lugares(d) {
+  if (!(await d.evaluar(() => __pr.pulsables(`Lugares`, true).some((b) => b.closest(`dialog`))))) return;
+  await d.pulsar(`Lugares`, { exacto: true, dentro: `dialog` });
+  await d.esperar(350);
+}
+
 async function ir(d, sitio) {
   await d.evaluar((s) => Evergrove.api.go(s), sitio);
   await d.esperar(1500);
@@ -107,11 +114,13 @@ export const escenarios = [
     async run(d) {
       await d.pulsar(`Mapa`, { exacto: true });
       ok(/mapa/.test((await d.evaluar(() => __pr.ventana())) ?? ``), `no se abre el mapa`);
+      await lugares(d);
       await d.pulsar(`Belesar`, { dentro: `dialog` });
       await d.hasta(() => { const p = Evergrove.api.lv.player(); return Math.hypot(p.x - 4500, p.z - 5230) < 400; }, { ms: 20000, que: `llegar a Belesar` });
       await d.esperar(500);
       if (await d.evaluar(() => __pr.ventana())) await d.pulsar(`Cerrar`, { dentro: `dialog` });
       await d.pulsar(`Mapa`, { exacto: true });
+      await lugares(d);
       await d.pulsar(`Burgueira`, { dentro: `dialog` });
       await d.hasta(() => { const p = Evergrove.api.lv.player(); return Math.hypot(p.x - 800, p.z - 3000) < 400; }, { ms: 20000, que: `llegar a Burgueira` });
       await d.esperar(500);
@@ -511,8 +520,9 @@ export const escenarios = [
     },
   },
   {
+    id: `hormiguero`,
     nombre: `Hormiguero: bajar andando de la entrada a la reina`,
-    async correr(d) {
+    async run(d) {
       await d.evaluar(() => Evergrove.api.go(`home`));
       await d.esperar(400);
       await d.evaluar(() => Evergrove.api.places.realm(`anthill`));
@@ -543,8 +553,9 @@ export const escenarios = [
     },
   },
   {
+    id: `paseo-espacial`,
     nombre: `Estación espacial: llegar, salir con el traje y que el cable no deje irse`,
-    async correr(d) {
+    async run(d) {
       await d.evaluar(() => Evergrove.api.go(`home`));
       await d.esperar(400);
       await d.evaluar(() => Evergrove.api.go(`iss`));

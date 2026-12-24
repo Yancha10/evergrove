@@ -30,6 +30,21 @@ jobs:
         with:
           name: resultados-sin-navegador
           path: pruebas/resultados/
+  nube:
+    name: Nube con servidor de mentira
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EVERGROVE_IMPRIMIR: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-package-lock esbuild playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tools/build.mjs
+      - run: node pruebas/nube.mjs
   navegador:
     name: Navegador (Chromium, ${{ matrix.tamano }}, ${{ matrix.grupo }})
     runs-on: ubuntu-latest

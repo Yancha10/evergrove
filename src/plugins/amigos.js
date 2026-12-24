@@ -36,6 +36,9 @@
         E.storage.set(`amigos:sesion`, session);
       }
       async function ensure() {
+        // La identidad es la misma que la de los recuerdos: si la nube ya la ha creado o renovado, se usa esa
+        const g = E.storage.get(`amigos:sesion`, null);
+        if (g && g.refresh !== session?.refresh) session = g;
         if (!session) return auth(`signup`, { data: {} });
         if (Date.now() > session.exp)
           try {
@@ -335,9 +338,10 @@ body.cine .lv-am{display:none!important}
         b.append(el(`p`, text), row);
       }
       function forget() {
-        confirmDo(`Dejarás de ver a tus amigos y sus mensajes en este navegador, y tus amigos dejarán de poder escribirte aquí.`, async () => {
-          ((on = !1), (session = null), (profile = null), (inbox = { unread: 0, requests: 0 }), (E.amigos.code = null));
-          (E.storage.set(`amigos:on`, !1), E.storage.set(`amigos:sesion`, null), setBadge(), toggle(!1));
+        confirmDo(`Dejarás de ver a tus amigos y sus mensajes en este navegador. No se borra nada: tus recuerdos y tus amigos siguen guardados, y puedes volver a activarlo cuando quieras.`, async () => {
+          // La sesión no se toca: de ella cuelgan también los recuerdos de la nube («Borrar mis datos» es lo que la quita)
+          ((on = !1), (profile = null), (inbox = { unread: 0, requests: 0 }), (E.amigos.code = null));
+          (E.storage.set(`amigos:on`, !1), setBadge(), toggle(!1));
         });
       }
 
