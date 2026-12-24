@@ -50,6 +50,9 @@ píxeles sin cambiar la maquetación (en GitHub se hace en escritorio).
 El resultado sale en pantalla con ✓ o ✗ y el motivo, y se guarda en `pruebas/resultados/`
 (un `.json` por motor y, en el navegador, una captura por escenario). Esa carpeta no se sube.
 
+**La nube, con un servidor de mentira** (`node pruebas/nube.mjs`, con Playwright): desactivar Amigos no toca la
+identidad ni los recuerdos, la revisión enseña el retrato público y las fotos no se suben unas encima de otras.
+
 ## En GitHub
 
 `.github/workflows/pruebas.yml` las ejecuta solas (las dos maneras) al subir una rama `duet/…`
