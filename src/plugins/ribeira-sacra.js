@@ -293,7 +293,8 @@
           }
         }
         // Embarcaderos y el catamarán de la Ribeira Sacra
-        for (const [x, z, yaw, len] of [
+        // (con el plugin embarcadoiros los hace él: pasarela, pantalán y barcas)
+        for (const [x, z, yaw, len] of E.embarcadoiros ? [] : [
           [4491, 5180, 0.12, 26],
           [4538, 5290, 0.1, 22],
           [4396, 5215, 0.1 + Math.PI, 18],
@@ -304,8 +305,8 @@
         }
         const boat = box(4464, 5176, 22, 6.5, 2.2, 0.1, `#f4f2ec`, D.riv - 0.6);
         boat.name = `Catamarán`;
-        box(4464, 5176, 13, 5.2, 2.4, 0.1, `#dfe6ea`, D.riv + 1.6);
-        box(4464, 5176, 14, 5.8, 0.3, 0.1, `#2f5d8a`, D.riv + 4);
+        const viejo = [boat, box(4464, 5176, 13, 5.2, 2.4, 0.1, `#dfe6ea`, D.riv + 1.6), box(4464, 5176, 14, 5.8, 0.3, 0.1, `#2f5d8a`, D.riv + 4)];
+        E.embarcadoiros && viejo.forEach((o) => o && (o.visible = !1));
       }
       // El Miño que baja de Belesar hasta As Eiras: una cinta de agua a su nivel en cada tramo
       const mino = new T.Group();

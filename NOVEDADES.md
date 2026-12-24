@@ -2,6 +2,10 @@
 
 Resumen para probar y para quien siga trabajando en el código (ver también `LAVADO.md`).
 
+## Embarcadoiros
+- `src/plugins/embarcadoiros.js`: pasarela, pantalán y barcas en seis sitios. Suelo que se pisa con `lv.tabla(a, b, medioAncho, baranda)`.
+- `aligerar.js` ya no esconde lo que va con el paseante (`userData.lvPropio`) y vuelve a medir al viajar de golpe.
+
 ## Aspecto de cine
 - Color: `egCine` en `evergrove.js`, aplicado en pantalla a todo (cielo, niebla, agua); la fuerza va en `toneMappingExposure`.
 - Relieve: `brush.x` negativo marca el material (`-1` sillar de granito, `-2` teja). Uniforme `relief`: 0 en calidad baja.

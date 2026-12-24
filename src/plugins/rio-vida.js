@@ -674,7 +674,7 @@
               a1 = st.bank + 2.5,
               len = a1 - a0,
               mid = (a0 + a1) / 2;
-            if (len < 1) continue;
+            if (len < 1 || E.embarcadoiros) continue; // los hace el plugin embarcadoiros
             pier.box(st.x + st.nx * mid, y, st.z + st.nz * mid, len, 2.6, 0.18, ang, plank);
             for (let a = a0 + 0.3; a <= a1; a += 2.4)
               for (const sd of [-1.2, 1.2]) {
