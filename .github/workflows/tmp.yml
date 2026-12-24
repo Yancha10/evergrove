@@ -1,0 +1,26 @@
+name: Temporal
+on:
+  push:
+    branches: ["tmp-fallos-graves-6"]
+permissions:
+  contents: read
+jobs:
+  alternar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        copia: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-package-lock esbuild jsdom
+      - run: |
+          node tools/build.mjs >/dev/null; cp index.html /tmp/arreglos.html
+          git checkout -q d12dbc7 -- src pruebas CAMBIOS.md; node tools/build.mjs >/dev/null; cp index.html /tmp/main.html
+          for i in 1 2 3 4 5 6 7 8 9 10; do for c in main arreglos; do cp /tmp/$c.html index.html; echo "$c $(node pruebas/sin-navegador.mjs sentarse --escritorio | grep -E '✓|✗')"; done; done
