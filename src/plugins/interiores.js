@@ -941,6 +941,7 @@
   // ---------- qué cuarto toca en cada edificio ----------
   const TOWNS = [
     { id: `eiras`, x: 1400, z: 4830, r: 800 },
+    { id: `acevedo`, x: -560, z: 4800, r: 480 },
     { id: `belesar`, x: 4470, z: 5240, r: 420 },
     { id: `burgueira`, x: 816, z: 2963, r: 900 },
   ];

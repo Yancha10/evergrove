@@ -7,6 +7,18 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
   (los muebles tapaban el hueco). Al pie aparece «Subir al piso de arriba» o «Subir por la
   escalera», y arriba «Bajar por la escalera».
 
+## Acevedo
+- **Acevedo** (Loureza, Oia), en el valle del Tamuxe, al sur de Burgueira: 62 edificios con su planta del Catastro,
+  todas sus calles con nombre, la PO-354, el río y el relieve real de 5 m (`src/ext/zona-zacevedo.js`).
+- Colores, plantas y portones de las casas principales, a la vista de la calle; diseño propio. El resto lleva piedra y teja.
+- `src/plugins/acevedo.js`: la fuente con el panel de la Ruta dos Muíños do Calán, muros de piedra y celosía, parras,
+  huertas, invernadero, postes con farola, parada del bus y el pontillón. Todas las casas se visitan.
+- **Pasarela Colgante de Acevedo** (reconstruida en 2022) en su sitio sobre el Tamuxe: se cruza andando, con su comba.
+  Sendero desde la PO-354, chincheta en el mapa y enlace `#ir=colgante`.
+- La carretera enlaza con Burgueira al norte y con As Eiras al sur (este tramo no es el de verdad). Está más cerca de
+  Burgueira que en la realidad (allí hay 4 km).
+- En el mapa general, en «A dónde ir» y con el enlace `#ir=acevedo`. Tiene su propia música.
+
 ## Su jardín
 - Cada recuerdo puede tener **un mundo propio** (`src/plugins/jardin-propio.js`): claro del bosque, playa,
   prado nevado o casa al sol, de día, al atardecer o de noche. Se entra desde su ficha o por el arco de

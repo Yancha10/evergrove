@@ -186,6 +186,7 @@ export const escenarios = [
     [`burgueira`, `Burgueira`],
     [`belesar`, `Belesar`],
     [`eiras`, `As Eiras`],
+    [`acevedo`, `Acevedo`],
   ].map(([sitio, nombre]) => ({
     id: `casa-${sitio}`,
     nombre: `Entrar en una casa de ${nombre} y salir`,

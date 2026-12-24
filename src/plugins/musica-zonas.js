@@ -169,6 +169,15 @@
       style: { lead: [`flute`, `kalimba`, `epiano`], pad: [`strings`, `epiano`, `pad`, `strings`, `pad`], arp: [`kalimba`, `harp`], bass: `guitar`, counter: `clarinet`, perc: 1, hall: 0.3, room: 0.3, sev: 0.35 },
       night: [`kalimba`, `epiano`],
     },
+    acevedo: {
+      name: `Acevedo`,
+      a: [`Fuente`, `Muíño`, `Parra`, `Rosal`, `Callejón`, `Galería`, `Higuera`, `Carretera`, `Tamuxe`, `Piedra`, `Corredor`, `Humo`, `Castaño`, `Valle`, `Portón`],
+      b: [`del lugar`, `do Calán`, `en julio`, `encarnado`, `de la aldea`, `al sol`, `de la cuesta`, `de la Gándara`, `que baja`, `de musgo`, `de madera`, `de la tarde`, `de la Castiñeira`, `de verdes`, `verde`],
+      modes: [DORIO, PENTA, MIXO, JONIO, LIDIO],
+      tempo: [62, 80], metres: [3, 4, 3], root: [55, 62], density: 0.55, drone: !1,
+      style: { lead: [`flute`, `harp`, `piano`], pad: [`strings`, `pad`, `strings`, `choir`, `pad`], arp: [`harp`, `kalimba`], bass: `cello`, counter: `clarinet`, perc: 0, hall: 0.35, room: 0.3, sev: 0.4 },
+      night: [`piano`, `harp`],
+    },
     rio: {
       name: `Río Miño`,
       a: [`Corriente`, `Remanso`, `Meandro`, `Junco`, `Nenúfar`, `Trucha`, `Reo`, `Pato`, `Pescador`, `Curva`, `Agua`, `Orilla`, `Sauce`, `Piedra`, `Camino`],
@@ -199,7 +208,7 @@
   };
   // Zonas de música del juego al aire libre en la Tierra, y las nuevas de la Tierra.
   const AIRE_LIBRE = new Set([`oak`, `ice`, `pool`, `burg`]),
-    NUEVAS_TIERRA = new Set([`belesar`, `sacra`, `eiras`, `rio`, `estacion`, `fondo`]);
+    NUEVAS_TIERRA = new Set([`belesar`, `sacra`, `eiras`, `acevedo`, `rio`, `estacion`, `fondo`]);
 
   // Une los datos de una zona a las tablas del juego. A los planetas se les sustituye la
   // copia de otra zona que tenían; las zonas nuevas se añaden. No se toca ninguna otra.
@@ -227,6 +236,7 @@
 
   // Del rótulo del sitio («Ribeira Sacra · Belesar», «As Eiras · Rúa…») a la zona de música.
   const BELESAR = new Set([`Belesar`, `Presa de Belesar`, `Encoro de Belesar`]),
+    ACEVEDO = new Set([`Acevedo`, `Ponte colgante de Acevedo`]),
     EIRAS = new Set([`As Eiras`, `Praia das Eiras`]),
     SACRA = new Set([`Ribeira Sacra`, `Socalcos do Miño`, `Camiño de Burgueira`]),
     RIO = new Set([`Río Miño`, `Camiño do Miño`, `Baixo Miño`]);
@@ -240,6 +250,8 @@
       ? `estacion`
       : p.some((s) => BELESAR.has(s))
         ? `belesar`
+        : p.some((s) => ACEVEDO.has(s))
+          ? `acevedo`
         : p.some((s) => EIRAS.has(s))
           ? `eiras`
           : p.some((s) => SACRA.has(s))

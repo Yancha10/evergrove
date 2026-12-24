@@ -5266,6 +5266,145 @@
     // el agua siempre por debajo de las orillas
     return sb < 0 ? Math.min(h, r.wl - 1) : Math.max(h, r.wl + 0.8 + Math.min(2, sb * 0.05));
   }
+  // Acevedo: el valle del Tamuxe con su relieve real (src/ext/zona-zacevedo.js), fundido con el monte
+  // de alrededor en 220 m, y el cauce del río hasta el Miño.
+  var lvAcG = null,
+    lvAcR = null;
+  function lvAcReal(x, z) {
+    let o = globalThis.__LV_ACEVEDO;
+    if (!lvAcG) {
+      let r = o.dem.trim().split(`\n`).map((e) => e.trim().split(/\s+/).map(Number));
+      lvAcG = { w: r[0].length, h: r.length, g: Float32Array.from(r.flat()) };
+    }
+    let { w, h, g } = lvAcG,
+      fx = v((x - o.o[0] - o.x0) / o.paso, 0, w - 1.001),
+      fz = v((z - o.o[1] - o.z0) / o.paso, 0, h - 1.001),
+      c = Math.floor(fx),
+      l = Math.floor(fz),
+      u = fx - c,
+      k = fz - l,
+      // curva suave (B-spline): los metros enteros del modelo no dejan escalones
+      B = (t) => [(1 - t) ** 3 / 6, (3 * t ** 3 - 6 * t * t + 4) / 6, (-3 * t ** 3 + 3 * t * t + 3 * t + 1) / 6, t ** 3 / 6],
+      U = B(u),
+      K = B(k),
+      q = 0;
+    for (let j = 0; j < 4; j++) {
+      let f = v(l + j - 1, 0, h - 1) * w,
+        a = 0;
+      for (let i = 0; i < 4; i++) a += U[i] * g[f + v(c + i - 1, 0, w - 1)];
+      q += K[j] * a;
+    }
+    return q - o.alt;
+  }
+  function lvAcNat(x, z) {
+    let o = globalThis.__LV_ACEVEDO,
+      b = lvValH(x, z);
+    if (!o) return b;
+    let L = 960,
+      a = x - o.o[0] - o.x0,
+      c = z - o.o[1] - o.z0,
+      // hacia Burgueira el valle sube despacio, para que la carretera no tenga un repecho imposible
+      e = Math.hypot(Math.max(-a, a - L, 0), Math.max((-c * 220) / 560, c - L, 0));
+    return e >= 220 ? b : y(lvAcReal(x, z), b, c < 0 ? e / 220 : d(0, 220, e));
+  }
+  // Pasarela Colgante de Acevedo: el tablero cuelga entre los dos pórticos con su comba. Cruza por
+  // arriba quien viene por arriba; por debajo se puede pasar andando por la orilla.
+  var lvAcC = null;
+  function lvAcColgante() {
+    let o = globalThis.__LV_ACEVEDO;
+    if (lvAcC || !o?.colgante) return lvAcC;
+    let [a, b] = o.colgante;
+    return (lvAcC = { a: [a[0], lvAcH(...a) + 0.35, a[1]], b: [b[0], lvAcH(...b) + 0.35, b[1]], comba: 1.15, w: 0.78 });
+  }
+  function lvAcColganteY(x, z, h) {
+    if (x < -480 || x > -430 || z < 5210 || z > 5245) return null;
+    let P = lvAcColgante();
+    if (!P) return null;
+    let dx = P.b[0] - P.a[0],
+      dz = P.b[2] - P.a[2],
+      L = Math.hypot(dx, dz),
+      t = ((x - P.a[0]) * dx + (z - P.a[2]) * dz) / (L * L);
+    if (t < -0.05 || t > 1.05 || Math.abs((x - P.a[0]) * dz - (z - P.a[2]) * dx) / L > P.w) return null;
+    let k = v(t, 0, 1),
+      q = y(P.a[1], P.b[1], k) - P.comba * 4 * k * (1 - k) - (t < 0 ? -t : t > 1 ? t - 1 : 0) * L * 0.25;
+    return h != null && h < q - 1.7 ? null : q;
+  }
+  // el río: tramos de unos 12 m con la cota del lecho, siempre cuesta abajo
+  function lvAcRio() {
+    if (lvAcR) return lvAcR;
+    let o = globalThis.__LV_ACEVEDO,
+      p = [],
+      S = [],
+      M = new Map();
+    if (!o) return (lvAcR = { S, M });
+    for (let e = 1; e < o.rio.length; e++) {
+      let [a, b] = o.rio[e - 1],
+        [c, f] = o.rio[e],
+        n = Math.max(1, Math.round(Math.hypot(c - a, f - b) / 12));
+      for (let t = 0; t < n; t++) p.push([a + ((c - a) * t) / n, b + ((f - b) * t) / n]);
+    }
+    // esquinas redondeadas
+    for (let q = 0; q < 2; q++) p = p.map((e, t) => (t && t < p.length - 1 ? [(p[t - 1][0] + 2 * e[0] + p[t + 1][0]) / 4, (p[t - 1][1] + 2 * e[1] + p[t + 1][1]) / 4] : e));
+    let h = 1 / 0;
+    for (let e of p) {
+      let r = lvValRiver(e[0], e[1]);
+      h = Math.min(h, Math.max(lvAcNat(e[0], e[1]) - 1.1, r.wl - 0.9));
+      e.push(h);
+    }
+    for (let e = 1; e < p.length; e++) {
+      let [a, b, n] = p[e - 1],
+        [c, f, t] = p[e],
+        i = { a, b, dx: c - a, dz: f - b, inv: 1 / Math.max(1e-4, (c - a) ** 2 + (f - b) ** 2), h0: n, h1: t };
+      S.push(i);
+      for (let e = Math.floor((Math.min(a, c) - 60) / 48); e <= Math.floor((Math.max(a, c) + 60) / 48); e++)
+        for (let t = Math.floor((Math.min(b, f) - 60) / 48); t <= Math.floor((Math.max(b, f) + 60) / 48); t++) {
+          let n = e * 4096 + t,
+            r = M.get(n);
+          r ? r.push(i) : M.set(n, [i]);
+        }
+    }
+    return (lvAcR = { S, M, p });
+  }
+  function lvAcRioD(x, z) {
+    let L = lvAcRio().M.get(Math.floor(x / 48) * 4096 + Math.floor(z / 48)),
+      best = 1 / 0,
+      h = 0;
+    if (L)
+      for (let e of L) {
+        let t = v(((x - e.a) * e.dx + (z - e.b) * e.dz) * e.inv, 0, 1),
+          n = Math.hypot(x - e.a - t * e.dx, z - e.b - t * e.dz);
+        n < best && ((best = n), (h = y(e.h0, e.h1, t)));
+      }
+    return best < 60 ? [best, h] : null;
+  }
+  function lvAcH(x, z) {
+    let h = lvAcNat(x, z);
+    if (!globalThis.__LV_ACEVEDO) return h;
+    let r = lvAcRioD(x, z);
+    if (!r) return h;
+    let [e, b] = r,
+      n = b + (e < 3.4 ? 0 : (e - 3.4) * 0.52);
+    if (n >= h) return h;
+    // el pontillón de la carretera
+    let P = globalThis.__LV_ACEVEDO.ponte,
+      k = 1 / 0;
+    for (let t = 1; t < P.length; t++) {
+      let [a, c] = P[t - 1],
+        dx = P[t][0] - a,
+        dz = P[t][1] - c,
+        q = v(((x - a) * dx + (z - c) * dz) / (dx * dx + dz * dz), 0, 1);
+      k = Math.min(k, Math.hypot(x - a - q * dx, z - c - q * dz));
+    }
+    return k < 5.2 ? y(Math.max(n, Math.min(h, b + 2.6)), n, d(3.6, 5.2, k)) : n;
+  }
+  // el llano de huertas y viñas entre el pueblo y la carretera, casi sin árboles, como en la foto aérea
+  function lvAcClaro(x, z) {
+    let o = globalThis.__LV_ACEVEDO;
+    if (!o) return !1;
+    let a = x - o.o[0],
+      b = z - o.o[1];
+    return a > -150 && a < 400 && b > -90 && b < 400 && b > -90 + Math.max(0, 60 - a) * 0.35 && lvAcReal(x, z) + o.alt < 97;
+  }
   function lvValSamples(e = 15) {
     let { P, S, sE } = lvValInit(),
       t = [];
@@ -5404,6 +5543,10 @@
     return Math.abs(r) < n.L / 2 + 0.3 && Math.abs(i) < n.W / 2 + 0.3;
   }
   var lvValPlaces = [
+    [`Ponte colgante de Acevedo`, -456, 5228, 26],
+    [`Acevedo`, -690, 4725, 210],
+    [`Acevedo`, -430, 4760, 230],
+    [`Acevedo`, -560, 4760, 480],
     [`Praia das Eiras`, 1872, 5175, 105],
     [`As Eiras`, 1560, 4780, 390],
     [`As Eiras`, 1624, 4440, 330],
@@ -5519,7 +5662,7 @@
     return t > 3985 && t < 5075 ? lvCampoH(e, t, lvWn(e, t)) : lvWn(e, t);
   }
   function lvWn(e, t) {
-    if (t > 3545 && lvValIn(e, t)) return lvValH(e, t);
+    if (t > 3545 && lvValIn(e, t)) return e < 160 && e > -1420 && t > 3640 ? lvAcH(e, t) : lvValH(e, t); // Acevedo
     // Auditoría: dentro del modelo de Belesar no hace falta el relieve genérico (lvRSH no lo usa)
     if (e >= LVRS_X) return lvRSH(e, t, 0);
     let n = Cn(un.land, e, t);
@@ -5573,6 +5716,9 @@
         vn(i, a, !0) > 1.28 &&
         !Sn(i, a) &&
         !lvPraia(i, a) &&
+        !(i < 0 && i > -900 && a > 4550 && a < 5150 && (n || r() < 0.8) && lvAcClaro(i, a)) &&
+        !(i < 160 && i > -900 && a > 4050 && (lvAcRioD(i, a)?.[0] ?? 99) < 7) &&
+        !(i > -490 && i < -424 && a > 5205 && a < 5255 && Math.abs((i + 456.3) * 0.238 + (a - 5228.2) * 0.971) < 9) && // la pasarela colgante, despejada
         !lvPasarela(i, a) && // pasarela a la playa
         !xn(i, a, 26) &&
         !bn(i, a, s * 2.15) &&
@@ -39823,6 +39969,8 @@ vec2 alongWind() {
                   ? new U(e.x, ti + 0.02, e.z)
                   : this.inside && this.lvFloor
                     ? new U(e.x, this.lvFloor.at(e.x, e.z, e.y || 0), e.z)
+                    : !this.inside && !this.sanctuary && lvAcColganteY(e.x, e.z, e.y) != null
+                      ? new U(e.x, Math.max(lvAcColganteY(e.x, e.z, e.y), z(e.x, e.z)), e.z) // Acevedo: pasarela colgante
                     : !this.inside && !this.sanctuary && e.x > LVRS_X && lvBridgeY(e.x, e.z) != null
                       ? new U(e.x, Math.max(lvBridgeY(e.x, e.z), z(e.x, e.z)), e.z)
                       : new U(e.x, this.inside || this.sanctuary ? 0 : z(e.x, e.z), e.z);
@@ -41619,7 +41767,7 @@ void main(){
           if ((N.lerp(Ex(`#407256`), 0.15 + 0.18 * m(b * 0.032, x * 0.031)), O > 0)) {
             let e = yn(b, x);
             // Pueblos reales: las calles de Belesar y As Eiras están asfaltadas
-            e < 3 && ((b > 4230 && b < 4800 && x > 4720 && x < 5620) || (b > 640 && b < 2220 && x > 4260 && x < 5420)) && (e = 0);
+            e < 3 && ((b > -1130 && b < 0 && x > 4000 && x < 5500) || (b > 4230 && b < 4800 && x > 4720 && x < 5620) || (b > 640 && b < 2220 && x > 4260 && x < 5420)) && (e = 0);
             e < 2 && M.lerp(J(`#726e68`, `#b3aa95`, 0.52 + 0.26 * k + A * 0.32), e === 0 ? 0.9 : 0.55);
           }
           let e = 1 - d(0.86, 1.68, vn(b, x, !0));
@@ -46058,7 +46206,9 @@ void main(){
   // Lo que hay debajo al volar: el tablero del puente o la coronación de la presa, la superficie
   // del agua, o el terreno. Con el terreno solo, al aterrizar se atravesaba el puente.
   function lvSuelo(x, t) {
-    let n = z(x, t);
+    let n = z(x, t),
+      lvC = lvAcColganteY(x, t);
+    if (lvC != null) return Math.max(lvC, n); // Acevedo: pasarela colgante
     if (x > LVRS_X - 5) {
       let e = lvBridgeY(x, t);
       if (e != null) return Math.max(e, n);
@@ -48942,6 +49092,8 @@ void main(){
       else if (e === `belesar`) (ao(`earth`, TP([4526, 5213]), new U(-0.87, 0, 0.49)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
       else if (e === `embalse`) (ao(`earth`, TP([5644, 1046]), new U(-0.2, 0, -0.98)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
       else if (e === `eiras`) (ao(`earth`, TP([1579, 4831]), new U(-0.77, 0, -0.64)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
+      else if (e === `colgante`) (ao(`earth`, TP([-476.2, 5233.1]), new U(0.971, 0, -0.238)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6]));
+      else if (e === `acevedo`) (ao(`earth`, TP([-655, 4722.5]), new U(-0.55, 0, -0.83)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
       else if (LVCAMPOS[e.slice(4)] && e.startsWith(`cem-`)) (ao(`earth`, TP(en[e.slice(4)].puerta), new U(LVCAMPOS[e.slice(4)].D[0], 0, LVCAMPOS[e.slice(4)].D[1])), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6]));
       // Auditoría: la llegada a Burgueira caía sobre un punto bloqueado y no se podía andar.
       else if (e === `burgueira`) (ao(`earth`, TP([800, 3000]), new U(0, 0, -1)), lvUnstick([0.6, 1.2, 2, 3, 4.5, 6, 9, 12]));
@@ -49707,6 +49859,8 @@ void main(){
           church: () => ({ x: L[0], z: L[1] }),
           river: () => lvValSamples(),
           praia: () => lvPraiaOrla(),
+          colgante: () => lvAcColgante(),
+          tamuxe: () => lvAcRio().p ?? [], // Acevedo: [x, z, cota del lecho]
           eirasQ: (e, t) => lvEirasQ(e, t),
           eirasChurch: () => LVEIRAS_CH,
           // ¿agua donde no se puede estar de pie? (el puente y la presa cuentan como suelo)
@@ -50053,7 +50207,7 @@ void main(){
       v = a(`p`, ``, `muted`),
       y = a(
         `small`,
-        `Base Topográfica cedida por © Instituto de Estudios del Territorio - Xunta de Galicia · CC BY 4.0. Relieve y volúmenes adaptados. Plantas, alturas y calles: © D. G. del Catastro. Cementerios de As Eiras y Belesar: © colaboradores de OpenStreetMap.`,
+        `Base Topográfica cedida por © Instituto de Estudios del Territorio - Xunta de Galicia · CC BY 4.0. Relieve y volúmenes adaptados. Plantas, alturas y calles: © D. G. del Catastro. Cementerios de As Eiras y Belesar, y caminos y río de Acevedo: © colaboradores de OpenStreetMap. Relieve de Acevedo: MDT05 © Instituto Geográfico Nacional, CC BY 4.0.`,
         `muted credit-map`,
       ),
       // Mapa: tres vistas (general, Burgueira y la comarca con Belesar, el Miño y As Eiras)
@@ -50080,6 +50234,7 @@ void main(){
           [`Belesar`, `belesar`, `pin`],
           [`Encoro de Belesar`, `embalse`, `pin`],
           [`As Eiras`, `eiras`, `pin`],
+          [`Acevedo`, `acevedo`, `pin`],
         ])
           _.append(o(e, () => n(n2), i2));
         return;
@@ -50553,7 +50708,7 @@ void main(){
       L = sm.map((e) => tf([e.x + e.nx * e.hw, e.z + e.nz * e.hw])),
       Rr = sm.map((e) => tf([e.x - e.nx * e.hw, e.z - e.nz * e.hw])).reverse(),
       rio = L.concat(Rr).length ? `M` + L.concat(Rr).map(([x, y]) => lvgN(x) + ` ` + lvgN(y)).join(` `) + `Z` : ``,
-      streams = (typeof sn !== `undefined` ? sn : []).map((e) => lvgLine(ir(e), tf)).join(``),
+      streams = (typeof sn !== `undefined` ? sn : []).map((e) => lvgLine(ir(e), tf)).join(``) + (globalThis.__LV_ACEVEDO ? lvgLine(globalThis.__LV_ACEVEDO.rio, tf) : ``),
       roads = (k) => ar.filter((e) => e.kind === k).map((e) => lvgLine(e.path, tf)).join(``),
       P = (p) => tf(p),
       [cx, cz] = P(lvgChurchAt()),
@@ -50582,7 +50737,12 @@ void main(){
         lab(`Burgueira`, [700, 2900], { fs: 8, bold: !0, dy: -8 }) +
         lab(`Belesar`, [4550, 5250], { fs: 8, bold: !0, anchor: `end`, dx: -6, dy: -4 }) +
         lab(`As Eiras`, [1560, 4820], { fs: 8, bold: !0, dy: -9 }) +
+        lab(`Acevedo`, [-660, 4720], { fs: 8, bold: !0, dy: -9 }) +
+        lab(`Río Tamuxe`, [-298, 4720], { fs: 5.6, col: LVG.wtxt, italic: !0, minz: 3, anchor: `start`, dx: 5 }) +
+        lvgPin(...P([-665, 4714]), `view`, `Ruta dos Muíños do Calán`, { minz: 4 }) +
+        lvgPin(...P([-456, 5228]), `view`, `Ponte colgante`, { minz: 2, left: !0 }) +
         (globalThis.__LV_PUEBLOS?.nombres ?? [])
+          .filter((e, t, n) => n.findIndex((t) => t[0] === e[0] && t[1] === e[1]) === t) // un rótulo por calle
           .map(([, n, p]) => {
             let e = p[p.length >> 1],
               t = p[(p.length >> 1) - 1] ?? e;
@@ -52822,6 +52982,7 @@ void main(){
       s(`Iglesia de San Pedro`, `pin`, () => $?.places.church()),
       s(`San Bartolomé das Eiras`, `pin`, () => $?.places.church(`eiras`)),
       s(`San Bartolomeu de Belesar`, `pin`, () => $?.places.church(`belesar`)),
+      s(`Ponte colgante de Acevedo`, `pin`, () => $?.go(`colgante`)),
       s(`Cemiterio das Eiras`, `leaf`, () => $?.go(`cem-eiras`)),
       s(`Cemiterio de Belesar`, `leaf`, () => $?.go(`cem-belesar`)),
       s(`Cuevas del hormiguero`, `leaf`, () => $?.places.realm(`anthill`)),
@@ -52834,6 +52995,7 @@ void main(){
         s(`Belesar`, `pin`, () => $?.go(`belesar`), `El pueblo, el puente y los socalcos`),
         s(`Embalse de Belesar`, `pin`, () => $?.go(`embalse`), `Encima de la presa, con el encoro delante`),
         s(`As Eiras`, `pin`, () => $?.go(`eiras`), `Baixo Miño, al sur`),
+        s(`Acevedo`, `pin`, () => $?.go(`acevedo`), `Al sur de Burgueira, en el valle del Tamuxe`),
         s(`Planetas`, `moon`, () => $?.go(`mars`), `De Mercurio a Plutón`),
         s(`Estación Espacial`, `moon`, () => $?.go(`iss`), `La Estación Espacial Internacional, por dentro`),
         s(`Tren de estrellas`, `moon`, () => $?.go(`portal`), `Vega, la Luna, Nácar y Ámbar`),

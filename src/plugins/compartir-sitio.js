@@ -21,8 +21,8 @@
         return c && base ? `${base}#ir=${c[0]},${c[1]}` : null;
       };
       // Llegada desde un enlace: una sola vez, un momento después de arrancar.
-      // También con nombre: …/#ir=embalse, #ir=belesar, #ir=eiras, #ir=burgueira
-      const nm = /(?:^#|&)ir=(embalse|belesar|eiras|burgueira)(?:&|$)/.exec(globalThis.location?.hash ?? ``);
+      // También con nombre: …/#ir=embalse, #ir=belesar, #ir=eiras, #ir=burgueira, #ir=acevedo
+      const nm = /(?:^#|&)ir=(embalse|belesar|eiras|burgueira|acevedo|colgante)(?:&|$)/.exec(globalThis.location?.hash ?? ``);
       const m = /(?:^#|&)ir=(-?\d{1,5}),(-?\d{1,5})(?:&|$)/.exec(globalThis.location?.hash ?? ``);
       if (m || nm) {
         const t0 = performance.now(); // reloj real: en equipos lentos el dt del juego se recorta
