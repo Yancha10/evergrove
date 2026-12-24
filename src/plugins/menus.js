@@ -82,11 +82,13 @@
         if (mapa) return estrecho() && dlg.dataset.mnTab !== `lugares` ? null : mapa;
         const traje = s.querySelector(`.outfitter > .garments:not([hidden]), .outfitter .garments:not([hidden])`);
         // en pantallas muy bajas se pagina la ventana entera, con el muñeco en la primera
-        if (traje && innerHeight < 600) return s;
+        if (traje && innerHeight < 600 && !bajo()) return s;
         if (traje) return [...s.querySelectorAll(`.outfitter .garments`)].find((e) => e.offsetParent) ?? traje;
         return s;
       }
-      const estrecho = () => innerWidth <= 760;
+      // móvil tumbado: poca altura; el mapa y el viajero van a dos columnas
+      const bajo = () => innerHeight <= 520 && innerWidth > innerHeight;
+      const estrecho = () => innerWidth <= 760 && !bajo();
       let ocupado = !1;
       function reparte() {
         if (!dlg.open || ocupado) return;
@@ -98,13 +100,19 @@
         barra.hidden = !0;
         if (c) {
           // alto libre: de donde empieza la caja al borde de abajo de la ventana
-          const max = Math.min(innerHeight * 0.92, innerHeight - 24, dlg.classList.contains(`wide-dialog`) ? 760 : 700),
+          const max = Math.min(bajo() ? innerHeight - 12 : innerHeight * 0.92, innerHeight - (bajo() ? 12 : 24), dlg.classList.contains(`wide-dialog`) ? 760 : 700),
             d = dlg.getBoundingClientRect(),
             resto = d.height - c.getBoundingClientRect().height, // cabecera y márgenes
             libre = Math.floor(max - resto);
-          if (c.scrollHeight > libre + 2 && libre > 120) {
-            const h = libre - 56;
-            (c.style.setProperty(`--mn-h`, h + `px`), c.classList.add(`mn-cols`));
+          if (c.scrollHeight > libre + 2 && libre > (bajo() ? 60 : 120)) {
+            // tumbado, la barra va dentro de la columna y no añade altura a la ventana
+            const mb = () => parseFloat(getComputedStyle(c).marginBottom) || 0,
+              mb0 = mb();
+            c.classList.add(`mn-cols`);
+            ((barra.hidden = !1), barra.parentElement !== dlg && dlg.append(barra));
+            const dentro = getComputedStyle(barra).position === `absolute`,
+              h = Math.max(60, dentro ? libre - (mb() - mb0) : libre - 56);
+            c.style.setProperty(`--mn-h`, h + `px`);
             caja = c;
             // con la barra puesta, se ajusta hasta que la ventana cabe justa en la pantalla
             barra.hidden = !1;
@@ -113,7 +121,7 @@
             for (let k = 0; k < 3; k++) {
               const pasa = dlg.getBoundingClientRect().height - max;
               if (Math.abs(pasa) < 2) break;
-              alto = Math.max(96, alto - pasa);
+              alto = Math.max(bajo() ? 60 : 96, alto - pasa);
               c.style.setProperty(`--mn-h`, alto + `px`);
             }
             const w = c.clientWidth,
@@ -494,7 +502,7 @@
 .mn dialog .map-more>summary::-webkit-details-marker{display:none}
 .mn dialog .map-left>p.muted{text-align:center;font-size:.86rem;margin:10px 0 0}
 .mn dialog .map-left .map-switch{justify-content:center;border:0;border-radius:14px;background:#fffdf6;box-shadow:0 1px 0 #153c3314;min-height:44px;margin:0 0 8px}
-@media (max-width:760px){
+@media (max-width:760px) and (orientation:portrait),(max-width:760px) and (min-height:521px){
 .mn dialog .mn-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 12px;border-radius:15px;background:#153c3312}
 .mn .mn-tabs button{min-height:44px;border:0;border-radius:12px;background:none;color:inherit;font-weight:600;display:grid;place-items:center}
 .mn .mn-tabs button[aria-pressed=true]{background:#fffdf6;box-shadow:0 1px 4px #153c3326}
@@ -512,8 +520,8 @@
 .mn dialog .outfitter{align-items:start}
 .mn dialog .outfit-side>.vault-chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 0}
 .mn dialog .outfit-side>.vault-chips>button.line{margin:0;min-height:48px;font-size:.86rem;padding:4px 8px}
-@media (max-width:760px){.mn dialog .outfitter{gap:8px}.mn dialog .outfitter .mannequin{max-width:none;width:100%;display:grid;justify-items:center;position:relative}.mn dialog .outfitter .mannequin canvas{width:auto;height:min(170px,21vh)}.mn dialog .outfitter .mannequin .spin{position:absolute;right:0;top:50%;transform:translateY(-50%);width:auto;margin:0}.mn dialog .outfitter~p.muted{display:none}.mn dialog .outfitter~.primary{margin-top:8px}.mn dialog .outfit-side>.vault-chips{margin-top:6px}.mn dialog .outfit-tabs{margin-bottom:8px}}
-@media (max-height:599px){.mn dialog .outfitter,.mn dialog .outfit-side{display:block!important}.mn dialog .outfitter .mannequin{break-inside:avoid;margin:0 0 10px}.mn dialog .outfitter .mannequin canvas{height:min(230px,44vh)!important;width:auto;display:block;margin:0 auto}.mn dialog .outfit-panels{display:block!important}.mn dialog :is(.outfit-side,.outfit-panels .garments,.outfit-panels .garments>*){overflow:visible!important;max-height:none!important;contain:none}.mn dialog .outfit-panels .look-chips{display:block;text-align:center;break-inside:auto!important}.mn dialog .outfit-panels .look-chips>button{display:inline-flex;width:auto;margin:3px;padding:4px 9px!important;vertical-align:top}.mn dialog .outfit-tabs{break-inside:avoid}.mn dialog .outfitter~p.muted{display:none}}
+@media (max-width:760px) and (orientation:portrait),(max-width:760px) and (min-height:521px){.mn dialog .outfitter{gap:8px}.mn dialog .outfitter .mannequin{max-width:none;width:100%;display:grid;justify-items:center;position:relative}.mn dialog .outfitter .mannequin canvas{width:auto;height:min(170px,21vh)}.mn dialog .outfitter .mannequin .spin{position:absolute;right:0;top:50%;transform:translateY(-50%);width:auto;margin:0}.mn dialog .outfitter~p.muted{display:none}.mn dialog .outfitter~.primary{margin-top:8px}.mn dialog .outfit-side>.vault-chips{margin-top:6px}.mn dialog .outfit-tabs{margin-bottom:8px}}
+@media (max-height:599px) and (orientation:portrait),(min-height:521px) and (max-height:599px){.mn dialog .outfitter,.mn dialog .outfit-side{display:block!important}.mn dialog .outfitter .mannequin{break-inside:avoid;margin:0 0 10px}.mn dialog .outfitter .mannequin canvas{height:min(230px,44vh)!important;width:auto;display:block;margin:0 auto}.mn dialog .outfit-panels{display:block!important}.mn dialog :is(.outfit-side,.outfit-panels .garments,.outfit-panels .garments>*){overflow:visible!important;max-height:none!important;contain:none}.mn dialog .outfit-panels .look-chips{display:block;text-align:center;break-inside:auto!important}.mn dialog .outfit-panels .look-chips>button{display:inline-flex;width:auto;margin:3px;padding:4px 9px!important;vertical-align:top}.mn dialog .outfit-tabs{break-inside:avoid}.mn dialog .outfitter~p.muted{display:none}}
 .mn dialog .outfit-panels .look-chips>button{min-height:42px}
 .mn dialog .outfit-panels .chip-title{margin:0 0 5px}.mn dialog .outfit-panels .look-chips{margin-bottom:12px}
 .mn dialog .outfit-panels{min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important;padding:0!important}
@@ -534,7 +542,57 @@
 .mn dialog .lv-cam h3{text-align:center}
 @media (max-width:360px),(max-height:620px){.mn dialog[open]{--mn-m:18px}.mn .mn-ficha{min-height:92px;padding-top:10px;gap:5px}.mn .mn-ficha i{width:38px;height:38px}}
 @media (max-width:360px){.mn dialog .outfit-tabs>button{font-size:.68rem!important;padding:3px!important}.mn dialog .outfit-side>.vault-chips>button.line{font-size:.74rem;gap:5px}.mn .mn-ficha span{font-size:.72rem}.mn .mn-inicio{gap:7px}}
-@media (max-height:520px){.mn dialog .map-left .map svg,.mn dialog .map-left .map{max-height:calc(92vh - 262px)}.mn dialog .map-left>p.muted{display:none}.mn .mn-inicio{grid-template-columns:repeat(5,1fr)}.mn dialog[open]{width:min(720px,calc(100vw - 24px))}}
+/* ---- móvil tumbado ---- */
+@media (max-height:520px) and (orientation:landscape){
+.mn dialog[open],.mn dialog.wide-dialog[open],.mn dialog:has(.outfitter)[open]{--mn-m:14px;--alto:calc(100dvh - 12px);border-radius:22px;width:min(860px,calc(100vw - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))}
+.mn dialog:not(.wide-dialog):not(:has(.mn-inicio:not([hidden])))[open]{width:min(640px,calc(100vw - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))}
+.mn dialog:before{height:50px}
+.mn dialog>section>h2{height:50px;font-size:1.18rem}
+.mn dialog>.close,.mn dialog>.mn-volver{top:3px}.mn dialog>.close{right:6px}.mn dialog>.mn-volver{left:6px}
+.mn dialog>section{margin-bottom:12px}
+.mn .mn-pie{height:42px;padding-bottom:0}.mn .mn-pie .mn-flecha{height:42px;min-height:42px}
+.mn dialog h3{margin:8px 0 6px}
+.mn .mn-inicio{grid-template-columns:repeat(5,1fr);gap:8px}
+.mn .mn-ficha{min-height:0;height:calc((var(--alto) - 50px - 12px - 8px)/2);max-height:112px;padding:6px 4px;gap:5px;justify-content:center;border-radius:16px}
+.mn dialog>section:has(>.mn-inicio:not([hidden]))>.primary{display:none}
+.mn dialog>section:has(>.mn-inicio:not([hidden])) .lv-cam-pie{position:absolute;top:3px;left:14px;margin:0;z-index:3;width:auto}
+.mn .mn-ficha i{width:36px;height:36px;border-radius:12px}.mn .mn-ficha svg{width:20px;height:20px}
+.mn .mn-ficha span{min-height:0;font-size:.8rem}
+.mn dialog .mn-hoja .toggle{min-height:48px}.mn dialog .mn-ops{margin-bottom:12px}
+/* mapa: a la izquierda entero, a la derecha buscar y lugares */
+.mn dialog>section:has(>.map-layout){display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:14px;margin-bottom:8px}
+.mn dialog>section:has(>.map-layout)>.lv-buscar{grid-column:2;grid-row:1;margin:0 0 8px}
+.mn dialog>section:has(>.map-layout)>.lv-buscar input{min-height:44px;height:44px;font-size:16px}
+.mn dialog .mn-tabs{display:none}
+.mn dialog .map-layout{display:contents}
+.mn dialog .map-left{grid-column:1;grid-row:1/span 2;position:relative;min-width:0;height:calc(var(--alto) - 58px)}
+.mn dialog .map-right{grid-column:2;grid-row:2;min-width:0}
+.mn dialog .map-left .map{height:100%;max-height:none;max-width:none;width:100%;margin:0}
+.mn dialog .map-left .map svg{width:100%;height:100%;max-height:none}
+.mn dialog .map-left .map-switch{position:absolute;left:8px;top:8px;z-index:2;width:auto;min-height:40px;margin:0;padding:4px 12px;font-size:.8rem;box-shadow:0 2px 8px #153c3333}
+.mn dialog .map-left>p.muted{display:none}
+.mn dialog .credit-map:not([hidden]){display:block;position:absolute;left:4px;right:60px;bottom:2px;z-index:2;font-size:.56rem;line-height:1.2;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.mn dialog .map-right .maplist{grid-template-columns:1fr 1fr;gap:6px}
+.mn dialog .map-right .maplist button{min-height:48px;padding:4px 8px}
+.mn dialog:has(.map-layout)>.mn-pie{margin-left:calc(14px + (100% - 42px)*.5454 + 14px);padding:0 8px;position:absolute;left:0;right:0;bottom:2px}
+.mn dialog .map-right.mn-cols{margin-bottom:38px}
+/* viajero: el muñeco siempre a la vista */
+.mn dialog>section:has(>.outfitter){position:static}
+.mn dialog .outfitter{display:grid!important;grid-template-columns:196px minmax(0,1fr);gap:0 14px;align-items:start}
+.mn dialog .outfitter .mannequin{position:relative;display:grid;justify-items:center;align-content:center;margin:0;max-width:none;width:100%;height:calc(var(--alto) - 50px - 68px);min-height:0;padding:0;overflow:hidden}
+.mn dialog .outfitter .mannequin canvas{height:100%!important;max-height:210px;width:auto!important}
+.mn dialog .outfitter .mannequin .spin{position:absolute;right:2px;bottom:2px;width:auto;margin:0;padding:4px 8px;min-height:44px;font-size:.78rem}
+.mn dialog .outfitter~p.muted{display:none}
+.mn dialog .outfit-side{display:block!important;min-width:0;overflow:visible;max-height:none}
+.mn dialog .outfit-tabs{margin:0 0 6px;padding:3px}.mn dialog .outfit-tabs>button{min-height:40px}
+.mn dialog .outfit-side>.vault-chips{position:absolute;right:14px;bottom:8px;width:calc(50% - 60px);margin:0;gap:6px}
+.mn dialog .outfit-side>.vault-chips>button.line{min-height:44px;font-size:.76rem;padding:2px 6px;gap:5px}
+.mn dialog>section>.outfitter~.primary{position:absolute;left:14px;bottom:8px;width:196px;min-height:44px;margin:0;font-size:.86rem;padding:4px 8px}
+.mn dialog:has(.outfitter)>.mn-pie{position:absolute;left:220px;width:calc(50% - 176px);min-width:150px;bottom:8px;padding:0;grid-template-columns:40px 1fr 40px}
+.mn dialog:has(.outfitter)>.mn-pie .mn-punto{width:14px}
+.mn dialog .outfit-panels .garments{margin-bottom:60px}
+}
+@media (max-height:340px) and (orientation:landscape){.mn .mn-ficha{gap:3px;padding:3px}.mn .mn-ficha i{width:32px;height:32px}}
 @media (prefers-reduced-motion:reduce){.mn dialog *{transition:none!important}}
 html.lv-contraste.mn dialog :is(.mn-ficha,.mn-ops>button,.match){border:2px solid #0b1a17!important}`;
       document.head.append(css);
