@@ -221,7 +221,7 @@ estación) con el nombre de la sala (`E._place`).
   (para pruebas automáticas).
 - Un lugar con `libre` (lo usa `fondos-aldea`) no va por rectángulos: `lv.deck({ ..., libre })` pregunta al plugin
   por el suelo (`suelo(p)`), si se cabe (`puede(p)`), qué tapa la cámara (`tapa(x, y, z)`), la altura al nadar
-  (`nadar(sube, dt, anda, f)`) y la postura (`peso`). Se prueba con `node pruebas/aldea.mjs`.
+  (`nadar(sube, dt, anda, f)`), la postura (`peso`) y, si quiere, el encuadre de la cámara (`encuadre`). Se prueba con `node pruebas/aldea.mjs`.
 - Evento del bus `cuevas` → `{ id, dentro }` al entrar y salir.
 - Guarda en el navegador `cuevas:visitas` y `cuevas:velas-moura`.
 - Único cambio en `src/evergrove.js` (marcado `// Cuevas:`): el aviso de «no se vuela» pregunta antes a

@@ -218,6 +218,8 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
   pescador, de la costurera, de la lareira y del balcón (con su patín), la taberna, el horno, la escuela,
   la adega, la herrería, la corte, el pazo, el molino, la alvariza, la iglesia y el campanario, que se
   sube nadando por dentro hasta la campana.
+- **La cámara no se pega** (rama `duet/camara-aldea`): junto a un muro sube por encima o se queda detrás, y en el
+  muro se abre un hueco redondo por el que se te sigue viendo. Flotando arriba del todo tampoco se acerca.
 - **Catorce recuerdos** de quienes vivían allí (todo inventado), un farol en cada casa que se enciende al
   entrar, un armonio, la rueda del molino y una sorpresa al encontrarlos todos. Se guardan en el navegador.
 - También: puente con arcos por los que se pasa, barca hundida, hórreos, souto, garganta, pie de la presa

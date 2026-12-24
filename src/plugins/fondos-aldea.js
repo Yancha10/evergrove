@@ -183,6 +183,38 @@
 
       // ================================================================ andar y nadar
       const agua = { vy: 0, flota: !1, alto: 0, parado: 0, reloj: 0, impulso: 0, lx: 0, lz: 0, salto: BAJO };
+      // cámara: distancia a la que ya no se acerca más, cuánto sube o baja la mirada y hueco abierto en los muros
+      const CERCA = 3.1,
+        SUBE = [0.16, 0.32, 0.48, 0.64, 0.8, 0.96],
+        BAJA = [-0.12, -0.24, -0.36, -0.5, -0.7, -0.9, -1.1],
+        VD = new T.Vector3(),
+        ver = new T.Vector3(), // el paseante
+        abre = { value: 0 }; // cuánto se abre el hueco
+      let alza = 0;
+      // lo que nunca se atraviesa con la cámara: el fondo, la presa y la superficie
+      const macizo = (wx, wy, wz) => wy - O.y > TOP - 0.3 || wy - O.y < terreno(wx - O.x, wz - O.z) + 0.2 || wz - O.z < presaZ(wx - O.x) + 0.3;
+      // en el material de la aldea: el hueco redondo delante del paseante y lo que roza la cámara, difuminados
+      function conHueco(ctx) {
+        ((ctx.U.uVer = { value: ver }), (ctx.U.uAbre = abre));
+        ctx.mat.fragmentShader = ctx.mat.fragmentShader.replace(
+          `void main(){`,
+          `uniform vec3 uVer;uniform float uAbre;
+          void hueco(){
+            vec3 r=vW-cameraPosition;
+            float q=(uAbre<0.||(vN.y>.5&&vW.y<cameraPosition.y))?0.:1.-smoothstep(.4,1.,length(r));
+            if(uAbre>.01&&!(vN.y>.6&&vW.y<uVer.y-.8)){
+              vec3 e=uVer-cameraPosition;
+              float t=dot(r,e)/dot(e,e);
+              if(t>0.&&t<.95){
+                float d=length(r-e*t)/max(t,.02),R=1.95*uAbre;
+                q=max(q,(1.-smoothstep(R*.74,R,d))*(1.-smoothstep(.82,.95,t)));
+              }
+            }
+            if(q>0.&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))<q)discard;
+          }
+          void main(){hueco();`,
+        );
+      }
       const libre = {
         cam: null,
         peso: 0,
@@ -215,6 +247,33 @@
             if (Math.abs(ux * o.c - uz * o.s) < o.hx + 0.14 && Math.abs(uz * o.c + ux * o.s) < o.hz + 0.14) return !0;
           }
           return !1;
+        },
+        // La cámara nunca se pega a la nuca: si un muro la frena, primero sube por encima (casas sin
+        // techo) y, si no puede, se queda detrás del muro y se abre en él un hueco para ver al paseante.
+        // «a» es la dirección de la mirada (se cambia aquí); devuelve la distancia.
+        encuadre(f, i, a, P, o, d, dt, ya) {
+          const M = Math.min(o, CERCA),
+            dir = (t) => VD.copy(f.forward).multiplyScalar(-Math.cos(t)).addScaledVector(f.up, Math.sin(t)),
+            rayo = (v, choca) => {
+              for (let e = 0.15; e < o + 0.13; e += 0.146) if (choca(i.x + v.x * e, i.y + v.y * e, i.z + v.z * e)) return Math.max(0.12, e - 0.21);
+              return o;
+            };
+          // flotando arriba del todo, la mirada baja un poco para no salirse del agua
+          i.y > O.y + TOP - 1.1 && ((i.y = O.y + TOP - 1.1), (d = rayo(a, libre.tapa)));
+          let q = 0;
+          if (d < M - 0.05) {
+            const gira = (choca, L) => L.find((t) => P + t <= 1.22 && rayo(dir(P + t), choca) >= M) ?? 0;
+            q = gira(libre.tapa, SUBE) || (rayo(a, macizo) < M ? gira(macizo, SUBE) || gira(macizo, BAJA) : 0);
+          }
+          alza = ya ? q : alza + (q - alza) * (1 - Math.exp(-dt * (Math.abs(q) > Math.abs(alza) ? 7 : 2.2)));
+          Math.abs(alza) < 0.004 && (alza = 0);
+          alza && (a.copy(dir(P + alza)), (d = rayo(a, libre.tapa)));
+          const fin = d < M ? Math.min(M, rayo(a, macizo)) : d,
+            tras = d < Math.min(fin, ya ? fin : f.currentDistance + 0.3) - 0.04;
+          abre.value = ya ? +tras : abre.value + (+tras - abre.value) * (1 - Math.exp(-dt * (tras ? 14 : 6)));
+          abre.value < 0.01 && !tras && (abre.value = 0);
+          ver.set(f.pos.x, f.pos.y + 1.2, f.pos.z);
+          return fin;
         },
         nadar(sube, dt, anda, f) {
           dt = Math.min(dt, 0.1);
@@ -271,6 +330,7 @@
           Object.assign(agua, { vy: 0, flota: !1, alto: 0, parado: 0, impulso: 0, salto: BAJO, lx: x, lz: z });
           libre.peso = 0;
           pic = -0.17;
+          alza = abre.value = 0;
         },
       };
       // Dentro de una ruina la cámara mira más desde arriba (o se acerca, si hay techo).
@@ -828,6 +888,7 @@
       }
 
       function construir(ctx) {
+        conHueco(ctx);
         ctxA = ctx;
         ((geos = new Map()), (solidos = []), (rejilla = new Map()), (edificios = []), (puestos = []), (faroles = []), (fiesta = 0));
         chispaG = null;
@@ -2052,6 +2113,7 @@ body.cine .lv-nadar,body.taller-open .lv-nadar{display:none}`;
       });
 
       // para las pruebas (tools y pruebas/aldea.mjs)
+      let encuadre;
       E.aldea = {
         libre,
         agua,
@@ -2077,6 +2139,12 @@ body.cine .lv-nadar,body.taller-open .lv-nadar{display:none}`;
         },
         get solidos() {
           return solidos.length;
+        },
+        // la cámara de antes (pegada al muro), para comparar en las pruebas
+        camaraVieja(si) {
+          encuadre ??= libre.encuadre;
+          libre.encuadre = si ? void 0 : encuadre;
+          abre.value = si ? -1 : 0;
         },
         olvidar() {
           hallados = new Set();
