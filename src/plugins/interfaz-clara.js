@@ -88,7 +88,7 @@ header nav .tool.lv-etq:hover{background:rgba(255,255,255,.1)!important}
       ];
       function ordenarAjustes(dlg) {
         const h = dlg.querySelector(`h2`);
-        if (!h || E.es(h).trim() !== `A tu ritmo` || dlg.querySelector(`.lv-grupo`)) return;
+        if (E.menus || !h || E.es(h).trim() !== `A tu ritmo` || dlg.querySelector(`.lv-grupo`)) return;
         const root = h.parentElement;
         const items = [...root.children].filter((c) => c !== h && !c.matches(`.close`));
         const rapidos = ui.el(`div`, ``, `lv-rapidos`);

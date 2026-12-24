@@ -260,3 +260,8 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - Se quita el «te sacamos del agua» de `pueblos.js` (sigue si el motor no da `lv.agua`).
 - **Pesca por zonas** (`pesca.js`): sustituye al botón de `paseos-rio.js`, que queda de reserva. Mismo guardado (`pesca`).
 - **Tus pasos** (`contador.js`): tiempo, pasos y distancia de hoy y en total, solo en el dispositivo.
+
+## Menús (rama `menus-nuevos`)
+- `menus.js`: plantilla única de ventana, Ajustes en cuadrícula de nueve apartados con segundo nivel, `<select>`
+  a botones (el `<select>` sigue debajo y emite `input`/`change`) y páginas con columnas CSS en vez de scroll.
+- `interfaz-clara.js` ya no pliega Ajustes si está `E.menus`. No se quita ninguna opción.

@@ -5,11 +5,14 @@ Cada vez que se publique algo, una línea aquí: `- HH:MM Título: qué cambia p
 de nadie y sin contar por dónde va la seguridad. `tools/build.mjs` lo mete en la app y avisa si falta el día de hoy.
 
 ## 2026-12-24
-- 14:19 Tus pasos: tiempo dentro, pasos y kilómetros a pie, en bici, volando y nadando. En Ajustes, Más opciones; no sale en pantalla.
+- 14:41 Menús nuevos: todo centrado y con el mismo aire en todas las ventanas, en móvil y en ordenador.
+- 14:41 Ajustes en nueve apartados, cada uno en su página, con botones a la vista en vez de desplegables y una barra para la hora.
+- 14:41 Se acabó arrastrar hacia abajo: lo que no cabe se pasa por páginas, con el dedo, las flechas o los puntos.
+- 14:19 Tus pasos: tiempo dentro, pasos y kilómetros a pie, en bici, volando y nadando. En Ajustes, Tu paseo; no sale en pantalla.
 - 14:05 El mundo ya no se acaba: sigue recto en cualquier dirección, andando o volando, y vuelves por el otro lado.
 - 14:05 Sin paredes invisibles: las cuestas se trepan, los árboles y las casas se rodean solos y en el agua se nada.
 - 14:05 Pesca por zonas: 28 animales repartidos en ocho aguas, algunos solo en su época o más de noche. Todos se sueltan.
-- 14:05 Cuaderno de pesca: lo que has visto, dónde y el más grande. Está en Ajustes, Más opciones, y al sacar algo del agua.
+- 14:05 Cuaderno de pesca: lo que has visto, dónde y el más grande. Está en Ajustes, Tu paseo, y al sacar algo del agua.
 - 13:01 La bici se ve siempre al montar: más grande, con alforjas rojas, y la cámara sube si hay una casa detrás.
 - 13:01 Belesar: la ladera y las casas asentadas como las de verdad, y 28 fachadas repasadas mirando la calle real.
 - 13:01 As Eiras y Burgueira: 18 fachadas más como las de verdad, y las casas en cuesta sobre su rellano.

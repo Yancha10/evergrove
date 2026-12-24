@@ -1,0 +1,521 @@
+// Plugin: menús
+// ------------------------------------------------------------------------------
+// Una sola plantilla para todas las ventanas: título centrado, volver a la izquierda, cerrar a la
+// derecha y el mismo margen en los dos lados. Nada se arrastra hacia abajo:
+//  - Ajustes es una cuadrícula de nueve apartados; cada uno se abre en su página.
+//  - Los desplegables cortos son botones a la vista y la hora es una barra.
+//  - Lo que no cabe se reparte en páginas que se pasan con el dedo, las flechas o los puntos.
+// No quita opciones: mueve los mismos controles, con sus mismas acciones, de sitio.
+// ------------------------------------------------------------------------------
+(function () {
+  const E = globalThis.Evergrove;
+  E?.use({
+    id: `menus`,
+    setup(E, ui = E.ui) {
+      if (!ui?.el || typeof document === `undefined` || !document.querySelector) return;
+      const dlg = document.querySelector(`dialog`);
+      if (!dlg) return;
+      E.menus = !0; // interfaz-clara.js deja de plegar Ajustes en acordeones
+      const D = document.documentElement;
+      D.classList.add(`mn`);
+      const es = (e) => (E.es?.(e) ?? e?.textContent ?? ``).trim();
+      const svg = (d) => {
+        const s = document.createElementNS(`http://www.w3.org/2000/svg`, `svg`);
+        s.setAttribute(`viewBox`, `0 0 24 24`);
+        s.setAttribute(`aria-hidden`, `true`);
+        const p = document.createElementNS(`http://www.w3.org/2000/svg`, `path`);
+        return (p.setAttribute(`d`, d), s.append(p), s);
+      };
+      const boton = (nombre, d, cl, run) => {
+        const b = ui.el(`button`, ``, cl);
+        return ((b.type = `button`), b.setAttribute(`aria-label`, nombre), b.append(svg(d)), (b.onclick = run), b);
+      };
+      const IZQ = `M15 5l-7 7 7 7`,
+        DER = `M9 5l7 7-7 7`;
+
+      // ================= Páginas en vez de scroll =================
+      // El contenido se reparte en columnas del ancho de la ventana (CSS multicolumna) y se pasa de
+      // una a otra. Si cabe entero, no hay ni páginas ni puntos.
+      const barra = ui.el(`div`, ``, `mn-pie`),
+        atras = boton(`Página anterior`, IZQ, `mn-flecha`, () => ir(pag - 1)),
+        sig = boton(`Página siguiente`, DER, `mn-flecha`, () => ir(pag + 1)),
+        puntos = ui.el(`div`, ``, `mn-puntos`);
+      (puntos.setAttribute(`role`, `status`), barra.append(atras, puntos, sig));
+      barra.hidden = !0;
+      let caja = null, // lo que se reparte en páginas
+        pag = 0,
+        n = 1,
+        paso = 1;
+      const suave = () => !matchMedia(`(prefers-reduced-motion:reduce)`).matches && !E.api?.lv?.calm?.();
+      function pinta() {
+        ((atras.disabled = pag <= 0), (sig.disabled = pag >= n - 1));
+        if (n <= 9) {
+          while (puntos.childElementCount > n || (puntos.firstElementChild && puntos.firstElementChild.tagName !== `BUTTON`)) puntos.lastElementChild.remove();
+          while (puntos.childElementCount < n) {
+            const k = puntos.childElementCount,
+              b = ui.el(`button`, ``, `mn-punto`);
+            ((b.type = `button`), b.setAttribute(`aria-label`, `Página ${k + 1}`), (b.onclick = () => ir(k)), puntos.append(b));
+          }
+          [...puntos.children].forEach((b, k) => (k === pag ? b.setAttribute(`aria-current`, `page`) : b.removeAttribute(`aria-current`)));
+        } else {
+          let t = puntos.querySelector(`span`);
+          t || puntos.replaceChildren((t = ui.el(`span`)));
+          const s = `${pag + 1} / ${n}`;
+          t.textContent !== s && (t.textContent = s);
+        }
+      }
+      function ir(k, ya) {
+        pag = Math.max(0, Math.min(n - 1, k));
+        caja?.scrollTo({ left: pag * paso, behavior: ya || !suave() ? `auto` : `smooth` });
+        pinta();
+      }
+      function suelta() {
+        if (!caja) return;
+        (caja.classList.remove(`mn-cols`), caja.style.removeProperty(`--mn-h`), (caja.onscroll = null));
+        caja = null;
+      }
+      // qué se pagina en esta ventana, y cuánto alto tiene
+      function cual() {
+        const s = dlg.querySelector(`:scope > section`);
+        if (!s) return null;
+        const mapa = s.querySelector(`.map-right`);
+        if (mapa) return estrecho() && dlg.dataset.mnTab !== `lugares` ? null : mapa;
+        const traje = s.querySelector(`.outfitter > .garments:not([hidden]), .outfitter .garments:not([hidden])`);
+        if (traje) return [...s.querySelectorAll(`.outfitter .garments`)].find((e) => e.offsetParent) ?? traje;
+        return s;
+      }
+      const estrecho = () => innerWidth <= 760;
+      let ocupado = !1;
+      function reparte() {
+        if (!dlg.open || ocupado) return;
+        ocupado = !0;
+        const c = cual(),
+          misma = c && c === caja,
+          antes = misma ? pag : 0;
+        suelta();
+        barra.hidden = !0;
+        if (c) {
+          // alto libre: de donde empieza la caja al borde de abajo de la ventana
+          const max = Math.min(innerHeight * 0.92, innerHeight - 24, dlg.classList.contains(`wide-dialog`) ? 760 : 700),
+            d = dlg.getBoundingClientRect(),
+            resto = d.height - c.getBoundingClientRect().height, // cabecera y márgenes
+            libre = Math.floor(max - resto);
+          if (c.scrollHeight > libre + 2 && libre > 120) {
+            const h = libre - 56;
+            (c.style.setProperty(`--mn-h`, h + `px`), c.classList.add(`mn-cols`));
+            caja = c;
+            const pasa = dlg.getBoundingClientRect().height + 56 - max;
+            pasa > 1 && c.style.setProperty(`--mn-h`, Math.max(110, h - pasa) + `px`);
+            const w = c.clientWidth,
+              g = parseFloat(getComputedStyle(c).columnGap) || 0;
+            paso = w + g;
+            n = Math.max(1, Math.round((c.scrollWidth + g) / paso));
+            barra.hidden = n < 2;
+            let id;
+            c.onscroll = () => {
+              const k = Math.round(c.scrollLeft / paso);
+              k !== pag && ((pag = Math.max(0, Math.min(n - 1, k))), pinta());
+              clearTimeout(id);
+              id = setTimeout(() => Math.abs(c.scrollLeft - pag * paso) > 1 && ir(pag), 110);
+            };
+            ir(antes, !0);
+          }
+        }
+        barra.parentElement !== dlg && dlg.append(barra);
+        ocupado = !1;
+        mira.takeRecords();
+      }
+      let cita = 0;
+      const pide = () => {
+        cancelAnimationFrame(cita);
+        cita = requestAnimationFrame(reparte);
+      };
+
+      // ================= Controles =================
+      // cuántas por fila: las más que quepan sin partir palabras, mejor si las filas salen completas
+      const columnas = (t, W = Math.min(382, innerWidth - 72)) => {
+        const l = Math.max(...t.flatMap((x) => (x.length > 22 ? [x] : x.split(/\s+/))).map((x) => x.length)) * 7.1 + 9,
+          k = t.length,
+          caben = [5, 4, 3, 2].filter((c) => c <= k && (W - (c - 1) * 6) / c >= l);
+        return caben.find((c) => k % c === 0) ?? caben.find((c) => k % c > 1) ?? caben[0] ?? 1;
+      };
+      // una lista larga (idiomas): una fila con lo elegido, que abre su propia página
+      function lista(sel, i, sub) {
+        if (sel.dataset.mn) return;
+        const l = sel.closest(`label`),
+          t = [...l.childNodes].filter((x) => x !== sel).map((x) => x.textContent).join(``).trim(),
+          b = ui.el(`button`, ``, `mn-fila`),
+          v = ui.el(`em`),
+          d = ui.el(`div`, ``, `mn-hoja`),
+          marca = () => (v.textContent = sel.selectedOptions[0]?.textContent ?? ``);
+        ((b.type = `button`), b.append(ui.el(`span`, t), v, svg(DER)), marca(), sel.addEventListener(`change`, marca));
+        (l.before(b), (d.hidden = !0), d.append(l), opciones(sel, 3));
+        b.onclick = () => sub(d, t.length > 22 ? `Idioma` : t, i);
+        return d;
+      }
+      // un <select> pasa a botones a la vista; el <select> sigue ahí para quien lo escuche
+      function opciones(sel, porFila) {
+        if (sel.dataset.mn) return;
+        sel.dataset.mn = `1`;
+        const ops = [...sel.options],
+          g = ui.el(`div`, ``, `mn-ops`),
+          manda = (v) => {
+            sel.value = v;
+            for (const t of [`input`, `change`]) sel.dispatchEvent(new Event(t, { bubbles: !0 }));
+            marca();
+          };
+        g.setAttribute(`role`, `group`);
+        const nombre = [...(sel.closest(`label`)?.childNodes ?? [])].filter((x) => x !== sel).map((x) => x.textContent).join(``).trim();
+        nombre && g.setAttribute(`aria-label`, nombre);
+        const fila = porFila ?? columnas(ops.map((o) => o.textContent.trim()));
+        (g.style.setProperty(`--n`, fila), g.classList.toggle(`mn-densa`, fila > 3));
+        const bs = ops.map((o) => {
+          const b = ui.el(`button`, o.textContent);
+          return ((b.type = `button`), (b.onclick = (e) => (e.preventDefault(), manda(o.value))), g.append(b), b);
+        });
+        const marca = () => bs.forEach((b, i) => b.setAttribute(`aria-pressed`, String(ops[i].value === sel.value)));
+        (marca(), sel.addEventListener(`change`, marca));
+        const l = sel.closest(`label`) ?? sel;
+        (l.classList.add(`mn-campo`), l.after(g), (sel.tabIndex = -1), sel.setAttribute(`aria-hidden`, `true`));
+        return g;
+      }
+      // la hora: una barra de 0 a 23 y «la de mi reloj»
+      function hora(sel) {
+        if (sel.dataset.mn) return;
+        const ops = [...sel.options],
+          horas = ops.filter((o) => /^\d\d:/.test(o.textContent.trim())),
+          reloj = ops.find((o) => !horas.includes(o));
+        if (horas.length < 12) return opciones(sel);
+        sel.dataset.mn = `1`;
+        const f = ui.el(`div`, ``, `mn-hora`),
+          r = ui.el(`input`),
+          t = ui.el(`output`);
+        ((r.type = `range`), (r.min = 0), (r.max = horas.length - 1), (r.step = 1), r.setAttribute(`aria-label`, `Hora del día`));
+        const b = reloj ? ui.el(`button`, reloj.textContent) : null;
+        const pon = (v) => {
+          sel.value = v;
+          for (const k of [`input`, `change`]) sel.dispatchEvent(new Event(k, { bubbles: !0 }));
+          marca();
+        };
+        const marca = () => {
+          const i = horas.findIndex((o) => o.value === sel.value);
+          i >= 0 && (r.value = i);
+          t.textContent = i >= 0 ? horas[i].textContent.trim() : `${String(new Date().getHours()).padStart(2, `0`)}:${String(new Date().getMinutes()).padStart(2, `0`)}`;
+          (r.classList.toggle(`apagada`, i < 0), b?.setAttribute(`aria-pressed`, String(i < 0)));
+        };
+        r.oninput = () => pon(horas[r.value].value);
+        b && ((b.type = `button`), (b.onclick = () => pon(reloj.value)));
+        const o = ui.el(`div`, ``, `mn-ops`);
+        (o.style.setProperty(`--n`, 1), b && o.append(b), f.append(t, r), marca());
+        const l = sel.closest(`label`) ?? sel;
+        (l.classList.add(`mn-campo`), l.after(f, o), (sel.tabIndex = -1), sel.setAttribute(`aria-hidden`, `true`));
+      }
+
+      // ================= Ajustes: nueve apartados =================
+      const AP = [
+        [`Día y tiempo`, `#f3d58a`, `M12 4V2m0 20v-2M4 12H2m20 0h-2M6 6 4.6 4.6M19.4 19.4 18 18M6 18l-1.4 1.4M19.4 4.6 18 6M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8`, /^(Hora|Estación|Tiempo|Fiestas)/],
+        [`Imagen y sonido`, `#bcd8d0`, `M4 9v6h4l5 4V5L8 9H4m13-1a5 5 0 0 1 0 8m2.5-11a9 9 0 0 1 0 14`, /^(Calidad|Activar sonido|Reducir movimiento|Minimapa|Atenuar|Volumen|Música|Ambiente)/i],
+        [`Viajero`, `#e9b9a0`, `M12 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M5 20c.6-4 3.3-6 7-6s6.4 2 7 6`, /^(Personalizar viajero|Despedir|Pasear con|Jugar con mando|Sensibilidad|Invertir|Girar la cámara)/i],
+        [`Gente`, `#cfc3e6`, `M9 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6M3 19c.5-3.5 2.8-5 6-5s5.5 1.5 6 5M16 5.500a3 3 0 0 1 0 5.200M17.5 14.300c2 .6 3.2 2.1 3.5 4.7`, /^(Chat de cercanía|Voz de cercanía|Traducir los|Idioma en el)/],
+        [`Recuerdos`, `#c9dba6`, `M12 20S4 15 4 9.500A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 8 2.500C20 15 12 20 12 20`, /^(Guardar mis|Un momento de calma|Ver los recuerdos)/],
+        [`Tu paseo`, `#f0c7b6`, `M6 21c4-1 3-5 7-6s4-5 1-7-6 0-8-3M17 3l3 3-3 3`, /^(Tus pasos|Cuaderno|Cancionero|Modo cine)/],
+        [`Accesibilidad`, `#b9d3ea`, `M12 3.500a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M4.5 8.500c5 1.5 10 1.5 15 0M12 9.700v4.800m0 0L8.5 21m3.5-6.500L15.5 21`, /^Accesibilidad/],
+        [`Idioma`, `#f1dfae`, `M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3 3.6 6 3.6 9S15 18 12 21c-3-3-3.6-6-3.6-9S9 6 12 3`, null],
+        [`Copia y privacidad`, `#d6dccb`, `M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3M9 12l2.2 2.200L15.2 10`, /^(Privacidad|Descargar|Recuperar|Unirme|Mi llave|Tengo una llave|Borrar mis)/],
+      ];
+      let abierto = null;
+      function ajustes(s, h) {
+        const items = [...s.children].filter((c) => c !== h && !c.matches(`.close,.mn-inicio,.mn-hoja`));
+        const inicio = ui.el(`div`, ``, `mn-inicio`),
+          hojas = AP.map(([t]) => {
+            const d = ui.el(`div`, ``, `mn-hoja`);
+            return ((d.hidden = !0), (d.dataset.t = t), d);
+          }),
+          resto = hojas[5]; // lo que añada otro plugin y no encaje, a «Tu paseo»
+        let fin = null;
+        for (const c of items) {
+          if (c.matches(`.lv-idioma`)) {
+            hojas[7].append(c);
+            continue;
+          }
+          const acc = c.matches(`details.lv-acc`);
+          if (acc) {
+            ((c.open = !0), hojas[6].append(c));
+            continue;
+          }
+          const t = es(c);
+          if (c.tagName === `BUTTON` && /^Continuar|^Volver al paseo/.test(t)) {
+            fin = c;
+            continue;
+          }
+          if (c.matches(`.lv-cam-pie`)) continue;
+          const i = AP.findIndex((a) => a[3]?.test(t));
+          (i >= 0 ? hojas[i] : resto).append(c);
+        }
+        const subs = [];
+        let baja;
+        hojas.forEach((d, i) => {
+          for (const x of d.querySelectorAll(`select`)) {
+            if (/^Hora/.test(es(x.closest(`label`)).slice(0, 4))) hora(x);
+            else if (x.options.length > 12 && i !== 7) subs.push(lista(x, i, (h2, t) => baja(h2, t, i)));
+            else opciones(x, x.options.length > 12 ? 3 : void 0);
+          }
+          const b = ui.el(`button`, ``, `mn-ficha`),
+            o = ui.el(`i`);
+          ((b.type = `button`), o.append(svg(AP[i][2])), (o.style.background = AP[i][1]), b.append(o, ui.el(`span`, AP[i][0])));
+          b.onclick = () => abre(i);
+          b.hidden = !d.childElementCount;
+          inicio.append(b);
+        });
+        const abre = (i, foco = !0) => {
+          abierto = i;
+          (dlg.classList.toggle(`mn-dentro`, i != null), (inicio.hidden = i != null));
+          hojas.forEach((d, k) => (d.hidden = k !== i));
+          subs.forEach((d) => (d.hidden = !0));
+          volver.onclick = () => abre(null);
+          fin && (fin.hidden = i != null);
+          titulo(h, i == null ? `Ajustes` : AP[i][0]);
+          volver.hidden = i == null;
+          pag = 0;
+          suelta();
+          reparte();
+          foco && (i == null ? inicio.children[ultimo ?? 0]?.focus({ preventScroll: !0 }) : volver.focus({ preventScroll: !0 }));
+          i != null && (ultimo = i);
+        };
+        let ultimo = null;
+        // segundo nivel: volver lleva al apartado, no a la cuadrícula
+        baja = (d, t, i) => {
+          (hojas.forEach((x) => (x.hidden = !0)), (d.hidden = !1), titulo(h, t), (pag = 0), suelta(), reparte());
+          (volver.focus({ preventScroll: !0 }), (volver.onclick = () => abre(i)));
+        };
+        h.after(inicio, ...hojas, ...subs);
+        fin && s.append(fin);
+        // si se vuelve a montar la misma ventana (al cambiar de idioma, p. ej.) se queda donde estaba
+        abre(null, !1);
+      }
+      const titulo = (h, t) => {
+        const k = h.querySelector(`.mn-t`) ?? h;
+        k.textContent = t;
+      };
+      const volver = boton(`Volver`, IZQ, `mn-volver`, () => {});
+      volver.hidden = !0;
+      // Escape (o atrás en Android) dentro de un apartado vuelve un paso, no cierra
+      for (const t of [`keydown`, `cancel`])
+        document.addEventListener(
+          t,
+          (e) => {
+            if ((t === `keydown` && e.key !== `Escape`) || !dlg.open || !dlg.classList.contains(`mn-dentro`)) return;
+            (e.preventDefault(), e.stopImmediatePropagation(), volver.click());
+          },
+          !0,
+        );
+
+      // ================= Mapa en el móvil: dos pestañas =================
+      function mapa(s) {
+        const l = s.querySelector(`.map-layout`);
+        const t = ui.el(`div`, ``, `mn-tabs`),
+          pon = (k) => {
+            dlg.dataset.mnTab = k;
+            [...t.children].forEach((b) => b.setAttribute(`aria-pressed`, String(b.dataset.k === k)));
+            pag = 0;
+            suelta();
+            reparte();
+          };
+        for (const [k, n2] of [[`mapa`, `Mapa`], [`lugares`, `Lugares`]]) {
+          const b = ui.el(`button`, n2);
+          ((b.type = `button`), (b.dataset.k = k), (b.onclick = () => pon(k)), t.append(b));
+        }
+        l.before(t);
+        for (const d of l.querySelectorAll(`details.map-more`)) d.open = !0;
+        s.querySelector(`.lv-buscar input`)?.addEventListener(`input`, (e) => e.target.value.trim() && dlg.dataset.mnTab !== `lugares` && estrecho() && (pon(`lugares`), e.target.focus()));
+        pon(`mapa`);
+      }
+
+      // ================= Al abrir o cambiar una ventana =================
+      let hecho = null;
+      function revisa() {
+        if (!dlg.open) return;
+        const s = dlg.querySelector(`:scope > section`),
+          h = s?.querySelector(`:scope > h2`);
+        if (!h) return;
+        if (h !== hecho) {
+          const t = es(h);
+          hecho = h;
+          abierto = null;
+          (dlg.classList.remove(`mn-dentro`), delete dlg.dataset.mnTab, suelta(), (pag = 0), (volver.hidden = !0));
+          volver.parentElement !== dlg && dlg.prepend(volver);
+          t === `A tu ritmo` && ajustes(s, h);
+          // Recuerdos: primero buscar, y las estrellas de hoy al final
+          const f = s.querySelector(`:scope > .finder`);
+          if (f) {
+            const a = [];
+            for (let e = h.nextElementSibling; e && e !== f; e = e.nextElementSibling) a.push(e);
+            f.after(...a);
+          }
+        }
+        s.querySelector(`.map-layout`) && s.querySelector(`.lv-buscar`) && !s.querySelector(`.mn-tabs`) && mapa(s);
+        // grupos de opciones sueltos: columnas iguales
+        for (const g of s.querySelectorAll(`.lv-chips,.look-chips,.outfit-tabs`)) {
+          const k = [...g.children].map((b) => b.textContent.trim());
+          k.length && (g.style.setProperty(`--n`, columnas(k)), g.classList.toggle(`mn-densa`, columnas(k) > 3));
+        }
+        pide();
+      }
+      const mira = new MutationObserver((l) => {
+        if (l.every((m) => barra.contains(m.target) || m.target === volver)) return;
+        revisa();
+      });
+      mira.observe(dlg, { childList: !0, subtree: !0, attributes: !0, attributeFilter: [`open`, `hidden`] });
+      addEventListener(`resize`, pide);
+      dlg.addEventListener(`load`, pide, !0);
+      dlg.addEventListener(`toggle`, pide, !0);
+      document.fonts?.ready?.then(pide);
+      // flechas del teclado para pasar de página, salvo al escribir o en una barra
+      dlg.addEventListener(`keydown`, (e) => {
+        if (n < 2 || !caja || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+        e.key === `ArrowRight` || e.key === `PageDown` ? (e.preventDefault(), ir(pag + 1)) : (e.key === `ArrowLeft` || e.key === `PageUp`) && (e.preventDefault(), ir(pag - 1));
+      });
+      E.menusApi = { ir, pagina: () => ({ pag, n, visible: !barra.hidden }), reparte };
+
+      const css = document.createElement(`style`);
+      css.textContent = `
+/* ---- ventana ---- */
+.mn dialog[open]{padding:0;border-radius:28px;width:min(430px,calc(100vw - 24px));max-height:none;height:fit-content;overflow:hidden;box-shadow:0 24px 80px #06201a66,inset 0 1px 0 #fffffff2;background:linear-gradient(#fdfaf0,#f7f2e2);--mn-m:24px}
+.mn dialog.wide-dialog[open]{width:min(960px,calc(100vw - 24px))}
+.mn dialog:has(.outfitter)[open]{width:min(720px,calc(100vw - 24px))}
+.mn dialog>section{margin:0 var(--mn-m) 24px;padding:0;position:static;min-width:0}
+.mn dialog>section>h2{position:absolute;top:0;left:60px;right:60px;height:68px;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:1.38rem;line-height:1.12;letter-spacing:-.01em;overflow-wrap:anywhere}
+.mn dialog>.close,.mn dialog>.mn-volver{position:absolute;top:12px;width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:#153c330f;color:inherit;z-index:3;margin:0}
+.mn dialog>.close{right:12px;left:auto}.mn dialog>.mn-volver{left:12px}
+.mn dialog>.mn-volver[hidden]{display:none}
+.mn dialog>.close:hover,.mn dialog>.mn-volver:hover{background:#153c331f}
+.mn dialog .mn-volver svg,.mn .mn-flecha svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mn dialog:before{content:"";display:block;height:68px}
+.mn dialog>section>h2+*{margin-top:0}
+.mn dialog h3{font-size:1.02rem;margin:18px 0 10px;text-align:center}
+.mn dialog p{margin:0 0 12px}
+.mn dialog>section>p.muted,.mn dialog .lv-pesca>p,.mn dialog .finder .match-note{text-align:center;text-wrap:balance}
+/* ---- páginas ---- */
+.mn dialog .mn-cols{height:var(--mn-h);columns:auto;column-width:100%;column-count:1;column-fill:auto;column-gap:calc(var(--mn-m)*2);overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x}
+.mn dialog .mn-cols::-webkit-scrollbar{display:none}
+.mn dialog>section.mn-cols{margin-bottom:0}
+.mn dialog .mn-cols :is(article,li,tr,button,label,.mn-ops,.mn-hora,.lv-chips,.look-chips,.portrait,canvas,h3+*:is(p)){break-inside:avoid}
+.mn dialog .mn-cols :is(h3,h4,.mn-campo,.chip-title){break-after:avoid;break-inside:avoid}
+.mn .mn-pie{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;height:56px;padding:0 12px 6px}
+.mn .mn-pie[hidden]{display:none}
+.mn .mn-flecha{width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:none;color:inherit;display:grid;place-items:center}
+.mn .mn-flecha:disabled{opacity:.22}
+.mn .mn-puntos{display:flex;justify-content:center;align-items:center;font-variant-numeric:tabular-nums;font-size:.86rem;font-weight:600}
+.mn .mn-punto{width:22px;height:32px;min-height:0;min-width:0;padding:0;border:0;background:none;display:grid;place-items:center}
+.mn .mn-punto:before{content:"";width:7px;height:7px;border-radius:9px;background:currentColor;opacity:.28;transition:width .2s,opacity .2s}
+.mn .mn-punto[aria-current]:before{width:18px;opacity:.9}
+/* ---- ajustes ---- */
+.mn .mn-inicio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mn .mn-inicio[hidden],.mn .mn-hoja[hidden]{display:none}
+.mn .mn-ficha{min-width:0;width:100%;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:9px;min-height:112px;padding:15px 5px 9px;border:0;border-radius:20px;background:#fffdf6;box-shadow:0 1px 0 #153c3314,0 4px 14px #153c330d;color:inherit;text-align:center;transition:transform .14s}
+.mn .mn-ficha[hidden]{display:none}
+.mn .mn-ficha:active{transform:scale(.965)}
+.mn .mn-ficha i{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;flex:none}
+.mn .mn-ficha svg{width:24px;height:24px;fill:none;stroke:#1c4238;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mn .mn-ficha span{font-size:.82rem;line-height:1.18;font-weight:600;min-height:2.36em;display:grid;place-items:center;text-wrap:balance}
+.mn dialog>section>.primary{margin:16px 0 0;min-height:50px;border-radius:16px;justify-content:center}
+.mn .mn-dentro .lv-cam-pie{display:none}
+.mn dialog .lv-cam-pie{margin:6px auto -10px}
+.mn .mn-hoja>*{margin:0}
+.mn .mn-hoja .lv-acc{border:0;padding:0}.mn .mn-hoja .lv-acc>summary{display:none}
+.mn .mn-hoja .lv-acc-cuerpo{gap:0;padding:0;display:block}
+.mn .mn-hoja .lv-acc-cuerpo>:not(.mn-ops){margin:0}
+.mn .mn-hoja .lv-acc-cuerpo>.mn-campo{margin:14px 0 8px!important}.mn .mn-hoja .lv-acc-cuerpo>.mn-campo:first-child{margin-top:0!important}
+.mn dialog label.mn-campo{display:block;text-align:center;font-size:.86rem;font-weight:600;opacity:.82;margin:0 0 8px;min-height:0}
+.mn dialog label.mn-campo>select{position:absolute;width:1px;height:1px;min-height:0;opacity:0;pointer-events:none;margin:0;padding:0;border:0}
+.mn .lv-idioma.mn-campo{display:none}
+.mn .mn-ops,.mn dialog :is(.lv-chips,.look-chips){display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 20px}
+.mn .mn-hoja>.mn-ops:last-child{margin-bottom:0}
+.mn dialog :is(.mn-ops,.lv-chips,.look-chips)>button{min-height:44px;flex:none;width:calc((100% - (var(--n,3) - 1)*6px)/var(--n,3) - .01px);margin:0;padding:4px 4px;border:1px solid #153c3326;border-radius:13px;background:#fffdf6;color:inherit;font-size:.83rem;font-weight:600;line-height:1.12;display:flex;align-items:center;justify-content:center;text-align:center;box-shadow:none;overflow-wrap:break-word}
+.mn dialog .mn-ops>button[aria-pressed=true],.mn dialog :is(.lv-chips,.look-chips)>button.on{background:#1f5145;border-color:#1f5145;color:#fff}
+.mn .mn-hora{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:12px;margin:0 0 8px;min-height:48px}
+.mn .mn-hora output{font:500 1.5rem/1 Fraunces,serif;text-align:center;font-variant-numeric:tabular-nums}
+.mn .mn-hora input{width:100%;margin:0;accent-color:#1f5145;height:44px}
+.mn .mn-hora input.apagada{opacity:.45}
+.mn dialog .mn-hoja .toggle{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:14px;min-height:56px;margin:0;padding:6px 2px;border-bottom:1px solid #153c331a;font-size:.95rem;font-weight:500}
+.mn dialog .mn-hoja .toggle[hidden]{display:none}
+.mn dialog .mn-hoja .toggle:last-child{border-bottom:0}
+.mn dialog .toggle input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:50px;height:30px;min-height:0;margin:0;padding:0;border:0;border-radius:99px;background:#153c3333;position:relative;transition:background .18s;cursor:pointer}
+.mn dialog .toggle input[type=checkbox]:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .18s}
+.mn dialog .toggle input[type=checkbox]:checked{background:#1f5145}
+.mn dialog .toggle input[type=checkbox]:checked:after{transform:translateX(20px)}
+.mn dialog .mn-hoja .toggle+label.mn-campo,.mn dialog .mn-hoja .mn-ops+.toggle{margin-top:16px}
+.mn dialog button.line:not(.look-chips *,.lv-chips *,.maplist *,.match *,.map-switch),.mn dialog .mn-hoja .photo-drop,.mn dialog .mn-hoja>button:not(.mn-fila){display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;margin:0 0 10px;padding:8px 14px;border:0;border-radius:16px;background:#fffdf6;box-shadow:0 1px 0 #153c3314,0 4px 14px #153c330d;color:inherit;font:inherit;font-weight:600;font-size:.95rem;text-align:center}
+.mn dialog .mn-hoja>button:last-child,.mn dialog .mn-hoja>.photo-drop:last-child{margin-bottom:0}
+.mn dialog .mn-fila{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-items:center;gap:8px;width:100%;min-height:56px;padding:6px 2px;border:0;border-bottom:1px solid #153c331a;background:none;color:inherit;font:inherit;font-size:.95rem;font-weight:500;text-align:left}
+.mn .mn-fila em{font-style:normal;font-weight:600;opacity:.75;font-size:.88rem}
+.mn .mn-fila svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
+.mn dialog .lv-rc{-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.mn dialog :is(.guestbook,.companion-choice){break-inside:avoid}
+.mn dialog :is(.lv-rc,.guestbook,.companion-choice){text-align:center;border-radius:20px}
+/* ---- recuerdos ---- */
+.mn dialog .finder{margin:0}.mn dialog .finder>h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+.mn dialog .finder-area{justify-content:center}
+.mn dialog .matches{display:block}
+.mn dialog .match{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;margin:0 0 8px;padding:7px 8px 7px 9px;border:0;border-radius:16px;background:#fffdf6;box-shadow:0 1px 0 #153c3314}
+.mn dialog .match .memory{padding:0;gap:11px;width:100%;margin:0;min-height:48px}
+.mn dialog .match .memory .thumb{width:44px;height:44px;margin:2px}
+.mn dialog .match .memory span:not(.thumb){font-size:1.06rem;line-height:1.2}
+.mn dialog .match .memory{min-width:0}.mn dialog .match .memory>span:not(.thumb){min-width:0;flex:1}
+.mn dialog .match .memory small{font-size:.74rem;line-height:1.25;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.mn dialog .match-links{border:0;gap:4px}
+.mn dialog .match-links button{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:#153c330d;display:grid;place-items:center}
+.mn dialog .match-links button svg{display:block;width:20px;height:20px}
+.mn dialog .match-links button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.mn dialog .match-links button+button:before{display:none}
+.mn dialog .match-pages{margin:4px 0 0}
+/* ---- mapa ---- */
+.mn .mn-tabs{display:none}
+.mn dialog .lv-buscar{margin:0 0 12px}
+.mn dialog .map-layout{gap:20px;align-items:start}
+.mn dialog .map-left .map svg,.mn dialog .map-left .map{max-height:min(560px,calc(92vh - 220px))}
+.mn dialog .map-right{min-width:0}
+.mn dialog .map-right h3:first-child{margin-top:0}
+.mn dialog .map-right .maplist{gap:8px;margin:0 0 12px}
+.mn dialog .map-right .maplist button{min-height:52px;border:0;border-radius:14px;background:#fffdf6;box-shadow:0 1px 0 #153c3314;padding:7px 9px;margin:0;font-size:.86rem;align-items:center}
+.mn dialog .map-right .maplist button small{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
+.mn dialog .map-right .maplist button{min-height:60px}
+.mn dialog .map-more>summary{list-style:none;font:500 1.02rem Fraunces,serif;text-align:center;padding:8px 0 10px;pointer-events:none}
+.mn dialog .map-more>summary::-webkit-details-marker{display:none}
+.mn dialog .map-left>p.muted{text-align:center;font-size:.86rem;margin:10px 0 0}
+.mn dialog .map-left .map-switch{justify-content:center;border:0;border-radius:14px;background:#fffdf6;box-shadow:0 1px 0 #153c3314;min-height:44px;margin:0 0 8px}
+@media (max-width:760px){
+.mn dialog .mn-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 12px;border-radius:15px;background:#153c3312}
+.mn .mn-tabs button{min-height:44px;border:0;border-radius:12px;background:none;color:inherit;font-weight:600;display:grid;place-items:center}
+.mn .mn-tabs button[aria-pressed=true]{background:#fffdf6;box-shadow:0 1px 4px #153c3326}
+.mn dialog[data-mn-tab=mapa] .map-right,.mn dialog[data-mn-tab=lugares] .map-left{display:none}
+.mn dialog .map-left .map{max-width:none;width:100%}
+.mn dialog .credit-map{font-size:.62rem;line-height:1.3;text-align:center;display:block}
+.mn dialog .credit-map[hidden]{display:none}
+}
+.mn dialog .mn-densa>button{font-size:.775rem!important;letter-spacing:-.012em;padding:4px 2px!important}
+/* ---- viajero ---- */
+.mn dialog .outfit-tabs{display:flex;flex-wrap:nowrap;gap:3px;padding:4px;margin:0 0 12px;border-radius:15px;background:#153c3312;grid-column:auto}
+.mn dialog .outfit-tabs>button{flex:1 1 auto;width:auto!important;min-width:0;min-height:44px;margin:0!important;padding:3px 6px!important;border:0!important;border-radius:12px!important;background:none!important;box-shadow:none!important;color:inherit!important;font-size:.8rem;line-height:1.1;display:grid;place-items:center;text-align:center}
+.mn dialog .outfit-tabs>button.primary,.mn dialog .outfit-tabs>button.on,.mn dialog .outfit-tabs>button[aria-pressed=true],.mn dialog .outfit-tabs>button[aria-selected=true],.mn dialog .outfit-tabs>button[aria-current]{background:#1f5145!important;color:#fff!important}
+.mn dialog .outfitter{align-items:start}
+.mn dialog .outfit-side>.vault-chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 0}
+.mn dialog .outfit-side>.vault-chips>button.line{margin:0;min-height:48px;font-size:.86rem;padding:4px 8px}
+@media (max-width:760px){.mn dialog .outfitter{gap:10px}.mn dialog .outfitter .mannequin{max-width:none;width:auto;display:grid;grid-template-columns:auto;justify-items:center;position:relative}.mn dialog .outfitter .mannequin canvas{width:auto;height:min(150px,20vh)}.mn dialog .outfitter .mannequin .spin{position:absolute;right:0;bottom:0;width:auto}.mn dialog .outfitter~p.muted{font-size:.74rem;margin:8px 0 0}.mn dialog .outfitter~.primary{margin-top:10px}}
+.mn dialog .chip-title{text-align:center;margin:2px 0 7px;font-size:.84rem;opacity:.82}
+/* ---- crear, fichas y textos ---- */
+.mn dialog .photo-drop{display:flex;justify-content:center;width:100%;box-sizing:border-box;border-radius:16px;min-height:54px;margin:0 0 14px}
+.mn dialog .lv-steps+p.muted{text-align:center}
+.mn dialog .tribute{text-align:center}
+.mn dialog .songbook{break-inside:avoid;column-gap:26px;font-size:.8rem;line-height:1.3;margin:0 0 6px}.mn dialog .songbook li{padding:0;margin:0 0 2px}
+.mn dialog .songbook li{break-inside:avoid}
+.mn dialog .lv-cam h3{text-align:center}
+@media (max-width:360px),(max-height:620px){.mn dialog[open]{--mn-m:18px}.mn .mn-ficha{min-height:92px;padding-top:10px;gap:5px}.mn .mn-ficha i{width:38px;height:38px}}
+@media (max-width:360px){.mn .mn-ficha span{font-size:.72rem}.mn .mn-inicio{gap:7px}}
+@media (max-height:520px){.mn dialog .map-left .map svg,.mn dialog .map-left .map{max-height:calc(92vh - 262px)}.mn dialog .map-left>p.muted{display:none}.mn .mn-inicio{grid-template-columns:repeat(5,1fr)}.mn dialog[open]{width:min(720px,calc(100vw - 24px))}}
+@media (prefers-reduced-motion:reduce){.mn dialog *{transition:none!important}}
+html.lv-contraste.mn dialog :is(.mn-ficha,.mn-ops>button,.match){border:2px solid #0b1a17!important}`;
+      document.head.append(css);
+    },
+  });
+})();

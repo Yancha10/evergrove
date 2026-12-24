@@ -32,10 +32,10 @@ async function accion(d) {
 const textoAccion = (d) => d.evaluar(() => { const a = document.querySelector(`.action`); return a && !a.hidden ? a.textContent.trim() : ``; });
 
 // Abre un apartado plegable («Imagen y sonido»…) de una ventana si está cerrado.
-async function apartado(d, nombre) {
-  const abierto = await d.evaluar((n) => [...document.querySelectorAll(`dialog[open] details`)].find((x) => __pr.norm(x.querySelector(`summary`)?.textContent) === __pr.norm(n))?.open ?? null, nombre);
-  if (abierto === null) throw new Error(`no hay apartado «${nombre}»`);
-  if (!abierto) await d.pulsar(nombre, { exacto: true, dentro: `dialog` });
+async function apartado(d, titulo) {
+  // los apartados de Ajustes son fichas de una cuadrícula (menus.js)
+  await d.pulsar(titulo, { exacto: true, dentro: `dialog` });
+  await d.esperar(350);
 }
 
 async function ir(d, sitio) {
@@ -127,14 +127,14 @@ export const escenarios = [
     calidadPropia: true, // empieza con los ajustes de fábrica aunque se pida EVERGROVE_CALIDAD
     async run(d) {
       await d.pulsar(`Ajustes`, { exacto: true });
-      ok((await d.evaluar(() => __pr.ventana())) === `a tu ritmo`, `no se abre «A tu ritmo»`);
+      ok((await d.evaluar(() => __pr.ventana())) === `ajustes`, `no se abre «Ajustes»`);
       // «Calidad» y «Reducir movimiento» están en el apartado plegado «Imagen y sonido»
       await apartado(d, `Imagen y sonido`);
       const cal = await d.evaluar(() => __pr.campo(`Calidad`));
       ok(cal, `no encuentro «Calidad»`);
       // Se elige una calidad distinta de la que hay (Baja, o Media si ya estaba en Baja)
       const [valor, nivel] = (await d.evaluar((s) => __pr.valor(s), cal)) === `low` ? [`medium`, 1] : [`low`, 0];
-      await d.elegir(cal, valor);
+      await d.pulsar(valor === `low` ? `Baja` : `Media`, { exacto: true, dentro: `dialog` });
       const mov = await d.evaluar(() => __pr.campo(`Reducir movimiento`));
       ok(mov && (await d.evaluar((s) => __pr.valor(s), mov)) === false, `«Reducir movimiento» no empieza apagado`);
       await d.clic(mov);
@@ -142,7 +142,7 @@ export const escenarios = [
       ok((await d.evaluar(() => Evergrove.api.lv.quality())) === nivel, `la calidad no cambia a «${valor}»`);
       ok(await d.evaluar(() => Evergrove.api.lv.calm()), `no se activa «Reducir movimiento»`);
       await d.pulsar(`Cerrar`, { dentro: `dialog` });
-      ok(!(await d.evaluar(() => __pr.ventana())), `«A tu ritmo» no se cierra`);
+      ok(!(await d.evaluar(() => __pr.ventana())), `«Ajustes» no se cierra`);
       await d.recargar();
       await d.hasta(() => !!globalThis.Evergrove?.api?.lv, { ms: 60000, que: `que vuelva a cargar` });
       ok((await d.evaluar(() => Evergrove.api.lv.quality())) === nivel, `al volver no se recuerda la calidad «${valor}»`);
