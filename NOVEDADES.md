@@ -2,6 +2,10 @@
 
 Resumen para probar y para quien siga trabajando en el código (ver también `LAVADO.md`).
 
+## Sentarse, bebidas e interiores
+- `src/plugins/sentarse.js` (de Duet, ampliado): reconoce los asientos por sus piezas; bancos sueltos en `Evergrove.bancos` y `Evergrove.asientosDe`.
+- `lvBarca` en `evergrove.js` y pose `remar` del viajero. Dentro de las casas se avanza a pasitos (`move`) para no saltarse tabiques.
+
 ## Embarcadoiros
 - `src/plugins/embarcadoiros.js`: pasarela, pantalán y barcas en seis sitios. Suelo que se pisa con `lv.tabla(a, b, medioAncho, baranda)`.
 - `aligerar.js` ya no esconde lo que va con el paseante (`userData.lvPropio`) y vuelve a medir al viajar de golpe.

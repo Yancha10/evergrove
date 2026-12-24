@@ -5,6 +5,11 @@ Cada vez que se publique algo, una línea aquí: `- HH:MM Título: qué cambia p
 de nadie y sin contar por dónde va la seguridad. `tools/build.mjs` lo mete en la app y avisa si falta el día de hoy.
 
 ## 2026-12-24
+- 17:41 Sentarse: sillas, sofás, taburetes y bancos de las casas, los bares, las iglesias y la calle, si no hay nadie en el sitio.
+- 17:41 En los bares, también en las sillas blancas del Bar Rocha, se pide café, cerveza, vino, whisky, Coca-Cola y más.
+- 17:41 En los bancos de las iglesias se puede rezar, recordar a tu mascota, poner una vela o quedarse en silencio.
+- 17:41 Dentro de las casas se anda a paso normal y se puede correr.
+- 17:41 Barca nueva en el lago: los remos los mueve tu viajero y tu compañero va sentado a popa.
 - 17:10 Móvil tumbado: Ajustes, el mapa y Tu viajero caben enteros; el mapa va grande a un lado y los lugares al otro.
 - 17:10 Al viajar desde el mapa ya no desaparece tu viajero, y la bici se ve desde que te subes.
 - 17:10 Embarcaderos nuevos en Belesar, la Praia das Eiras y el catamarán: se baja andando por una pasarela hasta el pantalán, con farolas, banco y barcas.

@@ -264,6 +264,7 @@
           b.box(a, y + 0.7, o, 1.9, 0.06, 0.8, `#9a6b43`);
           for (const s of [-1, 1]) {
             b.box(a + s * 0.75, y, o, 0.08, 0.7, 0.6, `#6f4a2d`);
+            (E.bancos ??= []).push([cx + a * ux - (o + s * 0.78) * uz, y + 0.47, cz + a * uz + (o + s * 0.78) * ux, Math.atan2(s * uz, -s * ux), 0, { fijo: 1, bar: 1 }]); // Sentarse: de cara a la mesa, en la terraza del bar
             b.box(a, y + 0.42, o + s * 0.78, 1.8, 0.05, 0.3, `#a87649`).box(a - 0.75, y, o + s * 0.78, 0.07, 0.42, 0.26, `#6f4a2d`).box(a + 0.75, y, o + s * 0.78, 0.07, 0.42, 0.26, `#6f4a2d`);
           }
         }

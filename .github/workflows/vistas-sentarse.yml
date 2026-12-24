@@ -1,0 +1,40 @@
+# Vistas de «sentarse»: capturas en Chromium (móvil y escritorio) del taburete del bar con una
+# birra, una mesa con un refresco, un banco de San Pedro rezando y en silencio, la terraza del
+# Bar Rocha y un banco de aldea. No aprueba ni suspende: es para mirar. Las capturas quedan
+# como artefacto y también en el registro (base64). Sin red ni Supabase. No publica nada.
+name: Vistas sentarse
+on:
+  push:
+    branches: ["duet/sentarse"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vistas-sentarse-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  vistas:
+    name: Vistas sentarse (${{ matrix.tamano }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        tamano: [movil, escritorio]
+    env:
+      EVERGROVE_CALIDAD: low
+      EVERGROVE_IMPRIMIR: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-package-lock esbuild playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tools/build.mjs
+      - run: node pruebas/vistas-sentarse.mjs --${{ matrix.tamano }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vistas-sentarse-${{ matrix.tamano }}
+          path: pruebas/resultados/vistas-sentarse/
