@@ -1,0 +1,26 @@
+name: Temporal
+on:
+  push:
+    branches: ["tmp-fallos-graves-5"]
+permissions:
+  contents: read
+jobs:
+  repetir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        codigo: [main, arreglos]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-package-lock esbuild jsdom
+      - if: matrix.codigo == 'main'
+        run: git checkout d12dbc7 -- src pruebas
+      - run: node tools/build.mjs
+      - run: for i in 1 2 3 4 5 6 7 8; do node pruebas/sin-navegador.mjs sentarse --escritorio | grep -E "✓|✗|se cumple" || true; done
