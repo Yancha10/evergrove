@@ -85,7 +85,7 @@ async function probar(nombre, ancho, alto, tactil) {
   const dlg = d.querySelector("dialog");
   const acc = dlg?.querySelector("details.lv-acc");
   ok(acc && acc.querySelector("summary")?.textContent === "Accesibilidad", "apartado «Accesibilidad» en A tu ritmo");
-  ok(dlg?.querySelector(".lv-grupo"), "los demás apartados de A tu ritmo siguen agrupados (interfaz-clara)");
+  ok(dlg?.querySelectorAll(".mn-hoja").length >= 9, "los apartados de Ajustes están en sus páginas (menus)");
   const sel = (t) => [...(acc?.querySelectorAll("label") ?? [])].find((l) => l.textContent.startsWith(t))?.querySelector("select, input");
   const cambiar = (el, v) => { if (el.type === "checkbox") el.checked = v; else el.value = String(v); el.dispatchEvent(new w.Event("change")); };
 

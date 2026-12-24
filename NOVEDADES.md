@@ -7,6 +7,18 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
   (los muebles tapaban el hueco). Al pie aparece «Subir al piso de arriba» o «Subir por la
   escalera», y arriba «Bajar por la escalera».
 
+## Acevedo
+- **Acevedo** (Loureza, Oia), en el valle del Tamuxe, al sur de Burgueira: 62 edificios con su planta del Catastro,
+  todas sus calles con nombre, la PO-354, el río y el relieve real de 5 m (`src/ext/zona-zacevedo.js`).
+- Colores, plantas y portones de las casas principales, a la vista de la calle; diseño propio. El resto lleva piedra y teja.
+- `src/plugins/acevedo.js`: la fuente con el panel de la Ruta dos Muíños do Calán, muros de piedra y celosía, parras,
+  huertas, invernadero, postes con farola, parada del bus y el pontillón. Todas las casas se visitan.
+- **Pasarela Colgante de Acevedo** (reconstruida en 2022) en su sitio sobre el Tamuxe: se cruza andando, con su comba.
+  Sendero desde la PO-354, chincheta en el mapa y enlace `#ir=colgante`.
+- La carretera enlaza con Burgueira al norte y con As Eiras al sur (este tramo no es el de verdad). Está más cerca de
+  Burgueira que en la realidad (allí hay 4 km).
+- En el mapa general, en «A dónde ir» y con el enlace `#ir=acevedo`. Tiene su propia música.
+
 ## Su jardín
 - Cada recuerdo puede tener **un mundo propio** (`src/plugins/jardin-propio.js`): claro del bosque, playa,
   prado nevado o casa al sol, de día, al atardecer o de noche. Se entra desde su ficha o por el arco de
@@ -242,3 +254,27 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - `aligerar`: lo que queda más allá del alcance de la cámara ya no se repasa en cada fotograma.
 - **Ratón libre** (plugin `raton-libre`): en el ordenador, la tecla P gira la cámara al mover el
   ratón, sin pinchar. Clic = acción; Esc suelta el ratón. Apagado por defecto; se recuerda.
+
+## Repaso de los pueblos (rama `repaso`)
+- **Rellanos** (`lvPisar`): toda casa con más de 1,3 m de desnivel bajo la planta se asienta a la altura
+  de su puerta y el terreno se funde en 3,6 m. Así ninguna casa enseña ya un muro ciego bajo sus ventanas.
+- **Ladera oeste de Belesar** suavizada (el ajuste del cauce la comprimía a más del 100 %).
+- **Fachadas** comprobadas con Street View y satélite: 28 en Belesar, 13 en As Eiras y 5 en Burgueira.
+- **Cámara**: con una pared detrás sube por encima en vez de pegarse a la nuca. Bici más visible.
+- **Interiores**: tipo `nave`, y casa de piedra para las de bajo de piedra y planta encalada.
+- `Evergrove.api.lv.vias()`: trazado de calles y caminos, para las pruebas.
+
+## Mundo sin fin (rama `mundo-sin-fin`)
+- El mapa es un **toro** de 9240 × 7392 m (`LVM`). Entre extremos, una franja de monte cose los dos relieves
+  (`lvCose`, `lvFila`); a mitad de franja `lvDaVuelta` pasa al paseante al otro lado y `vuelta()` se lleva el
+  suelo ya dibujado. `Tn` ya no limita nada. Al norte, el jardín se abre al monte.
+- **Paso** (`lvPaso`, `lvRodea`): trepar en vez de parar, rodear troncos y muros, y nadar (`lvAgua`, `lvPiso`).
+  Se corrigen tres escalones de terreno de hasta 269 m junto al codo del Miño.
+- Se quita el «te sacamos del agua» de `pueblos.js` (sigue si el motor no da `lv.agua`).
+- **Pesca por zonas** (`pesca.js`): sustituye al botón de `paseos-rio.js`, que queda de reserva. Mismo guardado (`pesca`).
+- **Tus pasos** (`contador.js`): tiempo, pasos y distancia de hoy y en total, solo en el dispositivo.
+
+## Menús (rama `menus-nuevos`)
+- `menus.js`: plantilla única de ventana, Ajustes en cuadrícula de nueve apartados con segundo nivel, `<select>`
+  a botones (el `<select>` sigue debajo y emite `input`/`change`) y páginas con columnas CSS en vez de scroll.
+- `interfaz-clara.js` ya no pliega Ajustes si está `E.menus`. No se quita ninguna opción.

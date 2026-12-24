@@ -31,6 +31,7 @@
       const AREAS = [
         { id: `burgueira`, x0: 420, x1: 1260, z0: 2320, z1: 3470 },
         { id: `eiras`, x0: 660, x1: 2060, z0: 4290, z1: 5400 },
+        { id: `acevedo`, x0: -830, x1: -340, z0: 4590, z1: 5090 },
         { id: `belesar`, x0: 4200, x1: 4900, z0: 4900, z1: 5500 },
       ];
       const CELL = 160,
@@ -397,8 +398,8 @@
           }
         } else {
           // As Eiras y Belesar: sin datos de caminos; se busca sitio lejos de las casas
-          const cx = A.id === `eiras` ? 1660 : 4532,
-            cz = A.id === `eiras` ? 4883 : 5205;
+          const cx = A.id === `eiras` ? 1660 : A.id === `acevedo` ? -560 : 4532,
+            cz = A.id === `eiras` ? 4883 : A.id === `acevedo` ? 4745 : 5205;
           const spot = (x0, z0, gap, r, flat, from = 0) => {
             for (let d = from; d < 140; d += 3)
               for (let a = 0; a < 16; a++) {
@@ -435,7 +436,7 @@
               placed.push([...s2, 1.6]);
               count.cruceiros++;
             }
-          } else {
+          } else if (A.id === `eiras`) {
             // bancos en el atrio de San Bartolomé, a los lados del cruceiro
             const C = lv.eirasChurch?.();
             if (C) {

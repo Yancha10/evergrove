@@ -32,10 +32,10 @@ async function accion(d) {
 const textoAccion = (d) => d.evaluar(() => { const a = document.querySelector(`.action`); return a && !a.hidden ? a.textContent.trim() : ``; });
 
 // Abre un apartado plegable («Imagen y sonido»…) de una ventana si está cerrado.
-async function apartado(d, nombre) {
-  const abierto = await d.evaluar((n) => [...document.querySelectorAll(`dialog[open] details`)].find((x) => __pr.norm(x.querySelector(`summary`)?.textContent) === __pr.norm(n))?.open ?? null, nombre);
-  if (abierto === null) throw new Error(`no hay apartado «${nombre}»`);
-  if (!abierto) await d.pulsar(nombre, { exacto: true, dentro: `dialog` });
+async function apartado(d, titulo) {
+  // los apartados de Ajustes son fichas de una cuadrícula (menus.js)
+  await d.pulsar(titulo, { exacto: true, dentro: `dialog` });
+  await d.esperar(350);
 }
 
 async function ir(d, sitio) {
@@ -127,14 +127,14 @@ export const escenarios = [
     calidadPropia: true, // empieza con los ajustes de fábrica aunque se pida EVERGROVE_CALIDAD
     async run(d) {
       await d.pulsar(`Ajustes`, { exacto: true });
-      ok((await d.evaluar(() => __pr.ventana())) === `a tu ritmo`, `no se abre «A tu ritmo»`);
+      ok((await d.evaluar(() => __pr.ventana())) === `ajustes`, `no se abre «Ajustes»`);
       // «Calidad» y «Reducir movimiento» están en el apartado plegado «Imagen y sonido»
       await apartado(d, `Imagen y sonido`);
       const cal = await d.evaluar(() => __pr.campo(`Calidad`));
       ok(cal, `no encuentro «Calidad»`);
       // Se elige una calidad distinta de la que hay (Baja, o Media si ya estaba en Baja)
       const [valor, nivel] = (await d.evaluar((s) => __pr.valor(s), cal)) === `low` ? [`medium`, 1] : [`low`, 0];
-      await d.elegir(cal, valor);
+      await d.pulsar(valor === `low` ? `Baja` : `Media`, { exacto: true, dentro: `dialog` });
       const mov = await d.evaluar(() => __pr.campo(`Reducir movimiento`));
       ok(mov && (await d.evaluar((s) => __pr.valor(s), mov)) === false, `«Reducir movimiento» no empieza apagado`);
       await d.clic(mov);
@@ -142,7 +142,7 @@ export const escenarios = [
       ok((await d.evaluar(() => Evergrove.api.lv.quality())) === nivel, `la calidad no cambia a «${valor}»`);
       ok(await d.evaluar(() => Evergrove.api.lv.calm()), `no se activa «Reducir movimiento»`);
       await d.pulsar(`Cerrar`, { dentro: `dialog` });
-      ok(!(await d.evaluar(() => __pr.ventana())), `«A tu ritmo» no se cierra`);
+      ok(!(await d.evaluar(() => __pr.ventana())), `«Ajustes» no se cierra`);
       await d.recargar();
       await d.hasta(() => !!globalThis.Evergrove?.api?.lv, { ms: 60000, que: `que vuelva a cargar` });
       ok((await d.evaluar(() => Evergrove.api.lv.quality())) === nivel, `al volver no se recuerda la calidad «${valor}»`);
@@ -182,10 +182,37 @@ export const escenarios = [
       return `subió ${(p1.y - p0.y).toFixed(1)} m, avanzó ${recorrido.toFixed(1)} m y aterrizó`;
     },
   },
+  {
+    id: `pasarela-acevedo`,
+    nombre: `Cruzar la pasarela colgante de Acevedo, recto y torcido`,
+    async run(d) {
+      await ir(d, `colgante`);
+      const r = await d.evaluar(() => {
+        const lv = Evergrove.api.lv, C = lv.colgante(), L = Math.hypot(C.b[0] - C.a[0], C.b[2] - C.a[2]),
+          u = [(C.b[0] - C.a[0]) / L, (C.b[2] - C.a[2]) / L], n = [-u[1], u[0]],
+          P = (s, l) => [C.a[0] + u[0] * s + n[0] * l, C.a[2] + u[1] * s + n[1] * l], out = [];
+        for (const [s0, l0, s1, l1] of [[-8, 0, L + 8, 0], [L + 8, 0, -8, 0], [-7, 0.4, L + 7, -2.4], [L + 7, -1.6, -7, 1.6]]) {
+          lv.teleport(...P(s0, l0));
+          const [x, z] = P(s1, l1);
+          let llega = false;
+          for (let i = 0; i < 3000 && !llega; i++) {
+            const q = lv.player(), a = x - q.x, b = z - q.z, m = Math.hypot(a, b);
+            if (m < 1.4) llega = true;
+            else if (!lv.push((a / m) * 0.05, (b / m) * 0.05)) break;
+          }
+          out.push(llega);
+        }
+        return out;
+      });
+      ok(r.every(Boolean), `se queda parado: ${r.join()}`);
+      return `4 de 4 cruces de orilla a orilla`;
+    },
+  },
   ...[
     [`burgueira`, `Burgueira`],
     [`belesar`, `Belesar`],
     [`eiras`, `As Eiras`],
+    [`acevedo`, `Acevedo`],
   ].map(([sitio, nombre]) => ({
     id: `casa-${sitio}`,
     nombre: `Entrar en una casa de ${nombre} y salir`,
@@ -377,6 +404,74 @@ export const escenarios = [
         const lejos = Math.hypot(p2.x - p1.x, p2.z - p1.z);
         ok(lejos > 50, `volando hacia ${lado} solo avanza ${lejos.toFixed(1)} m`);
         notas.push(`${lado}: ${lejos.toFixed(0)} m`);
+      }
+      return notas.join(`, `);
+    },
+  },
+  {
+    id: `mundo-sin-fin`,
+    nombre: `El mundo no se acaba: andando por los cuatro lados se vuelve por el otro`,
+    async run(d) {
+      const notas = [];
+      const c = await d.evaluar(() => {
+        const g = Evergrove.api.lv.ground, M = Evergrove.api.lv.mundo();
+        let m = 0;
+        for (let i = 0; i < 1500; i++) {
+          const x = M.X0 - 340 + (i * 37) % 680, z = (i * 131) % 6300, w = -1900 + ((i * 97) % 8300), q = M.Z0 - 400 + (i * 29) % 760;
+          m = Math.max(m, Math.abs(g(x, z) - g(x + M.LX, z)), Math.abs(g(w, q) - g(w, q + M.LZ)));
+        }
+        return m;
+      });
+      ok(c < 0.001, `el relieve no casa al dar la vuelta (${c.toFixed(2)} m)`);
+      for (const [lado, x, z, a] of [[`oeste`, -2340, 3000, Math.PI], [`este`, 6870, 3000, 0], [`norte`, -900, -590, -Math.PI / 2], [`sur`, 1500, 6780, Math.PI / 2]]) {
+        await d.evaluar((x, z) => Evergrove.api.lv.teleport(x, z), x, z);
+        await d.esperar(300);
+        const p0 = await jugador(d);
+        const pasos = await d.evaluar((a) => { let n = 0; for (let i = 0; i < 700; i++) Evergrove.api.lv.anda(a, 0.09) && n++; return n; }, a);
+        await d.esperar(500);
+        const p1 = await jugador(d);
+        ok(Math.hypot(p1.x - p0.x, p1.z - p0.z) > 5000, `hacia el ${lado} no se da la vuelta (${pasos} pasos, en ${p1.x.toFixed(0)}, ${p1.z.toFixed(0)})`);
+        notas.push(lado);
+      }
+      return `da la vuelta por ` + notas.join(`, `);
+    },
+  },
+  {
+    id: `cruzar-nadando`,
+    nombre: `Cruzar a nado el Miño en Belesar, de orilla a orilla`,
+    async run(d) {
+      const r = await d.evaluar(() => {
+        const lv = Evergrove.api.lv;
+        lv.teleport(4400, 5200);
+        let n = 0;
+        for (let i = 0; i < 2600; i++) {
+          lv.anda(0, 0.09);
+          const q = lv.player(), w = lv.agua(q.x, q.z);
+          w != null && q.y < w - 0.5 && n++;
+        }
+        const q = lv.player();
+        return { x: q.x, n, seco: lv.agua(q.x, q.z) == null };
+      });
+      ok(r.n > 300, `no llega a nadar (${r.n} pasos en el agua)`);
+      ok(r.x > 4500 && r.seco, `no sale por la otra orilla (x ${r.x.toFixed(0)})`);
+      return `${(r.n * 0.09).toFixed(0)} m a nado`;
+    },
+  },
+  {
+    id: `pesca-zonas`,
+    nombre: `Pescar: cada agua tiene sus animales y quedan en el cuaderno`,
+    async run(d) {
+      const notas = [];
+      for (const [zona, x, z] of [[`hielo`, -74, -85], [`encoro`, 5285, 1031], [`canon`, 4404, 5236], [`baixo`, 2081, 4909], [`foz`, 1095, 5812], [`ria`, -2056, 6102]]) {
+        await d.evaluar((x, z) => Evergrove.api.lv.teleport(x, z), x, z);
+        await d.hasta(() => { const p = Evergrove.player(); return Evergrove.pesca.cerca(p.x, p.z, p.y); }, { ms: 12000, que: `encontrar agua en ${zona}` });
+        const r = await d.evaluar(() => { const p = Evergrove.player(), n = Evergrove.pesca.cerca(p.x, p.z, p.y); Evergrove.pesca.lanzar(); return n.z; });
+        ok(r === zona, `en ${zona} dice que el agua es ${r}`);
+        await d.hasta(() => Evergrove.pesca.estado()?.fase === 1, { ms: 20000, que: `que pique en ${zona}` });
+        const id = await d.evaluar(() => Evergrove.pesca.estado()?.id);
+        ok(!id || (await d.evaluar((z, id) => id in Evergrove.pesca.zonas[z].l && Evergrove.pesca.capturas().by[id] > 0, zona, id)), `${id} no vive en ${zona} o no se apunta`);
+        notas.push(id ?? `nada`);
+        await d.hasta(() => !Evergrove.pesca.estado(), { ms: 12000, que: `soltarlo` });
       }
       return notas.join(`, `);
     },

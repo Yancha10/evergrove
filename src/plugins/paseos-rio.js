@@ -7,6 +7,7 @@
 //    bajar a tierra firme (o quedarse para la vuelta).
 //  · Pescar desde la orilla: se lanza el sedal, la boya flota un rato y al final sale
 //    una troita, un reo, una anguía... o nada. Las capturas se guardan en este navegador.
+//    (Desde pesca.js, con animales según la zona; lo de aquí queda de reserva.)
 // El paseante viaja sobre la cubierta con lv.deck(), que el juego usa como suelo que se
 // mueve: se puede andar por la cubierta y la cámara sigue al barco sin tirones.
 // ------------------------------------------------------------------------------
@@ -336,7 +337,7 @@
         radius: 6,
         label: `Pescar`,
         distance: (p) => {
-          if (fishing || aboard || !p || p.space !== `earth` || p.inside || p.deck || p.flying) return 1 / 0;
+          if (E.pesca || fishing || aboard || !p || p.space !== `earth` || p.inside || p.deck || p.flying) return 1 / 0;
           const nw = nearWater(p);
           return nw ? nw.r : 1 / 0;
         },

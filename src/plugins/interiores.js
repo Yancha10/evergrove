@@ -941,6 +941,7 @@
   // ---------- qué cuarto toca en cada edificio ----------
   const TOWNS = [
     { id: `eiras`, x: 1400, z: 4830, r: 800 },
+    { id: `acevedo`, x: -560, z: 4800, r: 480 },
     { id: `belesar`, x: 4470, z: 5240, r: 420 },
     { id: `burgueira`, x: 816, z: 2963, r: 900 },
   ];
@@ -952,8 +953,12 @@
     if (/adega|bodega/i.test(L.shop ?? ``)) return `adega`;
     if (/abad|reitoral|rectoral/i.test(L.shop ?? ``)) return `rectoral`;
     if (info.barn) return `cuadra`;
+    // Repaso: el portón ancho y una sola planta es una nave o un garaje, no una vivienda
+    if (L.dt === `g` && (L.f ?? 1) < 2 && info.storeys !== 2) return `nave`;
     if (L.pil || (L.bal && L.f >= 2 && L.hip) || L.balAll || (h.area >= 150 && info.storeys === 2)) return `noble`;
     if (L.st) return `piedra`;
+    // bajo de piedra y planta encalada: la casa vieja de labranza o de viña
+    if (L.b && L.bh >= 2 && L.dt !== `m`) return `piedra`;
     if (L.blk || L.dt === `m` || L.dt === `g`) return `moderna`;
     if (L.w) return h.area >= 110 ? `noble` : `moderna`;
     // sin fachada conocida: casas pequeñas y viejas o casas de ahora, mitad y mitad
@@ -982,6 +987,9 @@
         if (where === `belesar`) add(bodega, bodega, B(`a adega`), cobertizo);
         else if (where === `eiras`) add(cobertizo, cobertizo, B(`a adega`), gallinero);
         else add(pajar, B(`a adega`));
+        break;
+      case `nave`:
+        add(garaje, garaje, cobertizo, B(`o alpendre das ferramentas`), H(`o obradoiro de carpintaría`));
         break;
       case `noble`:
         add(salonNoble, salonNoble, galeria, despacho, salon, H(`a biblioteca`), H(`a casa da música`));

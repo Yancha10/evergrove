@@ -132,6 +132,7 @@
         { name: `Burgueira`, x: 816, z: 2963, rad: 250, kinds: [0] },
         { name: `Burgueira`, x: 816, z: 2963, rad: 235, kinds: [1], max: 1 },
         { name: `As Eiras`, x: 1400, z: 4830, rad: 620, kinds: [0, 1], max: 3 },
+        { name: `Acevedo`, x: -430, z: 4720, rad: 270, kinds: [0], max: 2 },
         { name: `Belesar`, x: 4470, z: 5240, rad: 175, kinds: [1, 2], max: 3 },
       ];
       const carteles = [];
@@ -486,7 +487,7 @@
             }
         }
         // si por lo que sea se acaba dentro del río de Belesar (donde no se bucea), a la orilla
-        if (++tic % 45 === 0 && !p.flying && !p.deck && !p.boat && lv.wet?.(p.x, p.z)) {
+        if (!lv.agua && ++tic % 45 === 0 && !p.flying && !p.deck && !p.boat && lv.wet?.(p.x, p.z)) {
           if (++mojado > 1) {
             let d = null;
             for (let r = 4; r < 160 && !d; r += 4)

@@ -44,7 +44,20 @@ for (const f of readdirSync(root + "src/i18n").filter((f) => f.endsWith(".txt"))
 // Lo demás (letra pequeña): español => inglés, para todos los idiomas que no sean español
 const resto = read("src/i18n/resto-en.tsv").trim().split("\n").map((f) => f.split("=>"));
 for (const [a, b, c] of resto) if (!b || c !== undefined || a.split("{}").length !== b.split("{}").length) throw new Error(`i18n resto-en: revisa «${a}»`);
+// Registro de cambios (CAMBIOS.md) => [[día, [[hora, texto], …]], …]
+const cambios = read("CAMBIOS.md").split(/^## /m).slice(1).map((d) => {
+  const [dia, ...l] = d.trim().split("\n");
+  if (!/^\d{4}-\d\d-\d\d$/.test(dia)) throw new Error(`CAMBIOS.md: día mal escrito «${dia}»`);
+  return [dia, l.filter((x) => x.trim()).map((x) => {
+    const m = /^- (\d\d:\d\d) (.+)$/.exec(x);
+    if (!m) throw new Error(`CAMBIOS.md: línea mal escrita «${x}»`);
+    return [m[1], m[2]];
+  })];
+});
+const hoy = new Date().toISOString().slice(0, 10);
+if (cambios[0]?.[0] < hoy) console.warn(`AVISO: si vas a publicar, apunta lo de hoy en CAMBIOS.md (lo último es del ${cambios[0]?.[0]}).`);
 const src =
+  `globalThis.__EVERGROVE_CAMBIOS__ = ${JSON.stringify(cambios)};\n` +
   `globalThis.__EVERGROVE_I18N_RESTO__ = ${JSON.stringify(Object.fromEntries(resto))};\n` +
   `globalThis.__EVERGROVE_I18N__ = ${JSON.stringify(i18n)};\n` +
   `globalThis.__EVERGROVE_CONFIG__ = ${JSON.stringify(config)};\n` +

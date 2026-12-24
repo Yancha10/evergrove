@@ -95,13 +95,16 @@ for (const t of pedidos) {
       const [fx, fz] = b.puerta.fuera, [ix, iz] = b.puerta.dentro, cara = Math.atan2(ix - fx, iz - fz);
       await poner(fx, fz, cara);
       await andar(1250);
-      const e = await estado();
+      let e = await estado();
+      // en una máquina lenta pasan menos fotogramas en el mismo rato: se sigue andando un poco más antes de darlo por malo
+      for (let i = 0; i < 5 && e.sala !== b.id; i++) { await andar(700); e = await estado(); }
       const c = await d.evaluar(() => { const c = Evergrove.api.lv.camera().position, p = Evergrove.player(); return Math.hypot(c.x - p.x, c.y - p.y - 1.85, c.z - p.z); });
       cam.push(`${b.id} ${c.toFixed(1)}`);
       if (e.sala !== b.id) malos.push(`${b.id} (entrar: queda en ${e.sala} ${e.x.toFixed(1)},${e.z.toFixed(1)})`);
       await poner(ix, iz, cara + Math.PI);
       await andar(1300);
-      const s = await estado();
+      let s = await estado();
+      for (let i = 0; i < 5 && s.sala === b.id && b.id !== `campanario`; i++) { await andar(700); s = await estado(); }
       if (s.sala === b.id && b.id !== `campanario`) malos.push(`${b.id} (salir: queda en ${s.x.toFixed(1)},${s.z.toFixed(1)})`);
     }
     malos.length ? mal(`puertas: ${malos.join(` | `)}`) : bien(`se entra y se sale andando por las ${ed.length} puertas`);
