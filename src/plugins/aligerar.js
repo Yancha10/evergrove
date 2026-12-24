@@ -90,8 +90,13 @@
             const partes = o.children.length > 40 && !o.isMesh ? o.children : [o];
             for (const c of partes) {
               if (infinito(c)) continue; // Cielo
+              const lejos = (b) => b && b.r < 600 && Math.hypot(b.x - p.x, b.z - p.z) - b.r > FUERA;
+              if (!lejos(bounds(c, clock))) continue;
+              // Aldea: se mide otra vez, porque lo que se mueve (el paseante) podía tener apuntado su sitio
+              // de hace un rato y desaparecía al viajar lejos o al bajar a una cueva.
+              info.delete(c);
               const b = bounds(c, clock);
-              b && b.r < 600 && Math.hypot(b.x - p.x, b.z - p.z) - b.r > FUERA && list.push([c, b, FUERA]);
+              lejos(b) && list.push([c, b, FUERA]);
             }
           }
         }

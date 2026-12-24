@@ -40221,7 +40221,7 @@ vec2 alongWind() {
             return this.planet
               ? aD(e, this.body)
               : this.lvDeck && !this.inside
-                ? new U(e.x, this.lvDeck.y, e.z)
+                ? (this.lvDeck.libre?.suelo(e, this.pos) ?? new U(e.x, this.lvDeck.y, e.z)) // Aldea: relieve y muros del plugin
               : this.perch && !this.inside
                 ? new U(e.x, this.perch.y, e.z)
                 : this.boat && !this.inside
@@ -40254,6 +40254,7 @@ vec2 alongWind() {
             if (this.lvDeck && !this.inside) {
               let n = this.lvDeck,
                 [r, i] = h(e.x - n.x, e.z - n.z, n.yaw);
+              if (n.libre) return n.libre.puede(e); // Aldea
               return Math.abs(r - (n.ox ?? 0)) < n.hx && Math.abs(i) < n.hz;
             }
             if (this.perch && !this.inside) {
@@ -40357,6 +40358,7 @@ vec2 alongWind() {
               if (Math.abs(t) > e.x + 0.4 || r < e.z0 - 1.2 || r > e.z1 + 0.35 || n > (e.top ?? 8.8) - 0.15 || n < 0.22)
                 return !0;
             } else if (this.lvDeck) {
+              if (this.lvDeck.libre) return this.lvDeck.libre.tapa(t, n, r); // Aldea
               if (n < this.lvDeck.y + 0.16 || n < z(t, r) + 0.16) return !0;
               let D = this.lvDeck,
                 Q = D.room;
@@ -46000,7 +46002,7 @@ void main(){
         c = Math.acos(v((0.157 - a * a) / (2 * fe * pe), -1, 1));
       ((ie[e].rotation.x = -(o + s)), (ae[e].rotation.x = Math.PI - c));
     }
-    function he(t, n, r, i = !1, a = { progress: 0, bench: !1 }, o = 0) {
+    function he(t, n, r, i = !1, a = { progress: 0, bench: !1 }, o = 0, nada = 0) {
       (o && !ue && ((ue = dM(e, h)), s.add(ue.rig)),
         ue?.pose(o, oe, i),
         re && (re.position.y = 1.975 + 1.01 * o),
@@ -46008,6 +46010,7 @@ void main(){
         (se += t * v(n, 0, 5) * 3.34),
         ce !== r && ((le = 0), (ce = r)),
         (le += t));
+      nada && (o = nada); // Aldea: nadar es como planear, pero sin alas y pataleando despacio
       let u = o ? 0 : v(n / 2.41),
         d = Math.sin(se) * u,
         f = v(le * 5) * (r === `sit` ? 1 : v((1.95 - le) * 4)),
@@ -46027,6 +46030,7 @@ void main(){
             (ie[t].rotation.x = (0.28 + n * 0.121) * o - n * d * 0.692 - p * (a.bench ? 1.393 : 1.595) - m * 0.49),
             (ae[t].rotation.x = -0.12 * o + Math.max(0, -n * d) * 0.61 + p * (a.bench ? 1.41 : 0.975) + m * 1.02));
         }),
+        nada && ((c.rotation.x += 0.22 * nada), ie.forEach((e, t) => (e.rotation.x += (t ? 0.34 : -0.34) * nada * Math.sin(oe * 4.2)))),
         de !== null &&
           ((l.position.y = 0.567),
           (c.position.y = _ * 0.004),
@@ -49166,7 +49170,7 @@ vec3 egCine(vec3 c){
               ? wi()
               : e === `KeyV`
                 ? (f.bike && wi(!1), wa())
-                : !p.active() && (e === `KeyE` || e === `Space`)
+                : !p.active() && (e === `KeyE` || (e === `Space` && !f.lvDeck?.libre)) // Aldea: Espacio es para nadar hacia arriba
                   ? at?.run()
                   : e === `KeyT` && f.planet
                     ? oo(`portal`)
@@ -49854,7 +49858,7 @@ vec3 egCine(vec3 c){
         (vt -= o),
         p.active()
           ? (V || p.update({ ...s, rise: m || s.rise }, a), i.air(p.status()), p.active() || ((m = 0), nt?.reset()))
-          : CM(f, s, a),
+          : (f.lvDeck?.libre?.nadar(V ? 0 : m || s.rise, a, V ? 0 : Math.hypot(s.x, s.y), f), CM(f, s, a)), // Aldea: subir y bajar nadando
         f.space === `earth` && !f.inside && !f.sanctuary && !f.perch && !f.lvDeck && lvDaVuelta(),
         fo(),
         po());
@@ -49958,7 +49962,7 @@ vec3 egCine(vec3 c){
       } else b.riding(null);
       (O.position.copy(b.root.position).addScaledVector(f.up, 0.05),
         O.quaternion.setFromUnitVectors(new U(0, 1, 0), f.up),
-        b.animate(a, f.bike ? 0 : f.speed, ut, n.motion, h, p.weight()),
+        b.animate(a, f.bike ? 0 : f.speed, ut, n.motion, h, p.weight(), f.lvDeck?.libre?.peso), // Aldea: postura de nadar
         nt && ((nt.root.visible = !p.active()), nt.root.visible && nt.tick(f, E(), b.root, ut, h, o, n.motion)),
         oi(o));
       let { eye: g, target: _ } = f.camera(
@@ -49972,7 +49976,7 @@ vec3 egCine(vec3 c){
         Cr(o) || (d.up.copy(f.up), d.position.copy(g), d.lookAt(_)),
         (b.root.visible = f.currentDistance > 1.92 && (V?.traveler ?? !0)),
         br && (b.root.visible = !1),
-        (O.visible = b.root.visible && !p.active()),
+        (O.visible = b.root.visible && !p.active() && !(f.lvDeck?.libre?.peso > 0.3)),
         b.label && (b.label.visible = !V),
         S.animate(o, f, g, n.motion, !!V),
         // Estación Espacial: un plugin puede pedir que se dibuje otra escena (espacio, Tierra
@@ -50234,7 +50238,10 @@ vec3 egCine(vec3 c){
             // Estación Espacial: «room» = { top, pad, eye, far, pitch: [mín, máx] } convierte la
             // cubierta en un pasillo con techo: la cámara no sale de él (ver camera y occluded).
             let rm = o.room && Number.isFinite(o.room.top) ? { top: o.room.top, pad: o.room.pad ?? 0.2, eye: o.room.eye ?? 1.5, far: o.room.far ?? 2.6, pitch: o.room.pitch ?? [-0.5, 0.2] } : void 0;
-            f.lvDeck = { x: o.x, y: o.y, z: o.z, yaw: o.yaw, hx: o.hx, hz: o.hz, ox: n, room: rm };
+            // Aldea: «libre» = { suelo, puede, tapa, nadar, peso } deja moverse por un sitio con relieve,
+            // muros y altura propios en vez de por un rectángulo llano (ver plugin fondos-aldea).
+            o.libre && (o.libre.cam = rm);
+            f.lvDeck = { x: o.x, y: o.y, z: o.z, yaw: o.yaw, hx: o.hx, hz: o.hz, ox: n, room: rm, libre: o.libre };
             (f.pos.set(o.x + i, o.y, o.z + a), f.last.copy(f.pos));
             return !0;
           },

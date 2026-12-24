@@ -10,6 +10,8 @@ de nadie y sin contar por dónde va la seguridad. `tools/build.mjs` lo mete en l
 - 16:21 Las casas y los árboles asientan mejor en el suelo, con su sombra al pie.
 - 16:21 El Miño, el embalse y la ría tienen olas, reflejan el cielo y hacen espuma en la orilla.
 - 16:21 Más vida en los pueblos: ropa tendida que se recoge si llueve o anochece, humo más visible y por la noche unas ventanas encendidas y otras no.
+- 16:13 A aldea asolagada, abierta: se anda y se nada por todo el valle, hacia arriba y hacia abajo.
+- 16:13 Ruinas de la aldea por dentro: quince edificios con puerta, de la taberna a la iglesia, y catorce recuerdos de los vecinos.
 - 14:41 Menús nuevos: todo centrado y con el mismo aire en todas las ventanas, en móvil y en ordenador.
 - 14:41 Ajustes en nueve apartados, cada uno en su página, con botones a la vista en vez de desplegables y una barra para la hora.
 - 14:41 Se acabó arrastrar hacia abajo: lo que no cabe se pasa por páginas, con el dedo, las flechas o los puntos.
