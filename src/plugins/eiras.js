@@ -152,8 +152,8 @@
             bz = r.z - r.nz * r.hw,
             py = Math.atan2(r.nz, r.nx);
           // pasarela de madera desde la orilla hacia el agua
-          box(bx + r.nx * 9, bz + r.nz * 9, -py, 22, 2.4, 0.35, r.wl + 0.45, `#8a6a4a`);
-          for (const [o, c] of [
+          E.embarcadoiros || box(bx + r.nx * 9, bz + r.nz * 9, -py, 22, 2.4, 0.35, r.wl + 0.45, `#8a6a4a`);
+          for (const [o, c] of E.embarcadoiros ? [] : [
             [5, `#f2efe8`],
             [-6, `#3f6f8a`],
             [12, `#b8443a`],

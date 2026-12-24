@@ -24,7 +24,7 @@
       if (!T?.Box3) return;
       const LIMIT = +(E.config.aligerar?.metros ?? 380);
       const FUERA = 1500;
-      const info = new WeakMap(); // objeto -> { x, z, r, at }
+      let info = new WeakMap(); // objeto -> { x, z, r, at }
       const box = new T.Box3();
       function bounds(o, t) {
         let i = info.get(o);
@@ -32,7 +32,7 @@
         box.setFromObject(o, !1);
         if (box.isEmpty()) return null;
         const r = Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) / 2;
-        i = { x: (box.max.x + box.min.x) / 2, z: (box.max.z + box.min.z) / 2, r, at: t };
+        i = { x: (box.max.x + box.min.x) / 2, z: (box.max.z + box.min.z) / 2, r, at: t, ox: o.position.x, oz: o.position.z };
         return (info.set(o, i), i);
       }
       const hide = (o) => o.traverse((c) => ((c.userData.lvMask = c.layers.mask), (c.layers.mask = 0)));
@@ -67,8 +67,20 @@
         listAt = -1e9;
       const t0 = performance.now();
       let last = 0,
-        clock = 0;
+        clock = 0,
+        ax = null,
+        az = 0,
+        espera = 0;
       E.bus.on(`frame`, ({ player: p }) => {
+        // Al viajar de golpe (mapa, enlaces) se enseña todo y se mide de nuevo unos fotogramas
+        // después, cuando cada cosa ya está en su sitio nuevo. Antes se medía con el sitio viejo y
+        // el paseante o la bici desaparecían hasta el siguiente repaso.
+        if (p && ax != null && Math.hypot(p.x - ax, p.z - az) > 40) {
+          for (const o of hidden) show(o);
+          (hidden.clear(), (list = []), (listAt = -1e9), (info = new WeakMap()), (espera = 4));
+        }
+        p && ((ax = p.x), (az = p.z));
+        if (espera > 0) return void espera--;
         // reloj real: con pocos fotogramas por segundo el dt del juego se recorta
         clock = (performance.now() - t0) / 1e3;
         if (clock - last < 0.7) return;
@@ -86,7 +98,7 @@
           // Lo del propio juego que queda más allá de lo que alcanza la cámara (1.400 m): no se ve,
           // pero se repasaba en cada fotograma (desde Belesar, unas 280 piezas del valle).
           for (const o of E.api.lv.scene().children) {
-            if (tracked.has(o) || o.isLight || o.isCamera || !(o.isMesh || o.children.length) || infinito(o)) continue; // Cielo: infinito()
+            if (tracked.has(o) || o.userData.lvPropio || o.isLight || o.isCamera || !(o.isMesh || o.children.length) || infinito(o)) continue; // Cielo: infinito()
             const partes = o.children.length > 40 && !o.isMesh ? o.children : [o];
             for (const c of partes) {
               if (infinito(c)) continue; // Cielo
@@ -101,7 +113,7 @@
           }
         }
         for (const [o, b, lim = LIMIT] of list) {
-          const far = Math.hypot(b.x - p.x, b.z - p.z) - b.r > lim;
+          const far = Math.hypot(b.x + o.position.x - b.ox - p.x, b.z + o.position.z - b.oz - p.z) - b.r > lim; // cuenta lo que se haya movido
           if (far && !hidden.has(o)) (hide(o), hidden.add(o));
           else if (!far && hidden.has(o)) (show(o), hidden.delete(o));
         }

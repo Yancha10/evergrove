@@ -40302,7 +40302,7 @@ vec2 alongWind() {
             if (this.space !== `earth` || this.inside || this.sanctuary || this.lvDeck || this.perch || this.boat) return !1;
             // de un puente no se cae uno por la barandilla
             let b = this.pos.x > LVRS_X ? lvBridgeY(this.pos.x, this.pos.z) : null;
-            if ((b != null && Math.abs(this.pos.y - b) < 1.2 && q.y < this.pos.y - 1.2) || lvAcColganteY(this.pos.x, this.pos.z, this.pos.y) != null) return !1;
+            if ((b != null && Math.abs(this.pos.y - b) < 1.2 && q.y < this.pos.y - 1.2) || (lvTablas.length && q.y < this.pos.y - 0.7 && lvTablaY(this.pos.x, this.pos.z, this.pos)?.e.baranda) || lvAcColganteY(this.pos.x, this.pos.z, this.pos.y) != null) return !1;
             let k = v((D / h) * 0.8, 0.09, 1),
               t = this.ground(this.pos.clone().addScaledVector(e, c * k)),
               g = t.y - this.pos.y;
@@ -46556,8 +46556,28 @@ void main(){
   // Lo que hay debajo al volar: el tablero del puente o la coronación de la presa, la superficie
   // del agua, o el terreno. Con el terreno solo, al aterrizar se atravesaba el puente.
   // Altura a la que pisa el paseante: el puente (si viene por arriba), el agua donde nada o el terreno.
+  // Tablas que se pisan (embarcaderos): tramos rectos {a, b, w, baranda} que ponen los plugins con
+  // lv.tabla. Se está encima si se llega desde arriba o nadando a su lado; por debajo se pasa.
+  var lvTablas = [];
+  function lvTablaY(x, z0, P) {
+    let r = null;
+    for (let e of lvTablas) {
+      if (Math.abs(x - e.mx) > e.r || Math.abs(z0 - e.mz) > e.r) continue;
+      let dx = e.b[0] - e.a[0],
+        dz = e.b[2] - e.a[2],
+        l = Math.hypot(dx, dz) || 1,
+        t = ((x - e.a[0]) * dx + (z0 - e.a[2]) * dz) / (l * l);
+      if (t < 0 || t > 1 || Math.abs((x - e.a[0]) * dz - (z0 - e.a[2]) * dx) / l > e.w) continue;
+      let y = e.a[1] + (e.b[1] - e.a[1]) * t;
+      if (P && P.y < y - 1.5 && Math.hypot(P.x - x, P.z - z0) < 3) continue;
+      (!r || y > r.y) && (r = { y, e });
+    }
+    return r;
+  }
   function lvPiso(x, z0, P) {
-    let n = z(x, z0);
+    let n = z(x, z0),
+      T = lvTablas.length ? lvTablaY(x, z0, P) : null;
+    if (T) return Math.max(T.y, n);
     if (x > LVRS_X) {
       let b = lvBridgeY(x, z0);
       if (b != null && (!P || P.y > b - 2.6 || Math.hypot(P.x - x, P.z - z0) > 3)) return Math.max(b, n);
@@ -49321,6 +49341,7 @@ vec3 egCine(vec3 c){
           wE(),
           (be = tO(I, u, f.inside, f.planet)),
           Ti.attach(I, f.space === `earth` && !f.inside && !f.body),
+          [b.root, O, bi.root, mr.g, va].forEach((e) => (e.userData.lvPropio = !0)),
           I.add(b.root, O, bi.root, mr.g, wr, va),
           e !== `earth` && ((f.boat = !1), (mr.g.visible = !1)),
           e === `earth` && I.add(pr.root),
@@ -49974,6 +49995,8 @@ vec3 egCine(vec3 c){
       (j?.refresh(g, oa),
         ci(g, _, o),
         Cr(o) || (d.up.copy(f.up), d.position.copy(g), d.lookAt(_)),
+        (b.root.userData.lvPropio = !0), // lo que va con el paseante nunca está «lejos» (plugin aligerar)
+        nt && (nt.root.userData.lvPropio = !0),
         (b.root.visible = f.currentDistance > 1.92 && (V?.traveler ?? !0)),
         br && (b.root.visible = !1),
         (O.visible = b.root.visible && !p.active() && !(f.lvDeck?.libre?.peso > 0.3)),
@@ -50266,6 +50289,12 @@ vec3 egCine(vec3 c){
           // Mundo sin fin: medidas de la vuelta, si un punto cae en la franja y el agua donde se nada
           mundo: () => ({ ...LVM, ria: LVRIA }),
           franja: (x, z) => lvFranja(x, z),
+          // Embarcaderos: un tramo de tablas que se pisa, de a a b ([x, y, z]), con medio ancho w
+          tabla: (a, b, w = 1.2, baranda = !1) => {
+            let e = { a, b, w, baranda, mx: (a[0] + b[0]) / 2, mz: (a[2] + b[2]) / 2, r: Math.hypot(b[0] - a[0], b[2] - a[2]) / 2 + w };
+            return (lvTablas.push(e), () => (lvTablas = lvTablas.filter((t) => t !== e)));
+          },
+          pisa: (x, z) => lvPiso(x, z, null), // altura a la que se anda (tablas y puentes incluidos)
           agua: (x, z) => lvAgua(x, z),
           hielo: (x, z) => lvHielo(x, z), // la laguna helada
           eirasChurch: () => LVEIRAS_CH,

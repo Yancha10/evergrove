@@ -50,7 +50,8 @@
         let best = null;
         b.stops.forEach((st, e) => {
           if (!st) return;
-          const d = Math.hypot(p.x - st.land[0], p.z - st.land[1]);
+          // vale desde tierra y desde la punta del pantalán
+          const d = Math.min(Math.hypot(p.x - st.land[0], p.z - st.land[1]), st.punta ? Math.hypot(p.x - st.punta[0], p.z - st.punta[1]) : 1 / 0);
           d < 12 && (!best || d < best.d) && (best = { st, e, d });
         });
         return best;
