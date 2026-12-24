@@ -5314,20 +5314,53 @@
     let o = globalThis.__LV_ACEVEDO;
     if (lvAcC || !o?.colgante) return lvAcC;
     let [a, b] = o.colgante;
-    return (lvAcC = { a: [a[0], lvAcH(...a) + 0.35, a[1]], b: [b[0], lvAcH(...b) + 0.35, b[1]], comba: 1.15, w: 0.78 });
+    return (lvAcC = { a: [a[0], lvAcH(...a) + 0.35, a[1]], b: [b[0], lvAcH(...b) + 0.35, b[1]], comba: 1.15, w: 0.8 });
   }
-  function lvAcColganteY(x, z, h) {
-    if (x < -480 || x > -430 || z < 5210 || z > 5245) return null;
+  // situación respecto a la pasarela: s = metros desde el pórtico oeste, l = metros a un lado
+  function lvAcColganteS(x, z) {
+    if (x < -482 || x > -430 || z < 5208 || z > 5248) return null;
     let P = lvAcColgante();
     if (!P) return null;
-    let dx = P.b[0] - P.a[0],
-      dz = P.b[2] - P.a[2],
-      L = Math.hypot(dx, dz),
-      t = ((x - P.a[0]) * dx + (z - P.a[2]) * dz) / (L * L);
-    if (t < -0.05 || t > 1.05 || Math.abs((x - P.a[0]) * dz - (z - P.a[2]) * dx) / L > P.w) return null;
-    let k = v(t, 0, 1),
-      q = y(P.a[1], P.b[1], k) - P.comba * 4 * k * (1 - k) - (t < 0 ? -t : t > 1 ? t - 1 : 0) * L * 0.25;
-    return h != null && h < q - 1.7 ? null : q;
+    let L = (P.L ??= Math.hypot(P.b[0] - P.a[0], P.b[2] - P.a[2])),
+      u = (P.b[0] - P.a[0]) / L,
+      k = (P.b[2] - P.a[2]) / L,
+      e = x - P.a[0],
+      t = z - P.a[2];
+    return { P, L, u, k, s: e * u + t * k, l: e * -k + t * u };
+  }
+  var LVACR = 5; // rampa de entrada en cada orilla, m
+  // alto del tablero a s metros; en las rampas se funde con el suelo, sin escalón
+  function lvAcColganteAlto(q, s) {
+    let { P, L, u, k } = q,
+      t = v(s / L, 0, 1),
+      h = y(P.a[1], P.b[1], t) - P.comba * 4 * t * (1 - t),
+      r = s < 0 ? -s : s - L;
+    return r <= 0 ? h : y(h, z(P.a[0] + u * s, P.a[2] + k * s), d(0, 1, r / LVACR));
+  }
+  function lvAcColganteY(x, z, h) {
+    let q = lvAcColganteS(x, z);
+    if (!q || q.s < -LVACR || q.s > q.L + LVACR || Math.abs(q.l) > q.P.w) return null;
+    let t = lvAcColganteAlto(q, q.s);
+    return h != null && h < t - 0.75 ? null : t;
+  }
+  // Las barandillas no frenan: quien va por el tablero y se tuerce resbala a lo largo de ellas, y al
+  // llegar a la rampa un poco ladeado entra por el centro. De «de» (donde está) a «a» (donde va).
+  function lvAcColganteGuia(de, a) {
+    let q = lvAcColganteS(a.x, a.z);
+    if (!q || q.s < -LVACR || q.s > q.L + LVACR) return a;
+    let o = lvAcColganteS(de.x, de.z);
+    if (!o) return a;
+    let c = 0.55,
+      f = q.s < 0 ? -q.s : q.s > q.L ? q.s - q.L : 0,
+      alto = lvAcColganteAlto(o, v(o.s, -LVACR, o.L + LVACR));
+    if (Math.abs(de.y - alto) > 0.6) return a; // pasa por debajo
+    if (f > 0) {
+      let entra = q.s < 0 ? q.s > o.s : q.s < o.s;
+      c += f * 0.42;
+      if (!entra || Math.abs(o.l) > c + 0.25) return a;
+    } else if (Math.abs(o.l) > q.P.w + 0.1) return a;
+    let l = v(q.l, -c, c);
+    return l === q.l ? a : new U(a.x + (l - q.l) * -q.k, a.y, a.z + (l - q.l) * q.u);
   }
   // el río: tramos de unos 12 m con la cota del lecho, siempre cuesta abajo
   function lvAcRio() {
@@ -39959,6 +39992,12 @@ vec2 alongWind() {
               this.last.copy(this.pos));
           }
           ground(e) {
+            // Acevedo: la pasarela colgante (barandillas que guían y tablero con comba)
+            if (this.space === `earth` && !this.inside && !this.sanctuary && !this.lvDeck && !this.perch && !this.boat && e.x < -430 && e.x > -482 && e.z > 5208 && e.z < 5248) {
+              e = lvAcColganteGuia(this.pos, e);
+              let t = lvAcColganteY(e.x, e.z, e.y);
+              if (t != null) return new U(e.x, Math.max(t, z(e.x, e.z)), e.z);
+            }
             return this.planet
               ? aD(e, this.body)
               : this.lvDeck && !this.inside
@@ -39969,8 +40008,6 @@ vec2 alongWind() {
                   ? new U(e.x, ti + 0.02, e.z)
                   : this.inside && this.lvFloor
                     ? new U(e.x, this.lvFloor.at(e.x, e.z, e.y || 0), e.z)
-                    : !this.inside && !this.sanctuary && lvAcColganteY(e.x, e.z, e.y) != null
-                      ? new U(e.x, Math.max(lvAcColganteY(e.x, e.z, e.y), z(e.x, e.z)), e.z) // Acevedo: pasarela colgante
                     : !this.inside && !this.sanctuary && e.x > LVRS_X && lvBridgeY(e.x, e.z) != null
                       ? new U(e.x, Math.max(lvBridgeY(e.x, e.z), z(e.x, e.z)), e.z)
                       : new U(e.x, this.inside || this.sanctuary ? 0 : z(e.x, e.z), e.z);
@@ -46276,9 +46313,11 @@ void main(){
           // Pulido (presa): en el cañón de Belesar los desniveles pasan de cien metros. Antes, volando,
           // una caída grande o una ladera alta paraban en seco y el cañón era un pasillo. Aquí se
           // sube al encontrar ladera y se puede seguir sobre el vacío (luego se baja poco a poco).
-          let lvC = r.x > LVRS_X - 5;
-          lvC && t < 21.94 && ((g.y += Math.min(21.94 - t, 16 * h)), (t = g.y - lvSuelo(r.x, r.z)));
-          t >= 21.94 && (t <= 59.78 || lvC) ? ((g.x = r.x), (g.z = r.z)) : (e.speed = 0);
+          // Mundo abierto: vale para todo el mapa (laderas de Acevedo, su pasarela, el monte de Burgueira…).
+          t < 21.94 && ((g.y += Math.min(21.94 - t, 16 * h)), (t = g.y - lvSuelo(r.x, r.z)));
+          // con la ladera encima se avanza más despacio mientras sube, sin quedarse parado
+          let lvC = v((t - 9) / 12.94, 0.12, 1);
+          t > 4 ? ((g.x += (r.x - g.x) * lvC), (g.z += (r.z - g.z) * lvC)) : (e.speed = 0);
         } else e.speed = 0;
       }
       i === `land` && !p() && (i = `launch`);
@@ -46301,7 +46340,7 @@ void main(){
         if (e.space === `earth`) {
           if (i === `land`) ((i = `launch`), (a = Math.max(23, s)));
           else if (i === `walk`) {
-            if (!p()) return `Busca un claro o un tramo de camino sin ramas encima para despegar.`;
+            // Mundo abierto: se despega desde cualquier sitio al aire libre. Para posarse sí hace falta un claro.
             ((l = e.pitch),
               (u = e.distance),
               (e.speed = 0),
@@ -49860,6 +49899,7 @@ void main(){
           river: () => lvValSamples(),
           praia: () => lvPraiaOrla(),
           colgante: () => lvAcColgante(),
+          colganteAlto: (s) => { let e = lvAcColgante(); return e ? lvAcColganteAlto(lvAcColganteS(e.a[0], e.a[2]), s) : null; },
           tamuxe: () => lvAcRio().p ?? [], // Acevedo: [x, z, cota del lecho]
           eirasQ: (e, t) => lvEirasQ(e, t),
           eirasChurch: () => LVEIRAS_CH,

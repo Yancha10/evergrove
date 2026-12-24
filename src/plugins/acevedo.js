@@ -337,24 +337,31 @@
         for (const [x, y, sg] of [[0, 0, -1], [L, h1, 1]]) {
           for (const e of [-0.86, 0.86]) {
             (s.box([x, y + alto / 2, e], [0.26, alto + 0.1, 0.26], OXI), s.box([x, y - 0.9, e], [0.62, 1.7, 0.62], `#a9a69c`));
-            s.pole([x, y + alto, e], [x + sg * 5.2, y + 0.15, e * 1.5], 0.03, 0.03, CAB, 5);
-            s.box([x + sg * 5.2, y - 0.1, e * 1.5], [0.6, 0.7, 0.6], `#a9a69c`);
+            s.pole([x, y + alto, e], [x + sg * 5.2, y + 0.15, e * 2.1], 0.03, 0.03, CAB, 5);
+            s.box([x + sg * 5.2, y - 0.1, e * 2.1], [0.6, 0.7, 0.6], `#a9a69c`);
           }
           (s.box([x, y + alto + 0.02, 0], [0.3, 0.3, 2.2], OXI), s.box([x, y + alto - 0.36, 0], [0.12, 0.12, 1.6], ACE));
         }
         // rampa de acceso del lado del pueblo, con barandilla gris, y el aviso de cinco personas
-        for (const e of [-1, 1]) {
-          for (let i = 0; i <= 4; i++) s.pole([-0.4 - i * 1.15, -0.35, e * 0.82], [-0.4 - i * 1.15, 1, e * 0.82], 0.028, 0.028, GRI, 6);
-          for (const h of [0.35, 0.68, 1]) s.pole([-0.4, h, e * 0.82], [-5, h, e * 0.82], h === 1 ? 0.034 : 0.022, h === 1 ? 0.034 : 0.022, GRI, 6);
+        const R = (k) => (lv.colganteAlto?.(k) ?? C.a[1]) - C.a[1];
+        for (const [x0, sg] of [[0, -1], [L, 1]]) {
+          for (let i = 0; i < 19; i++) {
+            const x = x0 + sg * (0.13 + i * 0.26);
+            s.box([x, R(x) - 0.035, 0], [0.24, 0.05, 1.5], [`#9a6844`, `#a5714b`, `#8f5f3e`][i % 3], [0, 0, Math.atan2(R(x + 0.1) - R(x - 0.1), 0.2)]);
+          }
+          for (const e of [-1, 1]) {
+            const q = (k, h) => { const x = x0 + sg * (0.35 + k * 1.1); return [x, R(x) + h, e * (0.84 + k * 0.1)]; };
+            for (let k = 0; k <= 4; k++) s.pole(q(k, -0.3), q(k, 1), 0.028, 0.028, GRI, 6);
+            for (let k = 0; k < 4; k++) for (const h of [0.35, 0.68, 1]) s.pole(q(k, h), q(k + 1, h), h === 1 ? 0.034 : 0.022, h === 1 ? 0.034 : 0.022, GRI, 6);
+          }
         }
-        for (let i = 0; i < 18; i++) s.box([-0.2 - i * 0.27, -0.06 - i * 0.016, 0], [0.24, 0.05, 1.5], [`#9a6844`, `#a5714b`, `#8f5f3e`][i % 3]);
-        s.pole([-5.6, -0.4, 1.5], [-5.6, 1.7, 1.5], 0.05, 0.05, `#6b4a30`, 6);
+        s.pole([-5.9, -0.9, 2], [-5.9, 1.7, 2], 0.05, 0.05, `#6b4a30`, 6);
         const yaw = Math.atan2(-dz, dx),
           m = s.build(lit());
         (m.position.set(C.a[0], C.a[1], C.a[2]), (m.rotation.y = yaw), (m.castShadow = m.receiveShadow = !0), root.add(m));
         const c = cartel(0.95, 0.62, [[`Ponte colgante`, 0.22, 62], [`de Acevedo`, 0.42, 62], [`río Tamuxe`, 0.62, 40, `#3c7f8d`], [`Máximo 5 persoas`, 0.84, 44, `#a5361f`]], `#f3ecd9`, `#3a2f22`),
           g = new T.Group();
-        (g.position.copy(m.position), (g.rotation.y = yaw), c.position.set(-5.55, 1.35, 1.5), (c.rotation.y = -PI / 2), g.add(c), root.add(g));
+        (g.position.copy(m.position), (g.rotation.y = yaw), c.position.set(-5.96, 1.35, 2), (c.rotation.y = -PI / 2), g.add(c), root.add(g));
       }
 
       // ---- el Tamuxe: lámina de agua que corre

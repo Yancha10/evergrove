@@ -182,6 +182,32 @@ export const escenarios = [
       return `subió ${(p1.y - p0.y).toFixed(1)} m, avanzó ${recorrido.toFixed(1)} m y aterrizó`;
     },
   },
+  {
+    id: `pasarela-acevedo`,
+    nombre: `Cruzar la pasarela colgante de Acevedo, recto y torcido`,
+    async run(d) {
+      await ir(d, `colgante`);
+      const r = await d.evaluar(() => {
+        const lv = Evergrove.api.lv, C = lv.colgante(), L = Math.hypot(C.b[0] - C.a[0], C.b[2] - C.a[2]),
+          u = [(C.b[0] - C.a[0]) / L, (C.b[2] - C.a[2]) / L], n = [-u[1], u[0]],
+          P = (s, l) => [C.a[0] + u[0] * s + n[0] * l, C.a[2] + u[1] * s + n[1] * l], out = [];
+        for (const [s0, l0, s1, l1] of [[-8, 0, L + 8, 0], [L + 8, 0, -8, 0], [-7, 0.4, L + 7, -2.4], [L + 7, -1.6, -7, 1.6]]) {
+          lv.teleport(...P(s0, l0));
+          const [x, z] = P(s1, l1);
+          let llega = false;
+          for (let i = 0; i < 3000 && !llega; i++) {
+            const q = lv.player(), a = x - q.x, b = z - q.z, m = Math.hypot(a, b);
+            if (m < 1.4) llega = true;
+            else if (!lv.push((a / m) * 0.05, (b / m) * 0.05)) break;
+          }
+          out.push(llega);
+        }
+        return out;
+      });
+      ok(r.every(Boolean), `se queda parado: ${r.join()}`);
+      return `4 de 4 cruces de orilla a orilla`;
+    },
+  },
   ...[
     [`burgueira`, `Burgueira`],
     [`belesar`, `Belesar`],

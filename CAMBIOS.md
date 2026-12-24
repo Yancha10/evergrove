@@ -5,6 +5,8 @@ Cada vez que se publique algo, una línea aquí: `- HH:MM Título: qué cambia p
 de nadie y sin contar por dónde va la seguridad. `tools/build.mjs` lo mete en la app y avisa si falta el día de hoy.
 
 ## 2026-12-24
+- 11:45 Volar sin frenazos: se despega desde cualquier sitio y el vuelo salva laderas y puentes en vez de pararse.
+- 11:45 Arreglo de la pasarela colgante de Acevedo: se cruza andando aunque te tuerzas, en bici o corriendo, y se pasa por debajo.
 - 10:49 Este registro: todo lo que va cambiando, desde el primer día.
 - 10:47 Pasarela Colgante de Acevedo: en su sitio sobre el Tamuxe, se cruza andando y se comba.
 - 10:47 Acevedo: 62 edificios, calles, la PO-354, el río Tamuxe y el relieve de verdad. Todas las casas se visitan.
@@ -70,7 +72,7 @@ de nadie y sin contar por dónde va la seguridad. `tools/build.mjs` lo mete en l
 - 12:52 Neblina de madrugada en los llanos.
 - 12:40 Se sube por la escalera en todas las casas y en la iglesia.
 - 11:42 Cielo con estrellas fugaces y arcoíris; estanques con carpas.
-- 11:40 Taller del recuerdo: fotos, textos, nichos propios, viajero y bici.
+- 11:45 Taller del recuerdo: fotos, textos, nichos propios, viajero y bici.
 - 11:31 Hórreos de granito, humo en las chimeneas y gatos junto al fuego.
 - 11:10 Banda sonora nueva por zonas.
 - 11:08 Hormiguero, cuevas y fondo del mar con mucho más detalle.
