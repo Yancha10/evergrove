@@ -4,7 +4,7 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 
 ## Descansar solo en el panteón
 - `src/plugins/recuerdos-panteon.js` y `api.memorials.enPanteon`: un recuerdo con `nicho` no tiene lápida fuera ni sale en `spots()`. Se crea desde un hueco libre, desde uno de muestra o en «Dónde descansará»; uno de fuera se puede llevar dentro (sin vuelta).
-- Necesita `supabase/migrations/20261226100000_evergrove_panteon_elegir.sql`, **aún sin aplicar**. La página lo pregunta al arrancar (`eg_nicho_libre`) y, si el servidor no la tiene, no ofrece nada y todo sigue como antes.
+- Necesita `supabase/migrations/20261226100000_evergrove_panteon_elegir.sql`, aplicada el 25-12-2026. La página lo pregunta al arrancar (`eg_nicho_libre`) y, si el servidor no la tiene, no ofrece nada y todo sigue como antes.
 - Pruebas: escenario `panteon-elegir`, `nube.mjs` y el recorrido de Safari.
 
 ## Razas y aspecto

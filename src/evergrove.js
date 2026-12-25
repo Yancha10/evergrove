@@ -54314,6 +54314,9 @@ vec3 egCine(vec3 c){
   } catch {
     lR();
     let e = a(`section`, ``, `flat`);
+    // Sin 3D no arrancan los plugins, que son los que dan tamaño al buscador
+    let t = a(`style`);
+    ((t.textContent = `.flat .lv-especies{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px;margin:12px 0}.flat .lv-especie{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;margin:0;padding:8px 4px}.flat .lv-especie[aria-pressed=true]{outline:2px solid #1f5145}.flat .lv-especie img{width:44px;height:44px;border-radius:50%}`), document.head.append(t));
     (e.append(
       a(`h1`, `Recuerdos`),
       a(`p`, `La vista 3D necesita WebGL 2. Puedes abrir aquí las fichas ficticias sin conexión.`),
