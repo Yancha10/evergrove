@@ -32552,7 +32552,12 @@ void main() {
       r.fillText(e.length > 34 ? e.slice(0, 33) + `…` : e, 256, 58));
     let i = new lg(new Sh({ map: new a1(n), transparent: !0, depthWrite: !1, fog: !1 }));
     (i.scale.set(3.2, 0.6, 1), i.position.copy(t));
-    let a = 0;
+    let a = 0,
+      lvO = 0;
+    // las palabras que suben de un recuerdo no se plantan delante de la cámara: de cerca se apagan
+    i.onBeforeRender = (e, t, n) => {
+      i.material.opacity = lvO * d(3, 5.5, Math.hypot(n.position.x - i.position.x, n.position.y - i.position.y, n.position.z - i.position.z));
+    };
     return {
       sprite: i,
       tick(e) {
@@ -32560,8 +32565,8 @@ void main() {
           (a += e),
           (i.position.y += e * 0.25),
           (i.position.x += e * 0.15),
-          (i.material.opacity = a < 1 ? a : Math.max(0, 1 - (a - 4) / 2)),
-          a < 6
+          (lvO = i.material.opacity = a < 1 ? a : Math.max(0, 1 - (a - 4) / 2)),
+          a < 6 || (i.material.map.dispose(), i.material.dispose(), !1)
         );
       },
     };
@@ -33181,7 +33186,7 @@ vec2 alongWind() {
     E5 = t(() => {
       ((g5 = [`garland`, `nest`, `fountain`, `garden`, `stump`, `crystal`, `clay`, `moonstone`]),
         (_5 = [`temple`, `heart`, `statue`, `obelisk`, `angelwing`, `bed`]),
-        (v5 = [`stone`, `tree`, `bench`, `lantern`, ...g5, ..._5]),
+        (v5 = [`antigua`, `amor`, `guardian`, `stone`, `tree`, `bench`, `lantern`, ...g5, ..._5]),
         (y5 = [`toy`, `bone`, `feather`, `shell`, `float`]),
         [...y5],
         (b5 = {
@@ -33242,6 +33247,9 @@ vec2 alongWind() {
         }),
         (w5 = (e) => e.status === `published` && e.visibility === `public`),
         (T5 = {
+          antigua: `Piedra antigua con su figura`,
+          amor: `Corazón tallado con su figura`,
+          guardian: `Estatua con guirnalda`,
           stone: `Piedra con huella`,
           tree: `Árbol joven`,
           bench: `Banco con placa`,
@@ -34938,6 +34946,7 @@ vec2 alongWind() {
     }
   }
   function pS(e, t, n) {
+    let lvT3 = { Color: G, CanvasTexture: a1, MeshBasicMaterial: hg, Mesh: K, PlaneGeometry: u0 };
     let r = new W(),
       i = new Y(),
       a = new Y(),
@@ -34947,7 +34956,7 @@ vec2 alongWind() {
       d = [0, 0.69, 0.264],
       f = 1.23,
       p,
-      m = f7(i, a, t.design, s, t.species);
+      m = globalThis.Evergrove?.lapidas?.talla(lvT3, t.design, i, a, s, t.species, C9(t.species), t.name) ?? f7(i, a, t.design, s, t.species);
     if (m) ((d = m.label), (f = m.width), (p = m.medal));
     else if (t.design === `stone`) {
       (i.box([0, 0.093, 0], [1.74, 0.28, 0.87], u),
@@ -34991,7 +35000,7 @@ vec2 alongWind() {
         (d = [0, 0.69, 0.423]),
         (f = 0.831));
     else {
-      let e = a9(i, a, t.design);
+      let e = a9(i, a, t.design) ?? w7(i); // un tipo que esta versión no conoce no puede dejar el mundo a medias
       ((d = e.label), (f = e.width));
     }
     if (o.garden) p7(i, o.garden, o.bloom ?? 0.5, t.name.length * 131 + 7);
@@ -34999,14 +35008,14 @@ vec2 alongWind() {
     i.place([0, 0, 0]);
     let h = o.adorn ?? [];
     h.length && m7(i, a, h, s, t);
-    let g = t.design === `fountain` ? 1.013 : t.design === `clay` || t.design === `stump` ? 0.79 : 0.654;
+    let g = t.design === `fountain` ? 1.013 : t.design === `clay` || t.design === `stump` ? 0.79 : m?.oro ? 0.98 : 0.654;
     for (let [e, n] of t.offerings.slice(0, 12).entries()) aS(i, a, n, e, g);
     n && r.add(nS(i, t, n, p));
-    let _ = wx(t.name, f, t.design === `bench` ? 0.233 : 0.29, o.ink ?? `#3d2a23`);
+    let _ = m?.oro ? globalThis.Evergrove.lapidas.grabado(lvT3, t.name, f, m.grueso, o.ink === `#3d2a23` ? void 0 : o.ink) : wx(t.name, f, t.design === `bench` ? 0.233 : 0.29, o.ink ?? `#3d2a23`);
     if (
       (_.position.set(...d), r.add(i.build(e.lit), _), a.idx.length && r.add(a.build(e.glow, !1)), t.look && t.epitaph)
     ) {
-      let e = b7(t.epitaph, f * 0.95, 0.2, o.ink ?? `#4a3a2c`);
+      let e = b7(t.epitaph, f * (m?.oro ? 0.84 : 0.95), 0.2, o.ink ?? m?.frase ?? `#4a3a2c`);
       (e.position.set(d[0], d[1] - 0.2, d[2] + 0.005), t.design !== `bench` && d[1] > 0.4 && r.add(e));
     }
     return (
@@ -49027,7 +49036,12 @@ vec3 egCine(vec3 c){
         new d0(uC - 0.12, uC, 56).rotateX(-Math.PI / 2),
         new hg({ color: 0x9fe0a8, transparent: !0, opacity: 0.5, depthWrite: !1, side: 2 }),
       );
-    ((rr.position.y = 0.08), tr.add(nr, rr), (tr.visible = !1));
+    // flecha en el suelo: hacia dónde mirará la piedra
+    let lvGiro = 0,
+      lvMuestra, // la piedra que se ve mientras se elige sitio
+      lvFr = new K(new d1(0.34, 3).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2), rr.material);
+    (lvFr.position.set(0, 0.1, 1.05), tr.add(lvFr));
+    ((rr.position.y = 0.08), tr.add(nr, rr), (tr.name = `Elegir sitio`), (tr.visible = !1));
     let ir = new U(),
       lvPiezas = new Map();
     function ar() {
@@ -49062,6 +49076,7 @@ vec3 egCine(vec3 c){
       e && (f.space !== `earth` || f.inside || f.perch || f.lvDeck || p.active())
         ? i.warn(`Las lápidas se ponen al aire libre, caminando por el mundo.`)
         : ((Tn = e),
+          (lvGiro = 0),
           (tr.visible = e),
           e &&
             (f.bike && wi(!1),
@@ -49073,17 +49088,19 @@ vec3 egCine(vec3 c){
     }
     function sr() {
       if (!Tn) return;
-      (ir.copy(f.pos).addScaledVector(f.facing, 2.6),
-        (lvPq = null));
+      // delante y a un lado: justo enfrente la tapaba el propio paseante
+      (ir.set(f.pos.x + f.facing.x * 3.3 - f.facing.z * 1.35, 0, f.pos.z + f.facing.z * 3.3 + f.facing.x * 1.35), (lvPq = null));
+      lvMuestra || ((lvMuestra = pS(u, { name: ` `, species: `Perro`, design: `antigua`, epitaph: ``, look: { garden: `nada` }, offerings: [], photos: [], plot: `muestra` }, i.portrait)), tr.add(lvMuestra));
       // en un cementerio salta sola a la parcela libre más cercana
       let lvPc = lvParcelaEn(ir.x, ir.z, 3.2);
       lvPc && !lvParcelaCon(lvPc, Cn) && ((lvPq = lvPc), ir.set(lvPc.x, 0, lvPc.z));
       ((ir.y = z(ir.x, ir.z)),
         (En = mC(ir.x, ir.z, St.values(), Cn)),
         tr.position.copy(ir),
-        (tr.rotation.y = lvPq ? lvPq.yaw : Math.atan2(-f.facing.x, -f.facing.z)));
+        (tr.rotation.y = (lvPq ? lvPq.yaw : Math.atan2(-f.facing.x, -f.facing.z)) + lvGiro));
       let e = En ? 0xf08a7a : 0x9fe0a8;
       (nr.material.color.setHex(e), rr.material.color.setHex(e));
+      ((nr.visible = !!En), (lvMuestra.visible = !En));
     }
     async function cr() {
       let e = ir.clone(),
@@ -50569,6 +50586,7 @@ vec3 egCine(vec3 c){
           ground: (e, t) => (f.space === `earth` && !f.inside ? z(e, t) : 0),
           floor: () => (f.inside && f.lvFloor ? { stairs: !!f.lvFloor.stair, upstairs: !!R?.alto, attic: Ct === `alto`, church: Ct === `church` } : null),
           uniforms: () => u,
+          lapida: (e) => pS(u, e, i.portrait), // un memorial suelto, para vistas previas y pruebas
           cielo: () => lvSkyU(), // sol y colores del cielo, para que el agua los refleje
           // Mascota: piezas para dibujar el compañero desde un plugin (mismo estilo que el de siempre).
           pet: {
@@ -50765,6 +50783,14 @@ vec3 egCine(vec3 c){
             let r = Cn.find((t) => t.memorial.id === e);
             r && ((Cn = Cn.map((e) => (e === r ? { ...e, x: t, z: n, yaw: Number.isFinite(i) ? i : e.yaw } : e))), pC(Cn), ar());
           },
+          // Gira un recuerdo propio en su sitio, sin rehacer nada
+          turn(e, t) {
+            let n = Cn.find((t) => t.memorial.id === e);
+            if (!n || n.memorial.ajeno || !Number.isFinite(t)) return;
+            ((n.yaw = Math.atan2(Math.sin(t), Math.cos(t))), pC(Cn));
+            let r = lvPiezas.get(e);
+            r && ((r[0].rotation.y = n.yaw), r[3]?.forEach((e) => e.name === r[0].name && (e.rotation.y = n.yaw)));
+          },
           // Parcelas de un cementerio y quién descansa en cada una (null si está libre)
           verParcela: (e) => lvVerParcela(e),
           parcelas: (e) => lvParcelas(e).map((e) => ({ ...e, y: z(e.x, e.z), quien: lvParcelaCon(e, Cn) })),
@@ -50869,6 +50895,7 @@ vec3 egCine(vec3 c){
         },
         placeStone: () => or(),
         placingStone: () => Tn,
+        stoneTurn: (e) => void (Tn && (lvGiro += e)),
         riding: () => f.bike,
         altitude(e) {
           m = ho() ? 0 : v(e, -1, 1);
@@ -51963,14 +51990,14 @@ vec3 egCine(vec3 c){
     })),
     // Los de los tres cementerios: de ejemplo, para que nadie entre en un sitio vacío
     lvCF = [
-      [`burg-02`, `Canela`, `Perra`, `Ladrabas al panadero y luego le pedías un trozo.`, `heart`, `rosa`, 9],
-      [`burg-09`, `Moucho`, `Gato`, `Tenías una silla en cada casa de la aldea.`, `stone`, `granito`, 14],
+      [`burg-02`, `Canela`, `Perra`, `Ladrabas al panadero y luego le pedías un trozo.`, `amor`, `rosa`, 9],
+      [`burg-09`, `Moucho`, `Gato`, `Tenías una silla en cada casa de la aldea.`, `antigua`, `granito`, 14],
       [`burg-12`, `Trasno`, `Hurón`, `Aún aparecen calcetines donde los guardabas.`, `lantern`, `arenisca`, 6],
-      [`burg-15`, `Estrela`, `Perra`, `Subías al monte antes que el sol.`, `statue`, `marmol`, 13],
+      [`burg-15`, `Estrela`, `Perra`, `Subías al monte antes que el sol.`, `guardian`, `marmol`, 13],
       [`burg-18`, `Pinga`, `Coneja`, `Movías la nariz cuando llovía.`, `tree`, `arenisca`, 7],
       [`burg-23`, `Lúpulo`, `Perro`, `Guardabas la puerta y a todos los de dentro.`, `angelwing`, `marmol`, 12],
-      [`eiras-01`, `Mareiro`, `Perro`, `Volvías de la playa con media arena en el pelo.`, `statue`, `arenisca`, 13],
-      [`eiras-02`, `Noa`, `Gata`, `Dormías en la barca hasta que olía a pescado.`, `heart`, `marmol`, 15],
+      [`eiras-01`, `Mareiro`, `Perro`, `Volvías de la playa con media arena en el pelo.`, `antigua`, `arenisca`, 13],
+      [`eiras-02`, `Noa`, `Gata`, `Dormías en la barca hasta que olía a pescado.`, `amor`, `marmol`, 15],
       [`eiras-04`, `Anduriña`, `Canaria`, `Cantabas más fuerte cuando soplaba el nordés.`, `nest`, `arenisca`, 8],
       [`eiras-05`, `Curro`, `Perro`, `Ninguna pelota llegó entera al otro lado del río.`, `bench`, `granito`, 11],
       [`eiras-10`, `Xiana`, `Gata`, `Desde esta cuesta se ve tu ventana.`, `garden`, `rosa`, 16],
@@ -51978,7 +52005,7 @@ vec3 egCine(vec3 c){
       [`eiras-17`, `Rolda`, `Perra`, `Contabas a la familia cada noche antes de dormir.`, `temple`, `granito`, 14],
       [`belesar-01`, `Godello`, `Perro`, `En la vendimia llevabas tú la cuenta de los cestos.`, `stump`, `granito`, 12],
       [`belesar-02`, `Mencía`, `Gata`, `La sombra de la parra era tuya.`, `garland`, `rosa`, 15],
-      [`belesar-04`, `Socalco`, `Tortuga`, `Tardabas un verano en bajar al río.`, `stone`, `arenisca`, 27],
+      [`belesar-04`, `Socalco`, `Tortuga`, `Tardabas un verano en bajar al río.`, `guardian`, `arenisca`, 27],
       [`belesar-07`, `Ribeira`, `Perra`, `Esperabas la barca aunque no viniera nadie.`, `lantern`, `marmol`, 13],
     ].map(([e, t, n, r, i, a, o], s) => ({
       ...cF[1],
@@ -52534,6 +52561,18 @@ vec3 egCine(vec3 c){
       e.append(r));
   }
   var SF = [...v5];
+  // Taller: hacia dónde mira la piedra (0 es como se puso)
+  function lvGirador(e) {
+    let t = $?.memorials.spots().find((t) => t.id === e)?.yaw;
+    if (t === void 0) return [];
+    let n = a(`input`),
+      r = a(`label`, `Gírala`, `slider-pick`);
+    ((n.type = `range`), (n.min = `-180`), (n.max = `180`), (n.step = `5`), (n.value = `0`));
+    n.oninput = () => $.memorials.turn(e, t + (Number(n.value) * Math.PI) / 180);
+    n.onchange = () => globalThis.Evergrove?.bus?.emit(`recuerdo:girado`, { id: e });
+    r.append(n);
+    return [a(`h4`, `Hacia dónde mira`, `chip-title`), r];
+  }
   function CF(e, t, n, r) {
     let i = {
         ...e,
@@ -52598,6 +52637,7 @@ vec3 egCine(vec3 c){
             () => String(s().size ?? 1),
             (e) => (s().size = Number(e)),
           ),
+          ...lvGirador(i.id),
         ],
         Piedra: () => {
           let e = a(`div`, ``, `look-swatches big`);

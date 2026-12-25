@@ -154,6 +154,7 @@
       const restyle = api.memorials.restyle.bind(api.memorials);
       api.memorials.restyle = (m) => (restyle(m), encolar(m.id));
       E.bus.on(`recuerdo:creado`, ({ id }) => encolar(id));
+      E.bus.on(`recuerdo:girado`, ({ id }) => encolar(id));
 
       // ---------- Cargar ----------
       async function cargarMios() {

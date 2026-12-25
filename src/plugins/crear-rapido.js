@@ -17,6 +17,9 @@
       if (!R || !ui?.show || !api?.memorials?.add) return;
       const ESPECIES = [`Perro`, `Gato`, `Conejo`, `Pájaro`, `Hámster`, `Tortuga`, `Pez`, `Hurón`, `Caballo`, `Otro`];
       const FORMAS = [
+        [`antigua`, `Piedra antigua`],
+        [`amor`, `Corazón tallado`],
+        [`guardian`, `Estatua con guirnalda`],
         [`stone`, `Piedra con huella`],
         [`heart`, `Corazón`],
         [`statue`, `Estatua de su especie`],
@@ -39,7 +42,7 @@
       function crear(en) {
         const tope = R.cupo?.();
         if (tope) return ui.notify(tope);
-        const d = { name: ``, species: `Perro`, design: `stone`, material: `arenisca`, epitaph: ``, image: null, sitio: typeof en === `string` ? en : void 0 };
+        const d = { name: ``, species: `Perro`, design: `antigua`, material: `arenisca`, epitaph: ``, image: null, sitio: typeof en === `string` ? en : void 0 };
         let paso = 0;
         const pintar = () => {
           const c = ui.show(`Crear su recuerdo`);
@@ -148,6 +151,7 @@
           setTimeout(() => api.memorials.focus(id), 200);
           ui.notify(`El recuerdo de ${m.name} ya está aquí. Su estrella sube al cielo.`);
           E.bus.emit(`recuerdo:creado`, { id, memorial: api.memorials.get(id) });
+          sitio || setTimeout(() => E.girar?.(id, !0), 1200); // al aire libre: se puede girar en el momento
         }
         pintar();
       }

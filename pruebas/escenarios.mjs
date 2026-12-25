@@ -775,4 +775,75 @@ export const escenarios = [
       return n.join(`, `);
     },
   },
+  {
+    id: `lapidas-talladas`,
+    nombre: `Lápidas talladas: los tres modelos se levantan con todas las especies y piedras, y salen al crear`,
+    async run(d) {
+      const r = await d.evaluar(() => {
+        const E = Evergrove,
+          mal = [];
+        let max = 0,
+          n = 0;
+        const base = E.api.lv.lapida({ name: `Lúa`, species: `Perro`, design: `stone`, epitaph: `Hola`, look: { material: `granito` }, offerings: [], photos: [], plot: `x` });
+        const cuenta = (f) => { let m = 0; f.traverse((o) => o.geometry && m++); return m; };
+        for (const design of E.lapidas.modelos)
+          for (const [i, species] of [`Perro`, `Gata`, `Coneja`, `Canario`, `Pez`, `Tortuga`, `Hámster`, `Caballo`, `Iguana`].entries()) {
+            const f = E.api.lv.lapida({ name: i % 2 ? `Lúa` : `Maximiliano Fernández de la Vega`, species, design, epitaph: `Siempre a nuestro lado`, look: { material: [`arenisca`, `noche`, `jade`][i % 3] }, offerings: [], photos: [], plot: `x` });
+            n++;
+            max = Math.max(max, cuenta(f));
+            f.traverse((o) => { const p = o.geometry?.attributes?.position; if (p) for (let k = 0; k < p.count * 3; k++) if (!Number.isFinite(p.array[k])) { mal.push(design + species); break; } });
+          }
+        return { mal, n, max, base: cuenta(base) };
+      });
+      ok(!r.mal.length && r.n === 27, `geometría rota ${JSON.stringify(r)}`);
+      ok(r.max <= r.base, `gasta más piezas que la de siempre ${JSON.stringify(r)}`);
+      return `${r.n} lápidas, ${r.max} piezas como mucho (la de siempre, ${r.base})`;
+    },
+  },
+  {
+    id: `girar-lapida`,
+    nombre: `Girar la lápida: al elegir el sitio y cuando ya está puesta`,
+    async run(d) {
+      const mira = () =>
+        d.evaluar(() => {
+          let y = null;
+          Evergrove.api.lv.scene().traverse((e) => e.name === `Elegir sitio` && (y = e.rotation.y));
+          return { oculta: document.querySelector(`.lv-girar`).hidden, y };
+        });
+      const toca = (i, n) => d.evaluar(([i, n]) => { for (; n--; ) document.querySelectorAll(`.lv-gira`)[i].dispatchEvent(new MouseEvent(`click`, { bubbles: !0, detail: 0 })); }, [i, n]);
+      const r = { antes: (await mira()).oculta };
+      await d.evaluar(() => Evergrove.api.placeStone());
+      await d.esperar(1200);
+      const a = await mira();
+      r.eligiendo = !a.oculta;
+      await toca(1, 2);
+      await d.esperar(600);
+      r.giro = (await mira()).y - a.y;
+      await d.evaluar(() => Evergrove.api.placeStone());
+      await d.esperar(1200);
+      r.cancelada = (await mira()).oculta;
+      const q = await d.evaluar(() => {
+        const M = Evergrove.api.memorials,
+          id = M.add({ name: `Proba`, species: `Perro`, design: `antigua`, look: {} });
+        globalThis.__giros = 0;
+        Evergrove.bus.on(`recuerdo:girado`, (e) => e.id === id && globalThis.__giros++);
+        const y = M.spots().find((s) => s.id === id).yaw;
+        Evergrove.girar(id);
+        return { id, y };
+      });
+      await toca(0, 3);
+      await d.evaluar(() => new Promise((k) => setTimeout(k, 1000)));
+      const f = await d.evaluar((id) => {
+        const y = Evergrove.api.memorials.spots().find((s) => s.id === id).yaw;
+        [...document.querySelectorAll(`.lv-girar button`)].at(-1).click();
+        Evergrove.api.memorials.vecinos.drop(id);
+        return { y, avisos: globalThis.__giros, fin: document.querySelector(`.lv-girar`).hidden };
+      }, q.id);
+      Object.assign(r, { puesta: Math.atan2(Math.sin(f.y - q.y), Math.cos(f.y - q.y)), avisos: f.avisos, fin: f.fin });
+      ok(r.antes && r.eligiendo && r.cancelada && r.fin, `la barra no aparece o no se va ${JSON.stringify(r)}`);
+      ok(Math.abs(r.giro - Math.PI / 6) < 0.02, `la silueta no gira ${JSON.stringify(r)}`);
+      ok(Math.abs(r.puesta + Math.PI / 4) < 0.01 && r.avisos === 1, `la lápida puesta no gira bien ${JSON.stringify(r)}`);
+      return JSON.stringify(r);
+    },
+  },
 ];

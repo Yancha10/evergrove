@@ -6,6 +6,12 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - `menus.js` ya no reparte con columnas de CSS: Safari no respeta `break-inside` en las rejillas y partía las tarjetas. `corta()` mide las piezas y decide dónde acaba cada página; `clip-path` tapa lo de la siguiente.
 - `pruebas/menus-safari.py` recorre todas las ventanas en WebKitGTK y falla si algo sale cortado o encima de otra cosa.
 
+## Lápidas talladas y girar
+- `src/ext/lapidas.js` (`E.lapidas.talla`, `.grabado`): modelos `antigua`, `amor` y `guardian`. `pS` los llama antes que `f7`; las figuras salen de `C9(especie)`. Entre 6.000 y 7.000 triángulos y las mismas 5 piezas que `stone`. Un modelo desconocido se dibuja como `garland` en vez de fallar.
+- `api.lv.lapida(recuerdo)`: un memorial suelto para vistas previas. `src/plugins/girar-lapida.js` usa `api.stoneTurn(rad)` (eligiendo sitio) y `memorials.turn(id, yaw)`; avisa con `recuerdo:girado`, que guarda en la nube sin volver a pasar por revisión.
+- Seis recuerdos de ejemplo de los cementerios llevan ya los modelos nuevos.
+- Pruebas: `lapidas-talladas`, `girar-lapida`, y «Forma lapida» en `menus-safari.py`.
+
 ## Panteón redondo (el principal)
 - `src/ext/galeria.js` (`E.galeria`): `crea()` devuelve lo mismo que `ST` y el motor lo usa si `E.galeria.activa` (`panteon:redondo` en el aparato). En `evergrove.js`, busca `lvGal`. Se entra por «Más lugares» y se cambia desde la ventana del panteón (`cambia()`).
 - 84 columnas × 7 filas = 588 nichos: una malla y una textura. Detalle (retrato a 256, mascota dormida, vela) solo en las 3 columnas de delante. Los otros pisos son un anillo pintado.

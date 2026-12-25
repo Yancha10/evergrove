@@ -76,6 +76,7 @@ try:
     casos=[(b,(lambda a=a,b=b:AJ(a,b))) for a,b in [('Tu paseo','Cancionero'),('Tu paseo','Cuaderno de pesca'),('Tu paseo','Tus pasos'),('Copia y privacidad','Privacidad'),('Viajero','Jugar con mando'),('Viajero','Personalizar viajero')]]
     casos+=[('Ficha ejemplo',lambda:w.js("Evergrove.ui.card(Evergrove.api.memorials.parcelas('burgueira').find(p=>p.quien).quien,false)")),
      ('Ficha mia',lambda:w.js("const M=Evergrove.api.memorials,q=M.parcelas('eiras').find(p=>!p.quien);const id=M.add({name:'Brisa',species:'Perra',epitaph:'Siempre al sol.'},{x:q.x,z:q.z,yaw:q.yaw});Evergrove.ui.card(M.get(id),true)")),
+     ('Forma lapida',lambda:(w.js(AB,['Crear su recuerdo']),time.sleep(1),w.js("const d=document.querySelector('dialog[open]'),i=[...d.querySelectorAll('input')].find(e=>e.type!=='file'&&e.type!=='checkbox');i.value='Brisa';i.dispatchEvent(new Event('input',{bubbles:true}));[...d.querySelectorAll('button')].find(e=>e.textContent.trim()==='Siguiente').click()"))),
      ('Libro',lambda:w.js("Evergrove.cementerios.libro('burgueira')")),
      ('Panteon',lambda:(w.js("Evergrove.galeria.cambia(false);Evergrove.api.pantheon.enter({land:'oak',level:1})"),time.sleep(4),w.js(AB,['Panteón · buscar y pisos']))),
      ('Panteon redondo',lambda:(w.js("Evergrove.galeria.entra()"),time.sleep(4),w.js(AB,['Panteón · buscar y pisos'])))]
