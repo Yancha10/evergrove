@@ -2,6 +2,9 @@
 
 Resumen para probar y para quien siga trabajando en el código (ver también `LAVADO.md`).
 
+## Ver bien cada recuerdo
+- `lvAnteParcela` puntúa varios sitios delante de la parcela (muros por detrás y en medio, vecinos cerca) y `lvVerParcela` ajusta la cámara al hueco. `lvFrente`: a igual distancia manda el que se tiene delante. En `zz-sin-solapes.js`, `.lv-sobra` esconde el rótulo si el botón ya dice el nombre.
+
 ## Visita guiada, regalos y fechas
 - `src/ext/tarjeta.js`: `E.tarjeta.abrir({titulo, texto, botones, paso, sola})`, una tarjeta al pie, de una en una.
 - `src/plugins/visita-guiada.js`: sale si no hay nada guardado y no se llega por un enlace (`visita:hecha`).

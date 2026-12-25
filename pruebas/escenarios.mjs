@@ -644,7 +644,7 @@ export const escenarios = [
         const mal = await d.evaluar((k) => Evergrove.api.memorials.parcelas(k).filter((q) => {
           Evergrove.cementerios.ir(q);
           const p = Evergrove.player(), v = Math.hypot(q.x - p.x, q.z - p.z), a = (p.x - q.x) * Math.sin(q.yaw) + (p.z - q.z) * Math.cos(q.yaw);
-          return v > 3.9 || a < 1.2;
+          return v > 3.9 || a < 0.8;
         }).map((q) => q.id), k);
         ok(!mal.length, `${k}: no se llega bien a ${mal.join()}`);
       }

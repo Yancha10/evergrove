@@ -251,9 +251,9 @@
       }
       E.actions.add({
         id: `cementerio-libro`,
-        radius: 2.4,
+        radius: 3.4, // un metro de más en la distancia: si hay un recuerdo delante, manda el recuerdo
         label: `Ver quién descansa aquí`,
-        distance: (p) => (p.space !== `earth` || p.inside || p.deck ? 1 / 0 : Math.min(...CLAVES.map((k) => Math.hypot(DE[k].libro[0] - p.x, DE[k].libro[1] - p.z)))),
+        distance: (p) => (p.space !== `earth` || p.inside || p.deck ? 1 / 0 : 1 + Math.min(...CLAVES.map((k) => Math.hypot(DE[k].libro[0] - p.x, DE[k].libro[1] - p.z)))),
         run: () => {
           const p = E.player(),
             k = cual(p.x, p.z, 80);

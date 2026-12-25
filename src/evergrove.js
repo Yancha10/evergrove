@@ -38768,7 +38768,7 @@ vec2 alongWind() {
       };
     // separadas 3,7 m: en el mundo de todos cada recuerdo necesita ese hueco alrededor
     for (let e = 0; e < 7; e++) for (let n of [-1, 1]) t(n * 3.05, 2.6 + e * 3.7, -n, 0);
-    for (let e = 0; e < 6; e++) for (let n of [-1, 1]) t(n * 2.75, 32.2 + e * 3.8, 0, -1);
+    for (let e = 0; e < 6; e++) for (let n of [-1, 1]) t(n * 2.75, 33.6 + e * 3.7, 0, -1);
     for (let e = 0; e < 4; e++) for (let n of [-1, 1]) t(n * 2.75, 58.8 + e * 3.7, 0, -1);
     // As Eiras y Belesar: hileras en cada rellano, mirando a la puerta; la primera, de espaldas a su muro
     for (let k of [`eiras`, `belesar`]) {
@@ -49760,22 +49760,50 @@ vec3 egCine(vec3 c){
         fo(),
         po());
     }
+    // Entre dos recuerdos a la misma distancia cuenta el que se tiene delante, no el de la espalda
+    function lvFrente(e, t) {
+      let n = Math.hypot(e, t);
+      return n + (n > 0.3 ? 0.45 * (1 - (e * f.facing.x + t * f.facing.z) / n) : 0);
+    }
     // Dónde ponerse para ver una parcela del cementerio: delante, dentro del recinto y con sitio para los pies
     function lvAnteParcela(e) {
       let n = Math.sin(e.yaw),
         r = Math.cos(e.yaw),
         q = (e, t) => lvCemIn(e, t, -0.45) || lvCampoDe(e, t, -0.45),
         i;
-      for (let t of [3, 2.6, 2.2, 1.9])
-        for (let a of [0.7, -0.7, 1.7, -1.7, 0]) {
+      // de los sitios que valen, el que deja la cámara al aire y a los vecinos más lejos
+      let mejor = null,
+        nota = 1 / 0,
+        vecinos = lvParcelas().filter((t) => Math.hypot(t.x - e.x, t.z - e.z) > 0.6 && Math.hypot(t.x - e.x, t.z - e.z) < 9 && lvParcelaCon(t, Cn));
+      for (let t of [3, 2.6, 2.2, 1.9, 1.6, 1.3, 1])
+        for (let a of [0.7, -0.7, 1.7, -1.7, 2.3, -2.3, 2.8, -2.8, 0]) {
           let o = new U(e.x + n * t - r * a, 0, e.z + r * t + n * a);
-          if (((i ??= o), q(o.x, o.z) && Math.abs(z(o.x, o.z) - z(e.x, e.z)) < 0.4 && f.can(o))) return [o, new U(e.x - o.x, 0, e.z - o.z).normalize()];
+          i ??= o;
+          if (!(q(o.x, o.z) && Math.abs(z(o.x, o.z) - z(e.x, e.z)) < 0.4 && f.can(o))) continue;
+          let s = new U(e.x - o.x, 0, e.z - o.z),
+            c = s.length(),
+            l = (3 - t) * 0.6 + Math.abs(Math.abs(a) - 0.7) * 0.5 + (t < 1.9 && Math.abs(a) < 2 ? 9 : 0);
+          s.normalize();
+          for (let e of [0.4, 0.8, 1.2, 1.6]) for (let t of [-0.35, 0.35]) c - e > 1.2 && !f.can(new U(o.x + s.x * e + s.z * t, 0, o.z + s.z * e - s.x * t)) && (l += 3); // un muro en medio
+          for (let e = 0.4; e < 3.9; e += 0.3) for (let t of [-0.5, 0, 0.5]) f.can(new U(o.x - s.x * e + s.z * t, 0, o.z - s.z * e - s.x * t)) || (l += 2.4 - e * 0.4);
+          for (let e of vecinos) {
+            let t = Math.hypot(e.x - o.x, e.z - o.z);
+            t < c + 0.5 && (l += 2 * (c + 0.5 - t));
+            // que no quede ninguno entre la cámara y el paseante
+            Math.hypot(e.x - (o.x - s.x * 2.2), e.z - (o.z - s.z * 2.2)) < 1.1 && (l += 2);
+          }
+          l < nota && ((nota = l), (mejor = [o, s]));
         }
+      if (mejor) return mejor;
       return [i, new U(-n, 0, -r)];
     }
     // algo desde arriba, para ver por encima de los recuerdos de la hilera de atrás
     function lvVerParcela(e) {
-      (ao(`earth`, ...lvAnteParcela(e)), (f.pitch = 0.55), (f.distance = f.currentDistance = 4.4), f.camera(1, !0));
+      let [t, n] = lvAnteParcela(e),
+        r = 1.2;
+      // la cámara, hasta donde haya sitio detrás; si es poco, más alta
+      for (; r < 3.75 && f.can(new U(t.x - n.x * (r + 0.45), 0, t.z - n.z * (r + 0.45))); r += 0.25);
+      (ao(`earth`, t, n), (f.pitch = r < 2.6 ? 0.75 : 0.55), (f.distance = f.currentDistance = Math.max(2.6, r / Math.cos(f.pitch))), f.camera(1, !0));
     }
     function oo(e) {
       if ((V?.close(), (f.lvDeck = void 0), typeof e == `object`)) {
@@ -50087,7 +50115,7 @@ vec3 egCine(vec3 c){
         for (let e of Cn)
           Math.abs(e.x - n) < 4 &&
             Math.abs(e.z - r) < 4 &&
-            a(Math.hypot(e.x - n, e.z - r), 3.6, `Recordar a ` + e.memorial.name, () => i.show(e.memorial), e.memorial);
+            a(lvFrente(e.x - n, e.z - r), 3.6, `Recordar a ` + e.memorial.name, () => i.show(e.memorial), e.memorial);
         if (f.perch) {
           let e = f.perch;
           (a(Math.hypot(n - e.x, r - e.z), 1.3, `Tocar la campana`, () => {
@@ -50145,7 +50173,7 @@ vec3 egCine(vec3 c){
             !dt(t.region) &&
             he(e) &&
             a(
-              Math.hypot(t.anchor[0] - n, t.anchor[2] - r),
+              lvFrente(t.anchor[0] - n, t.anchor[2] - r),
               3.96,
               `Recordar a ` + e.name,
               () => (F ? i.show(e) : ea(e, new U(t.anchor[0], t.anchor[1] + 1.1, t.anchor[2]))),

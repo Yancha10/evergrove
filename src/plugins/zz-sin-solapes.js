@@ -20,6 +20,7 @@
         body = document.body;
       const css = document.createElement(`style`);
       css.textContent = `
+body.lv-movil .inscription.lv-sobra{visibility:hidden!important}
 body.lv-movil .lv-sin-hueco{visibility:hidden!important}
 body.lv-movil.lv-panel .rail,body.lv-movil.lv-panel .action,body.lv-movil.lv-panel .inscription{visibility:hidden!important;pointer-events:none!important}
 body.lv-movil.lv-panel .rail *{pointer-events:none!important}
@@ -116,6 +117,8 @@ html:not(.lv-mano-d):not(.lv-mano-i) body.lv-movil .rail-left{flex-flow:row wrap
           aviso = [...main.children].find((e) => e.classList.contains(`notice`)),
           carga = avisoCarga(),
           chat = q(`.lv-chat`);
+        // Delante de una lápida, su nombre ya está en la piedra y en el botón: el rótulo solo la taparía
+        rotulo?.classList.toggle(`lv-sobra`, !!visible(accion) && !!rotulo.querySelector(`h2,h3,strong,b`)?.textContent && accion.textContent.includes(rotulo.querySelector(`h2,h3,strong,b`).textContent));
         const flot = [accion, chat, aviso, carga, rotulo].filter(Boolean);
         const f = [innerWidth, innerHeight, ...fijos.map((r) => `${r.left | 0},${r.top | 0},${r.width | 0},${r.height | 0}`), ...flot.map((e) => (e.hidden ? `-` : e.textContent.length + `:` + e.childElementCount + (e === chat ? e.scrollHeight : ``))), !!amigos, !!tarjeta].join(`|`);
         if (!forzar && f === firma) return;

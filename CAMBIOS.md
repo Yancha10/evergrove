@@ -5,6 +5,9 @@ Cada vez que se publique algo, una línea aquí: `- HH:MM Título: qué cambia p
 de nadie y sin contar por dónde va la seguridad. `tools/build.mjs` lo mete en la app y avisa si falta el día de hoy.
 
 ## 2026-12-25
+- 01:00 Al ir a ver un recuerdo en un cementerio, la cámara busca sitio: ya no se mete en los muros y la lápida se ve entera.
+- 01:00 En el móvil, el rótulo con el nombre ya no tapa la lápida que tienes delante.
+- 01:00 Entre dos recuerdos cercanos, el botón ofrece el que estás mirando, no el de la espalda.
 - 00:23 Visita guiada: la primera vez que alguien entra, un paseo de un minuto le enseña qué es Evergrove y cómo crear su recuerdo. Se puede saltar, y repetir desde Ajustes.
 - 00:23 Se puede dejar una flor, una vela, una estrella, un hueso o una pluma en cualquier memorial, y se ve delante de su piedra durante una semana.
 - 00:23 Al volver, una tarjeta cuenta lo que le han dejado a tu mascota mientras no estabas, con un botón para ir a verla.
