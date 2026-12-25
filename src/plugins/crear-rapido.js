@@ -1,9 +1,10 @@
 // Plugin: crear su recuerdo en dos minutos
 // ------------------------------------------------------------------------------
-// Un botón «Crear su recuerdo» abre tres pasos cortos, pensados para el móvil:
+// Un botón «Crear su recuerdo» abre unos pasos cortos, pensados para el móvil:
 //   1. su foto (opcional), su nombre y qué animal era;
-//   2. la forma y la piedra, con botones grandes;
-//   3. unas palabras (opcional) y listo.
+//   2. su raza y 3. cómo es: ojos, colores, cuerpo (opcional, src/plugins/raza-elegir.js);
+//   4. la forma y la piedra, con botones grandes;
+//   5. unas palabras (opcional) y listo.
 // El recuerdo se coloca solo en un sitio libre cerca de ti (no hace falta andar ni
 // apuntar), sube su estrella y después se puede seguir con el taller si se quiere.
 // ------------------------------------------------------------------------------
@@ -42,11 +43,26 @@
       function crear(en) {
         const tope = R.cupo?.();
         if (tope) return ui.notify(tope);
-        const d = { name: ``, species: `Perro`, design: `antigua`, material: `arenisca`, epitaph: ``, image: null, sitio: typeof en === `string` ? en : void 0 };
-        let paso = 0;
+        const d = { name: ``, species: `Perro`, design: `antigua`, material: `arenisca`, epitaph: ``, image: null, breed: ``, aspecto: null, sitio: typeof en === `string` ? en : void 0 };
+        const RZ = E.elegirRaza;
+        let paso = 0; // 0 nombre · 1 raza · 2 cómo es · 3 lápida · 4 palabras
+        const pasos = () => [0, ...(RZ ? (RZ.figura(d) ? [1, 2] : [1]) : []), 3, 4];
+        const ve = (da) => {
+          const l = pasos();
+          ((paso = l[l.indexOf(paso) + da]), pintar());
+        };
         // Arriba, su lápida de verdad, que cambia con cada cosa que se elige; abajo, un paso cada vez
-        const memo = () => ({ name: d.name.trim() || `Su nombre`, species: d.species, design: d.design, epitaph: d.epitaph.trim() || `Siempre a nuestro lado`, image: d.image, look: { material: d.material, garden: `nada` } });
+        // Sin foto, su figura (si se ha elegido) le hace de retrato, ya en la muestra
+        let dibujo = [``, null];
+        const suFigura = () => {
+          const k = d.aspecto ? JSON.stringify([d.breed, d.aspecto]) : ``;
+          k !== dibujo[0] && (dibujo = [k, k ? (E.elegirRaza?.retrato(d) ?? null) : null]);
+          return dibujo[1];
+        };
+        const memo = () => ({ name: d.name.trim() || `Su nombre`, species: d.species, design: d.design, epitaph: d.epitaph.trim() || `Siempre a nuestro lado`, image: d.image ?? suFigura(), look: { material: d.material, garden: `nada` } });
         let obra = null,
+          lapida = null,
+          figura = null,
           reloj = 0;
         const cambia = (ya) => {
           clearTimeout(reloj);
@@ -61,8 +77,12 @@
           const v = document.createElement(`canvas`);
           (v.setAttribute(`role`, `img`), v.setAttribute(`aria-label`, `Así va quedando su lápida`), marco.append(v));
           s.closest(`dialog`)?.classList.add(`lv-noche`);
+          lapida = v;
           obra = E.memorial3d.escena(v, E.memorial3d.limpio(memo()), { siempre: !0, velas: 2, flores: 3 });
         }
+        // En los pasos de su raza, arriba sale su figura en vez de la piedra
+        const cf = ui.el(`canvas`);
+        (cf.setAttribute(`role`, `img`), cf.setAttribute(`aria-label`, `Su figura`), (cf.hidden = !0), marco.append(cf));
         const uno = (lista, vale, hace, cl, dentro) => {
           const g = ui.el(`div`, ``, cl);
           for (const [k, t, x] of lista) {
@@ -79,7 +99,10 @@
         const pintar = () => {
           const c = lado,
             steps = ui.el(`div`, ``, `lv-steps`);
-          for (let i = 0; i < 3; i++) steps.append(ui.el(`i`, ``, i <= paso ? `on` : ``));
+          for (const i of pasos()) steps.append(ui.el(`i`, ``, i <= paso ? `on` : ``));
+          steps.style.gridTemplateColumns = `repeat(${steps.children.length},1fr)`;
+          const suya = (paso === 1 || paso === 2) && RZ.figura(d);
+          ((cf.hidden = !suya), lapida && (lapida.hidden = suya), paso === 3 && cambia(!0), suya && ((figura ??= RZ.escena(cf, d)), figura.cambia()));
           c.replaceChildren(steps);
           if (paso === 0) {
             const name = ui.el(`input`);
@@ -95,7 +118,7 @@
             c.append(
               ui.el(`h4`, `Su nombre`, `chip-title`),
               name,
-              uno(ESPECIES.map((e) => [e, e]), () => d.species, (k) => ((d.species = k), cambia(!0)), `lv-crea-especies`, (b, k) => {
+              uno(ESPECIES.map((e) => [e, e]), () => d.species, (k) => (k !== d.species && ((d.breed = ``), (d.aspecto = null)), (d.species = k), cambia(!0)), `lv-crea-especies`, (b, k) => {
                 const g = ui.el(`img`);
                 ((g.alt = ``), (g.src = api.lv.dibujo(k)), b.prepend(g));
               }),
@@ -103,11 +126,17 @@
                 foto,
                 ui.button(`Siguiente`, () => {
                   if (!d.name.trim()) return (ui.notify(`Escribe su nombre para seguir.`), name.focus());
-                  ((paso = 1), pintar());
+                  ve(1);
                 }, undefined, `primary`),
               ),
             );
           } else if (paso === 1) {
+            RZ.raza(c, d, () => figura?.cambia());
+            c.append(pie(ui.button(`Atrás`, () => ve(-1), undefined, `line`), ui.button(`Siguiente`, () => ve(1), undefined, `primary`)));
+          } else if (paso === 2) {
+            RZ.detalles(c, d, () => figura?.cambia(), (a) => figura?.mira(a));
+            c.append(pie(ui.button(`Atrás`, () => ve(-1), undefined, `line`), ui.button(`Siguiente`, () => ve(1), undefined, `primary`)));
+          } else if (paso === 3) {
             c.append(
               ui.el(`h4`, `Su forma`, `chip-title`),
               uno(FORMAS, () => d.design, (k) => ((d.design = k), cambia(!0)), `lv-crea-formas`, (b, k) => {
@@ -119,7 +148,7 @@
                 const m = ui.el(`i`);
                 ((m.style.background = col), b.prepend(m));
               }),
-              pie(ui.button(`Atrás`, () => ((paso = 0), pintar()), undefined, `line`), ui.button(`Siguiente`, () => ((paso = 2), pintar()), undefined, `primary`)),
+              pie(ui.button(`Atrás`, () => ve(-1), undefined, `line`), ui.button(`Siguiente`, () => ve(1), undefined, `primary`)),
             );
           } else {
             const w = ui.el(`input`);
@@ -133,7 +162,7 @@
               d.sitio ??= C.cercano();
               (c.append(ui.el(`h4`, `Dónde descansará`, `chip-title`), uno([...Object.entries(C.cortos), [`aqui`, `Donde estoy`]], () => d.sitio, (k) => ((d.sitio = k), texto()), `lv-crea-sitios`), nota), texto());
             }
-            c.append(pie(ui.button(`Atrás`, () => ((paso = 1), pintar()), undefined, `line`), ui.button(`Crear su recuerdo`, hecho, undefined, `primary`)));
+            c.append(pie(ui.button(`Atrás`, () => ve(-1), undefined, `line`), ui.button(`Crear su recuerdo`, hecho, undefined, `primary`)));
           }
           E.menusApi?.reparte();
         };
@@ -152,8 +181,15 @@
             epitaph: d.epitaph.trim(),
             design: d.design,
             look: { material: d.material, garden: `silvestres`, bloom: 0.5 },
+            ...(d.breed ? { breed: d.breed } : {}),
+            ...(d.aspecto ? { aspecto: d.aspecto } : {}),
             ...(d.image ? { image: d.image, photos: [d.image] } : {}),
           };
+          // Sin foto, pero con su raza o su aspecto elegidos: su figura le hace de retrato
+          if (!m.image && d.aspecto) {
+            const r = suFigura();
+            r && ((m.image = r), (m.dibujada = !0));
+          }
           let sitio = null;
           if (cem) {
             yendo = !0;

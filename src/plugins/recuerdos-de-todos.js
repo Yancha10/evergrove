@@ -53,7 +53,7 @@
       // Lo que llega de fuera se queda en textos cortos y formas conocidas
       const txt = (v, n) => (typeof v === `string` ? v.slice(0, n) : ``);
       const foto = (u) => (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u ?? ``) ? u : null);
-      const limpio = (d) => ({ ...d, name: txt(d?.name, 60) || `Sin nombre`, species: txt(d?.species, 40) || `Perro`, epitaph: txt(d?.epitaph, 400), born: txt(d?.born, 10) || null, died: txt(d?.died, 10) || null });
+      const limpio = (d) => ({ ...d, name: txt(d?.name, 60) || `Sin nombre`, species: txt(d?.species, 40) || `Perro`, breed: txt(d?.breed, 60) || void 0, epitaph: txt(d?.epitaph, 400), born: txt(d?.born, 10) || null, died: txt(d?.died, 10) || null });
 
       // ---------- En el mundo ----------
       const RADIO = 160,

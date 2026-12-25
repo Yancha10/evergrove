@@ -62,7 +62,7 @@
           }
           ((g.fillStyle = `#2f2a26`), (g.textAlign = `center`), (g.font = `600 104px Georgia, serif`), g.fillText(m.name, 600, 900, 1040));
           const years = [m.born?.slice(0, 4), m.died?.slice(0, 4)].filter(Boolean).join(` – `);
-          ((g.font = `44px Georgia, serif`), (g.fillStyle = `#6b5d52`), g.fillText(m.species + (years ? ` · ` + years : ``), 600, 975, 1040));
+          ((g.font = `44px Georgia, serif`), (g.fillStyle = `#6b5d52`), g.fillText((E.razas?.texto(m) ?? m.species) + (years ? ` · ` + years : ``), 600, 975, 1040));
           m.epitaph && ((g.font = `italic 50px Georgia, serif`), (g.fillStyle = `#3a2f2a`), g.fillText(`«${m.epitaph}»`, 600, 1080, 1040));
           const q = R.qr(link, 10, 2);
           q && (g.drawImage(q, 600 - 230, 1160, 460, 460), (g.font = `34px Georgia, serif`), (g.fillStyle = `#6b5d52`), g.fillText(`Escanéalo para visitar su rincón en Evergrove`, 600, 1680, 1040));

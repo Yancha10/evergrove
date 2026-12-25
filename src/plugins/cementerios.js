@@ -240,7 +240,7 @@
           const l = ui.el(`div`, ``, `lv-otras-l`);
           for (const p of con) {
             const b = ui.button(p.quien.name, () => ir(p), undefined, `line`);
-            b.append(ui.el(`small`, p.quien.species));
+            b.append(ui.el(`small`, E.razas?.texto(p.quien) ?? p.quien.species));
             l.append(b);
           }
           con.length && caja.append(ui.el(`h3`, `Ir a verlo`), l);

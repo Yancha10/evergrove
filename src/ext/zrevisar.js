@@ -135,7 +135,7 @@
     const d = f.data ?? {},
       a = el(`article`);
     const anos = [d.born, d.died].filter(Boolean).map((x) => String(x).slice(0, 4)).join(` – `);
-    a.append(el(`h2`, d.name || `Sin nombre`), el(`p`, [d.species, d.nickname && `«${d.nickname}»`, anos].filter(Boolean).join(` · `), `m`));
+    a.append(el(`h2`, d.name || `Sin nombre`), el(`p`, [E.razas?.texto(d) ?? d.species, d.nickname && `«${d.nickname}»`, anos].filter(Boolean).join(` · `), `m`));
     if (f.avisos?.length) a.append(el(`p`, `Avisos: ` + f.avisos.map((x) => x || `sin motivo`).join(`, `), `av`));
     if (f.nota) a.append(el(`p`, `Nota enviada: ` + f.nota, `m`));
     const fotos = el(`div`, null, `fotos`);
@@ -161,12 +161,12 @@
     }
     rutas.length || d.thumb ? a.append(fotos) : a.append(el(`p`, `Sin fotos.`, `m`));
     // Todo el texto que verá la gente, sea cual sea el campo
-    const vistos = new Set([`name`, `species`, `nickname`, `born`, `died`, `image`, `photos`, `sound`, `thumb`, `id`, `role`]);
+    const vistos = new Set([`name`, `species`, `nickname`, `born`, `died`, `image`, `photos`, `sound`, `thumb`, `id`, `role`, `breed`]);
     const textos = [];
     (function mira(o, prof) {
       for (const [k, v] of Object.entries(o ?? {})) {
         if (prof === 0 && vistos.has(k)) continue;
-        if (k === `photo`) continue;
+        if (k === `photo` || /^#[0-9a-f]{6}$/i.test(v)) continue; // fotos (ya se ven) y colores
         if (typeof v === `string` && /\p{L}.*\s|\d{6,}|[@/]|.{16,}/u.test(v)) textos.push(v);
         else if (v && typeof v === `object` && prof < 4) mira(v, prof + 1);
       }

@@ -18,15 +18,23 @@
   // ---------- Opciones ----------
   const TAMANOS = [`Muy pequeño`, `Pequeño`, `Mediano`, `Grande`, `Muy grande`];
   const ESCALA = [0.72, 0.86, 1, 1.16, 1.34];
-  const COMPLEXION = { esbelto: [`Esbelto`, 0.86], normal: [`Normal`, 1], robusto: [`Robusto`, 1.16] };
-  const PELO = { corto: `Corto`, medio: `Medio`, largo: `Largo`, rizado: `Rizado` };
+  const COMPLEXION = { esbelto: [`Esbelto`, 0.86], normal: [`Normal`, 1], robusto: [`Robusto`, 1.16], alargado: [`Alargado`, 0.95] };
+  const PELO = { corto: `Corto`, medio: `Medio`, largo: `Largo`, rizado: `Rizado`, sin: `Sin pelo` };
+  const HOCICO = { corto: `Chato`, normal: `Normal`, largo: `Largo` };
+  const PATAS = { cortas: [`Cortas`, 0.55], normales: [`Normales`, 1], largas: [`Largas`, 1.22] };
+  // Lo que hace que sea él y no otro
+  const DETALLES = { canas: `Canas en el hocico`, lengua: `Lengua fuera`, oreja: `Una oreja caída`, tres: `Tres patitas`, tuerto: `Un ojito cerrado`, lunar: `Lunar en la nariz` };
   const OJOS = {
     oscuros: [`Oscuros`, `#332436`],
     marrones: [`Marrones`, `#6b4026`],
+    avellana: [`Avellana`, `#8f7d3e`],
     ambar: [`Ámbar`, `#c98a2b`],
     verdes: [`Verdes`, `#6e9a3e`],
-    azules: [`Azules`, `#5b8fc9`],
-    distintos: [`Uno de cada color`, `#5b8fc9`, `#c98a2b`],
+    azules: [`Azules`, `#6fb1ea`],
+    amarillos: [`Amarillos`, `#e3c23a`],
+    cobre: [`Cobre`, `#c4622a`],
+    grises: [`Grises`, `#9aa7b4`],
+    rosados: [`Rosados`, `#d9717b`],
   };
   const COLLAR = {
     ninguno: [`Sin collar`, null],
@@ -48,8 +56,17 @@
     montura: `Lomo oscuro`,
     atigrado: `Atigrado`,
     tricolor: `Tricolor`,
+    cebra: `Rayas de cebra`,
     mejillas: `Mejillas de color`,
     rayas: `Rayas`,
+    husky: `Máscara de husky`,
+    fuego: `Marcas de fuego`,
+    merle: `Merle`,
+    moteado: `Moteado`,
+    hocico: `Hocico oscuro`,
+    puntos: `Puntas oscuras`,
+    carey: `Carey`,
+    mitad: `Mitad y mitad`,
   };
   // Colores por defecto parecidos a la figura de siempre de cada especie.
   const ESPECIES = {
@@ -58,15 +75,15 @@
       scale: 1,
       ears: { caidas: `Caídas`, erguidas: `De punta`, semi: `Dobladas en la punta`, largas: `Largas y caídas` },
       tails: { larga: `Larga`, enroscada: `Enroscada`, corta: `Corta`, plumero: `De plumero`, sin: `Sin cola` },
-      patterns: [`liso`, `pecho`, `calcetines`, `cara`, `antifaz`, `parche`, `manchas`, `montura`, `tricolor`],
+      patterns: [`liso`, `pecho`, `calcetines`, `cara`, `antifaz`, `parche`, `manchas`, `montura`, `tricolor`, `husky`, `fuego`, `merle`, `moteado`, `atigrado`, `puntos`, `hocico`],
       d: { ears: `caidas`, tail: `larga`, pattern: `pecho`, colors: [`#c38146`, `#77402c`, `#fff0cb`], earsPatch: !0, collar: `rojo` },
     },
     gato: {
       name: `Gato`,
       scale: 0.81,
       ears: { erguidas: `De punta`, dobladas: `Dobladas`, grandes: `Grandes`, penachos: `Con penachos` },
-      tails: { larga: `Larga`, tupida: `Tupida`, corta: `Corta` },
-      patterns: [`liso`, `pecho`, `calcetines`, `cara`, `antifaz`, `parche`, `manchas`, `atigrado`, `tricolor`],
+      tails: { larga: `Larga`, tupida: `Tupida`, corta: `Corta`, sin: `Sin cola` },
+      patterns: [`liso`, `pecho`, `calcetines`, `cara`, `antifaz`, `parche`, `manchas`, `atigrado`, `tricolor`, `puntos`, `carey`, `moteado`, `merle`],
       d: { ears: `erguidas`, tail: `larga`, pattern: `pecho`, colors: [`#545468`, `#2f2f3d`, `#fff0cb`], collar: `turquesa` },
     },
     conejo: {
@@ -74,15 +91,15 @@
       scale: 0.74,
       ears: { erguidas: `De punta`, caidas: `Caídas (belier)`, cortas: `Cortas` },
       tails: { pompon: `Pompón` },
-      patterns: [`liso`, `pecho`, `calcetines`, `cara`, `parche`, `manchas`, `montura`],
+      patterns: [`liso`, `pecho`, `calcetines`, `cara`, `parche`, `manchas`, `montura`, `antifaz`, `mitad`, `puntos`, `carey`, `moteado`, `fuego`],
       d: { ears: `erguidas`, tail: `pompon`, pattern: `pecho`, colors: [`#f2d7b2`, `#a77a55`, `#fff0cb`], collar: `rojo` },
     },
     roedor: {
       name: `Hámster o cobaya`,
       scale: 0.62,
       ears: { redondas: `Redondas`, pequenas: `Pequeñas` },
-      tails: { fina: `Fina`, sin: `Sin cola` },
-      patterns: [`liso`, `pecho`, `cara`, `parche`, `manchas`, `montura`, `tricolor`],
+      tails: { fina: `Fina`, tupida: `Tupida`, sin: `Sin cola` },
+      patterns: [`liso`, `pecho`, `cara`, `parche`, `manchas`, `montura`, `tricolor`, `antifaz`, `mitad`, `puntos`, `moteado`, `atigrado`],
       d: { ears: `redondas`, tail: `fina`, pattern: `pecho`, colors: [`#aa856f`, `#6e5243`, `#fff0cb`], collar: `ninguno` },
     },
     huron: {
@@ -90,15 +107,15 @@
       scale: 0.72,
       ears: { redondas: `Redondas` },
       tails: { larga: `Larga`, tupida: `Tupida` },
-      patterns: [`liso`, `pecho`, `antifaz`, `cara`, `calcetines`, `manchas`],
+      patterns: [`liso`, `pecho`, `antifaz`, `cara`, `calcetines`, `manchas`, `puntos`],
       d: { ears: `redondas`, tail: `tupida`, pattern: `antifaz`, colors: [`#9b7a5f`, `#3e3029`, `#f3e6cf`], collar: `ninguno` },
     },
     caballo: {
       name: `Caballo o poni`,
       scale: 0.95,
-      ears: { erguidas: `De punta` },
+      ears: { erguidas: `De punta`, largas: `Largas (burro)` },
       tails: { larga: `Larga`, corta: `Corta` },
-      patterns: [`liso`, `cara`, `calcetines`, `manchas`, `montura`, `tricolor`],
+      patterns: [`liso`, `cara`, `calcetines`, `manchas`, `montura`, `tricolor`, `pecho`, `puntos`, `moteado`, `cebra`],
       d: { ears: `erguidas`, tail: `larga`, pattern: `cara`, colors: [`#8b5a3c`, `#3b2a22`, `#f4ead6`], earsPatch: !1, collar: `ninguno` },
     },
     pajaro: {
@@ -116,8 +133,8 @@
       scale: 1,
       ears: { cortas: `Aletas cortas`, velo: `Aletas de velo` },
       tails: { abanico: `De abanico`, velo: `De velo`, horquilla: `En horquilla` },
-      patterns: [`liso`, `pecho`, `manchas`, `rayas`],
-      colorNames: [`Cuerpo`, `Aletas`, `Vientre`],
+      patterns: [`liso`, `pecho`, `manchas`, `rayas`, `moteado`],
+      colorNames: [`Cuerpo`, `Aletas y dibujo`, `Vientre`],
       patternNames: { pecho: `Vientre claro` },
       d: { ears: `cortas`, tail: `abanico`, pattern: `pecho`, colors: [`#ff9942`, `#dd6841`, `#fff0cb`], collar: `ninguno` },
     },
@@ -344,6 +361,10 @@
       colors: [...S.d.colors],
       earsPatch: !!S.d.earsPatch,
       eyes: `oscuros`,
+      eye2: ``, // el otro ojo, si es de otro color
+      muzzle: `normal`,
+      legs: `normales`,
+      marks: [],
       collar: S.d.collar,
     };
   }
@@ -365,13 +386,19 @@
       pattern: S.patterns.includes(o.pattern) ? o.pattern : d.pattern,
       colors: [0, 1, 2].map((i) => okHex(c[i], d.colors[i])),
       earsPatch: !!o.earsPatch,
-      eyes: OJOS[o.eyes] ? o.eyes : `oscuros`,
+      // «distintos» es de antes de poder elegir cada ojo
+      eyes: o.eyes === `distintos` ? `azules` : OJOS[o.eyes] ? o.eyes : `oscuros`,
+      eye2: o.eyes === `distintos` ? `ambar` : OJOS[o.eye2] && o.eye2 !== `distintos` && o.eye2 !== o.eyes ? o.eye2 : ``,
+      muzzle: HOCICO[o.muzzle] ? o.muzzle : `normal`,
+      legs: PATAS[o.legs] ? o.legs : `normales`,
+      marks: Array.isArray(o.marks) ? Object.keys(DETALLES).filter((k) => o.marks.includes(k)) : [],
       collar: COLLAR[o.collar] ? o.collar : d.collar,
     };
   }
   const load = (m) => {
     const o = m?.id ? E.storage.get(key(m.id), null) : null;
-    return o ? clean(o, m) : null;
+    if (o) return clean(o, m);
+    return m?.aspecto && typeof m.aspecto === `object` ? clean(m.aspecto, m) : null; // la que se eligió al crear el recuerdo
   };
   const save = (m, look) => E.storage.set(key(m.id), clean(look, m));
   const forget = (m) => {
@@ -416,15 +443,19 @@
       y = new T.Vector3();
     const k = ESCALA[L.size] * S.scale;
     const pt = L.pattern;
-    const eyes = OJOS[L.eyes];
     const collar = COLLAR[L.collar][1];
     const coat = L.coat;
     const noise = coat === `rizado` ? 0.2 : coat === `largo` ? 0.06 : coat === `medio` ? 0.03 : 0;
     const eye = (sh, p, rr, side) => {
-      const iris = L.eyes === `distintos` ? (side < 0 ? eyes[1] : eyes[2]) : eyes[1];
+      const cual = side > 0 && L.eye2 ? L.eye2 : L.eyes, // -1 es su ojo derecho; 1, el izquierdo
+        iris = OJOS[cual][1];
+      if (side > 0 && L.marks.includes(`tuerto`)) {
+        for (const q of [-1, 1]) sh.pole([p[0] + q * rr * 1.1, p[1] + rr * 0.15, p[2] - rr * 0.1], [p[0], p[1] - rr * 0.25, p[2] + rr * 0.45], rr * 0.24, rr * 0.24, `#332436`, 5);
+        return;
+      }
       sh.oval(p, [rr, rr * 1.17, rr], iris, void 0, 9);
-      L.eyes !== `oscuros` &&
-        sh.oval([p[0], p[1], p[2] + rr * 0.55], L.species === `gato` ? [rr * 0.28, rr * 0.82, rr * 0.5] : [rr * 0.5, rr * 0.55, rr * 0.5], `#231a22`, void 0, 7);
+      cual !== `oscuros` &&
+        sh.oval([p[0] * 1.02, p[1], p[2] + rr * 0.55], L.species === `gato` ? [rr * 0.28, rr * 0.82, rr * 0.5] : [rr * 0.5, rr * 0.55, rr * 0.5], `#231a22`, void 0, 7);
       sh.oval([p[0] + rr * 0.25, p[1] + rr * 0.34, p[2] + rr * 0.83], [rr * 0.34, rr * 0.34, rr * 0.34], `#fff9d9`, void 0, 6);
     };
     let fly = !1,
@@ -474,6 +505,7 @@
       const fin = L.ears === `velo` ? 1.6 : 1;
       body.pole([0, 0.384, 0.034], [0, 0.486 + 0.04 * (fin - 1), -0.084], 0.05 * fin, 0.007, P, 5);
       if (pt === `manchas`) for (let i = 0; i < 6; i++) body.oval([(rand() < 0.5 ? -1 : 1) * 0.07, 0.3 + rand() * 0.08, -0.1 + rand() * 0.18], [0.025, 0.025, 0.025], P);
+      if (pt === `moteado`) for (let i = 0; i < 18; i++) body.oval([(i % 2 ? -1 : 1) * 0.074, 0.27 + rand() * 0.12, -0.11 + rand() * 0.2], [0.013, 0.013, 0.013], P, void 0, 6);
       if (pt === `rayas`) for (const z of [-0.08, 0, 0.08]) body.oval([0, 0.333, z], [0.083 * Math.sqrt(1 - (z / 0.193) ** 2), 0.132 * Math.sqrt(1 - (z / 0.193) ** 2), 0.014], P);
       for (const t of [-1, 1])
         (eye(body, [0.058 * t, 0.36, 0.115], 0.017, t),
@@ -507,7 +539,25 @@
     }
     // ----- Cuatro patas: perro, gato, conejo, roedor, hurón, caballo -----
     else {
-      const D = CUERPO[L.species],
+      const D0 = CUERPO[L.species],
+        dy = D0.legH * (PATAS[L.legs][1] - 1), // patas más cortas o largas: todo lo de arriba baja o sube
+        lz = L.build === `alargado` ? 1.28 : 1,
+        baja = (a, i = 0) => a.map((v, j) => (j === i ? v + dy : v)),
+        atras = (a, j) => a.map((v, i) => (i === j ? v * lz : v)),
+        hoc = L.muzzle === `corto` ? [0.7, 1.16, -0.03] : L.muzzle === `largo` ? [1.32, 0.86, 0.045] : [1, 1, 0], // largo, ancho, adelante
+        D = {
+          ...D0,
+          legH: D0.legH + dy,
+          legZ: D0.legZ * lz,
+          body: atras(baja(D0.body), 3),
+          chest: atras(baja(D0.chest), 1),
+          head: baja(D0.head).map((v, i) => (i === 1 ? v + D0.chest[1] * (lz - 1) : v)),
+          collar: baja(D0.collar).map((v, i) => (i === 1 ? v + D0.chest[1] * (lz - 1) : v)),
+          tail: atras(baja(D0.tail), 1),
+          muzzle: [D0.muzzle[0], D0.muzzle[1] + hoc[2], D0.muzzle[2] * hoc[1], D0.muzzle[3] * (hoc[0] < 1 ? 1.05 : 0.95), D0.muzzle[4] * hoc[0]],
+          nose: [D0.nose[0] + hoc[2] + D0.muzzle[4] * (hoc[0] - 1) * 0.95, D0.nose[1]],
+        },
+        marca = (k) => L.marks.includes(k),
         bk = COMPLEXION[L.build][1],
         horse = !!D.horse;
       ((hop = !!D.hop), (legH = D.legH), (sitK = horse ? 0.25 : 1), (wag = L.species === `gato` ? 0.34 : horse ? 0.18 : 0.57));
@@ -515,7 +565,7 @@
       const bodyC = [0, D.body[0], 0],
         bodyR = [D.body[1] * bk, D.body[2] * bk, D.body[3]];
       body.oval(bodyC, bodyR, B, void 0, 15, noise);
-      const chestC = pt === `liso` || pt === `antifaz` || pt === `parche` || pt === `manchas` ? mix(B, light, pt === `liso` ? 0.4 : 0.6) : light;
+      const chestC = pt === `liso` || pt === `antifaz` || pt === `parche` || pt === `manchas` ? mix(B, light, pt === `liso` ? 0.4 : 0.6) : /^(puntos|carey|merle|moteado|cebra|hocico)$/.test(pt) ? mix(B, C, pt === `puntos` ? 0.35 : 0.2) : light;
       body.oval([0, D.chest[0], D.chest[1]], [D.chest[2] * bk, D.chest[3], D.chest[4]], chestC, void 0, 14, noise);
       // Manchas y dibujos del cuerpo
       const onBody = (u, phi, s, col) => {
@@ -526,8 +576,14 @@
         const nS = pt === `manchas` ? 9 : pt === `parche` ? 2 : 4;
         for (let i = 0; i < nS; i++) onBody(rand() * 1.5 - 0.75, (rand() * 2 - 1) * 1.9, (pt === `parche` ? 0.11 : 0.06 + rand() * 0.05) * bk, P);
       }
+      if (pt === `moteado`) for (let i = 0; i < 34; i++) onBody(rand() * 1.7 - 0.85, (rand() * 2 - 1) * 2, (0.022 + rand() * 0.016) * bk, P);
+      if (pt === `merle`) for (let i = 0; i < 16; i++) onBody(rand() * 1.6 - 0.8, (rand() * 2 - 1) * 1.8, (0.035 + rand() * 0.045) * bk, i % 3 ? P : mix(B, P, 0.5));
+      if (pt === `carey`) for (let i = 0; i < 18; i++) onBody(rand() * 1.6 - 0.8, (rand() * 2 - 1) * 1.9, (0.04 + rand() * 0.045) * bk, i % 3 ? P : C);
+      // medio cuerpo de cada color, como los conejos holandeses
+      if (pt === `mitad`) body.oval([0, bodyC[1], bodyR[2] * 0.42], [bodyR[0] * 1.03, bodyR[1] * 1.03, bodyR[2] * 0.62], C, void 0, 14, noise);
+      if (pt === `husky`) body.oval([0, bodyC[1] - bodyR[1] * 0.3, 0], [bodyR[0] * 0.93, bodyR[1] * 0.78, bodyR[2] * 0.93], C, void 0, 14, noise);
       if (pt === `montura` || pt === `tricolor`) body.oval([0, bodyC[1] + bodyR[1] * 0.32, -bodyR[2] * 0.08], [bodyR[0] * 1.03, bodyR[1] * 0.72, bodyR[2] * 0.84], P, void 0, 14, noise);
-      if (pt === `atigrado`)
+      if (pt === `atigrado` || pt === `cebra`)
         for (let i = 0; i < 6; i++) {
           const z = bodyR[2] * (-0.62 + i * 0.25),
             f = Math.sqrt(Math.max(0.05, 1 - (z / bodyR[2]) ** 2));
@@ -553,60 +609,93 @@
       const [hy, hz, hx, hh, hd] = D.head;
       v.set(0, hy, hz);
       head.oval([0, 0, 0], [hx * bk ** 0.3, hh, hd], B, horse ? [0.45, 0, 0] : void 0, 16, noise * 0.6);
-      const muzzleC = pt === `liso` || pt === `antifaz` || pt === `parche` || pt === `montura` || pt === `manchas` ? mix(B, light, 0.35) : light;
-      head.oval([0, D.muzzle[0], D.muzzle[1]], [D.muzzle[2], D.muzzle[3], D.muzzle[4]], muzzleC, void 0, 14);
+      const muzzleC = pt === `liso` || pt === `antifaz` || pt === `parche` || pt === `montura` || pt === `manchas` || pt === `merle` || pt === `moteado` || pt === `cebra` ? mix(B, light, 0.35) : pt === `puntos` || pt === `hocico` ? P : pt === `carey` ? mix(B, C, 0.4) : light;
+      const canas = (c, t = 0.72) => (marca(`canas`) ? mix(c, `#ece8e0`, t) : c);
+      head.oval([0, D.muzzle[0], D.muzzle[1]], [D.muzzle[2], D.muzzle[3], D.muzzle[4]], canas(muzzleC), void 0, 14);
+      if (marca(`canas`)) for (const s of [-1, 1]) head.oval([s * D.eye[0], D.eye[1] + D.eye[3] * 1.5, D.eye[2] - 0.012], [D.eye[3] * 1.5, D.eye[3] * 0.6, 0.03], canas(B, 0.6), [0, 0, -s * 0.3], 8);
       head.oval([0, D.muzzle[0] + (horse ? -0.02 : 0.034), D.nose[0]], horse ? [0.07, 0.04, 0.03] : [D.muzzle[2] * 0.33, D.muzzle[3] * 0.34, D.muzzle[4] * 0.22], D.nose[1]);
+      const zN = D.nose[0],
+        yN = D.muzzle[0] + (horse ? -0.02 : 0.034);
+      marca(`lunar`) && head.oval([D.muzzle[2] * 0.42, yN - 0.012, zN - 0.012], [0.017, 0.017, 0.014], `#4b2f2c`, void 0, 7);
+      if (marca(`lengua`)) {
+        const yL = D.muzzle[0] - D.muzzle[3] * 0.72,
+          zL = D.muzzle[1] + D.muzzle[4] * 0.72;
+        (head.oval([0.012, yL, zL], [0.03, 0.016, 0.045], `#e98a94`, [0.5, 0, 0], 8), head.oval([0.014, yL - 0.035, zL + 0.022], [0.03, 0.045, 0.014], `#e98a94`, [0.15, 0, 0.06], 9));
+      }
+      if (pt === `husky`) {
+        // cara clara con capucha: mejillas y cejas claras, y la raya oscura entre los ojos
+        for (const s of [-1, 1]) {
+          head.oval([s * hx * 0.46, -hh * 0.34, hd * 0.34], [hx * 0.5, hh * 0.5, hd * 0.6], light, void 0, 13, noise * 0.4);
+          head.oval([s * D.eye[0] * 0.92, D.eye[1] + D.eye[3] * 2.05, D.eye[2] - 0.026], [D.eye[3] * 1.15, D.eye[3] * 0.62, 0.026], light, [0, 0, -s * 0.3], 9);
+        }
+        head.oval([0, D.eye[1] - 0.004, D.eye[2] + 0.004], [0.017, hh * 0.3, 0.03], mix(B, P, 0.3), void 0, 9);
+      }
+      if (pt === `fuego`) for (const s of [-1, 1]) (head.oval([s * D.eye[0] * 0.85, D.eye[1] + D.eye[3] * 1.8, D.eye[2] - 0.012], [D.eye[3] * 0.75, D.eye[3] * 0.6, 0.03], C, void 0, 8), head.oval([s * hx * 0.62, -hh * 0.38, hd * 0.5], [hx * 0.3, hh * 0.36, hd * 0.35], C, void 0, 10));
+      if (pt === `puntos`) head.oval([0, -hh * 0.08, hd * 0.42], [hx * 0.74, hh * 0.72, hd * 0.62], mix(B, P, 0.72), void 0, 13);
+      if (pt === `mitad`) for (const s of [-1, 1]) head.oval([s * hx * 0.12, hh * 0.1, hd * 0.55], [hx * 0.2, hh * 0.85, hd * 0.5], light, void 0, 11);
+      if (/^(moteado|merle|carey)$/.test(pt))
+        for (let i = 0; i < 7; i++) {
+          const a = (rand() * 2 - 1) * 1.7,
+            b = 0.35 + rand() * 0.9,
+            r = pt === `moteado` ? 0.018 : 0.045;
+          head.oval([Math.sin(a) * Math.cos(b) * hx * 0.93, Math.sin(b) * hh * 0.93, Math.cos(a) * Math.cos(b) * hd * 0.93], [r, r, r], pt === `carey` && i % 3 === 0 ? C : P, void 0, 7);
+        }
       if (pt === `cara` || pt === `tricolor`) head.oval([0, hh * 0.3, hd * 0.8], [hx * 0.2, hh * 0.56, hd * 0.2], light, void 0, 11);
       if (pt === `antifaz`)
         for (const s of [-1, 1]) head.oval([s * D.eye[0] * 0.95, D.eye[1] - D.eye[3] * 0.2, D.eye[2] - 0.016], [D.eye[3] * 2.3, D.eye[3] * 1.9, 0.05], P, [0, 0, s * 0.35], 10);
       if (pt === `parche`) head.oval([D.eye[0] * 1.05, D.eye[1], D.eye[2] - 0.012], [D.eye[3] * 2.5, D.eye[3] * 2.6, 0.05], P, void 0, 10);
-      if (pt === `atigrado`) for (const s of [-1, 0, 1]) head.oval([s * hx * 0.25, hh * 0.62, hd * 0.6], [0.012, hh * 0.28, 0.03], P, [0, 0, s * 0.25], 6);
+      if (pt === `atigrado` || pt === `cebra`) for (const s of [-1, 0, 1]) head.oval([s * hx * 0.25, hh * 0.62, hd * 0.6], [0.012, hh * 0.28, 0.03], P, [0, 0, s * 0.25], 6);
       if (coat === `rizado`) head.oval([0, hh * 0.72, -hd * 0.05], [hx * 0.7, hh * 0.45, hd * 0.7], B, void 0, 10, 0.3);
       if (horse) head.oval([0, hh * 0.85, -hd * 0.3], [0.04, 0.06, 0.08], P, void 0, 7, 0.1);
       for (const s of [-1, 1]) eye(head, [s * D.eye[0], D.eye[1], D.eye[2]], D.eye[3], s);
       if (D.whiskers) for (const s of [-1, 1]) for (let t = 0; t < 2; t++) head.pole([s * D.muzzle[2] * 0.55, D.muzzle[0], D.muzzle[1] + D.muzzle[4] * 0.55], [s * (D.muzzle[2] * 0.55 + 0.17), D.muzzle[0] + t * 0.04, D.muzzle[1] + D.muzzle[4] * 0.5], 0.005, 0.002, `#fff0cb`, 4);
       // Orejas
-      const earC = L.earsPatch ? P : B,
+      const earC = L.earsPatch || pt === `puntos` ? P : B,
         inner = L.species === `perro` || horse ? mix(earC, `#2b2226`, 0.15) : `#f4b6a4`;
       for (const s of [-1, 1]) {
+        // una sola caída: la izquierda
+        const orejas = s > 0 && marca(`oreja`) ? { perro: L.ears === `caidas` || L.ears === `largas` ? `erguidas` : `caidas`, gato: `dobladas`, conejo: L.ears === `caidas` ? `erguidas` : `caidas` }[L.species] ?? L.ears : L.ears;
         if (L.species === `perro`) {
           const ex = hx * 0.9,
             hair = coat === `largo` ? 1.12 : 1;
-          if (L.ears === `caidas` || L.ears === `largas`) {
+          if (orejas === `caidas` || orejas === `largas`) {
             // Las largas cuelgan más, no suben: el centro baja lo que crecen.
-            const lg = (L.ears === `largas` ? 1.4 : 1) * hair;
+            const lg = (orejas === `largas` ? 1.4 : 1) * hair;
             head.oval([s * ex, 0.018 - 0.198 * (lg - 1) * 0.85, -0.011], [0.092, 0.198 * lg, 0.142], earC, [0.17, 0, 0.21 * s], 13, Math.min(0.08, noise));
             head.oval([s * ex * 0.78, 0.124, 0.023], [0.091, 0.063, 0.118], mix(earC, `#2b2226`, 0.1));
             coat === `largo` && head.oval([s * ex * 1.05, -0.18 * lg, -0.01], [0.08, 0.09, 0.11], earC, void 0, 9, 0.15);
-          } else if (L.ears === `erguidas`) {
+          } else if (orejas === `erguidas`) {
             (head.pole([s * hx * 0.55, hh * 0.55, -0.02], [s * hx * 0.85, hh * 1.65, -0.05], 0.085, 0.014, earC, 6), head.pole([s * hx * 0.57, hh * 0.65, 0.01], [s * hx * 0.82, hh * 1.45, -0.02], 0.05, 0.008, inner, 5));
           } else {
             (head.pole([s * hx * 0.55, hh * 0.55, -0.02], [s * hx * 0.8, hh * 1.25, -0.02], 0.085, 0.04, earC, 6), head.pole([s * hx * 0.8, hh * 1.25, -0.02], [s * hx * 0.88, hh * 1.05, 0.1], 0.04, 0.012, earC, 5));
           }
         } else if (L.species === `gato`) {
-          const big = L.ears === `grandes` ? 1.35 : 1;
-          if (L.ears === `dobladas`) head.oval([s * hx * 0.55, hh * 0.78, 0.03], [0.07, 0.04, 0.06], earC, [0.6, 0, s * 0.3], 9);
+          const big = orejas === `grandes` ? 1.35 : 1;
+          if (orejas === `dobladas`) head.oval([s * hx * 0.55, hh * 0.78, 0.03], [0.07, 0.04, 0.06], earC, [0.6, 0, s * 0.3], 9);
           else {
             head.pole([s * hx * 0.62, hh * 0.45, 0.006], [s * hx * 0.95, hh * 1.45 * big, -0.032], 0.112 * big, 0.016, earC, 5);
             head.panel([[s * hx * 0.5, hh * 0.72, 0.075], [s * hx * 0.9, hh * 1.18 * big, 0.018], [s * hx * 0.93, hh * 0.62, 0.07]], `#f4b6a4`);
-            L.ears === `penachos` && head.line([[s * hx * 0.95, hh * 1.4 * big, -0.03], [s * hx * 1.0, hh * 1.75, -0.04]], 0.012, earC, 0.2, 4);
+            orejas === `penachos` && head.line([[s * hx * 0.95, hh * 1.4 * big, -0.03], [s * hx * 1.0, hh * 1.75, -0.04]], 0.012, earC, 0.2, 4);
           }
         } else if (L.species === `conejo`) {
-          if (L.ears === `caidas`) head.oval([s * hx * 0.95, -0.03, -0.02], [0.06, 0.22, 0.08], earC, [0.1, 0, s * 0.12], 12);
+          if (orejas === `caidas`) head.oval([s * hx * 0.95, -0.03, -0.02], [0.06, 0.22, 0.08], earC, [0.1, 0, s * 0.12], 12);
           else {
-            const lg = L.ears === `cortas` ? 0.6 : 1;
+            const lg = orejas === `cortas` ? 0.6 : 1;
             (head.oval([s * 0.099, 0.294 * lg, -0.044], [0.077, 0.241 * lg, 0.069], earC, [-0.17, 0, -0.231 * s], 13), head.oval([s * 0.109, 0.319 * lg, 0.009], [0.042, 0.168 * lg, 0.037], `#dc927e`, [-0.17, 0, -0.231 * s], 12));
           }
         } else if (horse) {
-          head.pole([s * 0.06, hh * 0.85, -hd * 0.45], [s * 0.08, hh * 1.75, -hd * 0.55], 0.04, 0.008, earC, 5);
+          orejas === `largas`
+            ? (head.oval([s * 0.1, hh * 1.75, -hd * 0.5], [0.042, 0.17, 0.035], earC, [-0.15, 0, -0.3 * s], 10), head.oval([s * 0.1, hh * 1.75, -hd * 0.5 + 0.022], [0.025, 0.13, 0.02], mix(earC, `#fff4dc`, 0.55), [-0.15, 0, -0.3 * s], 9))
+            : head.pole([s * 0.06, hh * 0.85, -hd * 0.45], [s * 0.08, hh * 1.75, -hd * 0.55], 0.04, 0.008, earC, 5);
         } else {
-          const sm = L.ears === `pequenas` ? 0.65 : 1;
+          const sm = orejas === `pequenas` ? 0.65 : 1;
           (head.oval([s * hx * 0.77, hh * 0.67, -0.01], [0.09 * sm, 0.09 * sm, 0.05], earC), head.oval([s * hx * 0.78, hh * 0.69, 0.02], [0.065 * sm, 0.067 * sm, 0.035], `#efab93`));
         }
       }
       // Cola
       y.set(0, D.tail[0], D.tail[1]);
-      const tipC = pt === `liso` ? B : light;
+      const colaC = pt === `puntos` ? P : B,
+        tipC = pt === `liso` || pt === `carey` || pt === `merle` || pt === `cebra` || pt === `hocico` ? B : pt === `puntos` || pt === `fuego` ? colaC : light;
       const curve = (pts, rad, cols) => {
         for (let i = 1; i < pts.length; i++) tail.pole(pts[i - 1], pts[i], rad * (1 - (0.34 * (i - 1)) / (pts.length - 1)), rad * (1 - (0.34 * i) / (pts.length - 1)), cols(i), 8);
       };
@@ -616,7 +705,7 @@
         const len = tl === `corta` ? 0.4 : 0.72;
         for (const dx of [-0.03, 0, 0.03]) tail.line([[dx, 0, 0], [dx, -0.1, -0.12], [dx * 1.5, -len * 0.6, -0.18], [dx * 2, -len, -0.16]], 0.05, P, 0.6, 6);
       } else if (tl !== `sin`) {
-        const base = L.species === `perro` ? 0.065 : L.species === `gato` ? 0.044 : L.species === `huron` ? 0.05 : 0.017;
+        const base = L.species === `perro` ? 0.065 : L.species === `gato` ? 0.044 : L.species === `huron` || tl === `tupida` ? 0.05 : 0.017;
         let pts =
           tl === `enroscada`
             ? [[0, 0, 0], [0, 0.12, -0.08], [0, 0.22, -0.02], [0, 0.2, 0.1], [0, 0.12, 0.08]]
@@ -629,24 +718,32 @@
                   : [[0, 0, 0], [0.03, 0.087, -0.151], [0.022, 0.198, -0.22], [-0.061, 0.31, -0.201], [-0.126, 0.347, -0.154]];
         const thick = tl === `plumero` || tl === `tupida` ? 1.7 : coat === `largo` ? 1.35 : 1;
         const ringed = pt === `atigrado`;
-        curve(pts, base * thick, (i) => (ringed && i % 2 ? P : B));
-        if (tl === `plumero` || tl === `tupida` || coat === `largo`) for (let i = 1; i < pts.length; i++) tail.oval(pts[i], [base * thick, base * thick, base * thick * 1.2], B, void 0, 8, 0.2);
+        curve(pts, base * thick, (i) => (ringed && i % 2 ? P : colaC));
+        if (tl === `plumero` || tl === `tupida` || coat === `largo`) for (let i = 1; i < pts.length; i++) tail.oval(pts[i], [base * thick, base * thick, base * thick * 1.2], colaC, void 0, 8, 0.2);
         const last = pts[pts.length - 1];
-        L.species !== `roedor` && tail.oval(last, [base * thick * 0.97, base * thick * 0.92, base * thick], tipC);
+        (L.species !== `roedor` || tl === `tupida`) && tail.oval(last, [base * thick * 0.97, base * thick * 0.92, base * thick], tipC);
       }
       // Patas
       const legR = D.legR.map((x) => x * bk);
-      const sock = pt === `calcetines` || pt === `tricolor`;
+      const sock = /^(calcetines|tricolor|husky|fuego|puntos)$/.test(pt),
+        calC = pt === `puntos` ? P : light;
       for (const t of [-1, 1])
         for (const s of [-1, 1]) {
           const g = new Shape(),
             foot = -legH + 0.058;
-          if (sock) (g.pole([0, 0, 0], [0, foot * 0.55, 0.005], legR[0], legR[0] * 0.85, B, 9), g.pole([0, foot * 0.55, 0.005], [0, foot, 0.01], legR[0] * 0.85, legR[1], light, 9));
+          if (marca(`tres`) && t > 0 && s > 0) {
+            const o = new T.Group(); // la que falta: la delantera izquierda
+            (legs.push(o), r.add(o));
+            continue;
+          }
+          if (sock) (g.pole([0, 0, 0], [0, foot * 0.55, 0.005], legR[0], legR[0] * 0.85, B, 9), g.pole([0, foot * 0.55, 0.005], [0, foot, 0.01], legR[0] * 0.85, legR[1], calC, 9));
           else g.pole([0, 0, 0], [0, foot, 0.01], legR[0], legR[1], B, 9);
           coat === `largo` && t < 0 && g.oval([0, foot * 0.45, -legR[0] * 0.8], [legR[0] * 0.7, Math.abs(foot) * 0.3, legR[0] * 0.8], B, void 0, 8, 0.15);
           if (horse) g.pole([0, foot, 0.01], [0, -legH + 0.005, 0.015], legR[1] * 1.1, legR[1] * 1.25, `#3b2c2a`, 8);
           else if (hop && t < 0) g.oval([0, -legH + 0.05, 0.06], [0.07, 0.05, 0.14], sock || pt !== `liso` ? light : B, void 0, 10);
-          else g.oval([0, -legH + 0.05, 0.028], [legR[0] * 0.88, 0.054, legR[0] * 1.24], sock || (pt !== `liso` && pt !== `manchas`) ? light : B, void 0, 10);
+          else g.oval([0, -legH + 0.05, 0.028], [legR[0] * 0.88, 0.054, legR[0] * 1.24], sock ? calC : /^(liso|manchas|merle|carey|moteado|cebra|hocico)$/.test(pt) ? B : light, void 0, 10);
+          if (pt === `cebra`) for (let i = 1; i < 5; i++) g.pole([0, foot * (i / 5), 0.004], [0, foot * (i / 5) - 0.03, 0.004], legR[0] * 1.02, legR[0] * 1.02, P, 9);
+          if (pt === `moteado` && !horse) for (let i = 0; i < 4; i++) g.oval([(rand() - 0.5) * legR[0] * 1.5, foot * (0.15 + rand() * 0.6), (i % 2 ? 1 : -1) * legR[0] * 0.75], [0.014, 0.014, 0.014], P, void 0, 6);
           const o = g.build(e.lit);
           (o.position.set(s * D.legX * bk, legH, t * D.legZ), legs.push(o), r.add(o));
         }
@@ -703,7 +800,7 @@
     });
   }
 
-  E.mascota = { ESPECIES, TAMANOS, PELO, MANCHAS, OJOS, COLLAR, COMPLEXION, defaults, clean, load, save, forget, build, fromPixels, fromPhoto, speciesFor };
+  E.mascota = { HOCICO, PATAS, DETALLES, patName, COLOR_NAMES, CUERPO, dispose, ESPECIES, TAMANOS, PELO, MANCHAS, OJOS, COLLAR, COMPLEXION, defaults, clean, load, save, forget, build, fromPixels, fromPhoto, speciesFor };
 
   E.use({
     id: `mascota`,
@@ -779,7 +876,7 @@
           const rows = [
             ui.select(`Especie`, opts(Object.fromEntries(Object.entries(ESPECIES).map(([k, v]) => [k, v.name]))), L.species, (v) => {
               const d = defaults(v);
-              ((L = { ...d, size: L.size, build: L.build, coat: L.coat, eyes: L.eyes, colors: CUERPO[v] && CUERPO[L.species] ? L.colors : d.colors }), fill(), redraw());
+              ((L = { ...d, size: L.size, build: L.build, coat: L.coat, eyes: L.eyes, eye2: L.eye2, colors: CUERPO[v] && CUERPO[L.species] ? L.colors : d.colors }), fill(), redraw());
             }),
             ui.select(`Tamaño`, TAMANOS.map((t, i) => [i, t]), L.size, (v) => ((L.size = +v), redraw())),
             quad && ui.select(`Complexión`, opts(COMPLEXION), L.build, (v) => ((L.build = v), redraw())),
@@ -787,7 +884,10 @@
             Object.keys(S.tails).length > 1 && ui.select(`Cola`, opts(S.tails), L.tail, (v) => ((L.tail = v), redraw())),
             quad && ui.select(`Pelo`, opts(PELO), L.coat, (v) => ((L.coat = v), redraw())),
             ui.select(`Dibujo`, S.patterns.map((p) => [p, patName(L.species, p)]), L.pattern, (v) => ((L.pattern = v), redraw())),
-            ui.select(`Ojos`, opts(OJOS), L.eyes, (v) => ((L.eyes = v), redraw())),
+            ui.select(`Ojo derecho`, opts(OJOS), L.eyes, (v) => ((L.eye2 ||= L.eyes), (L.eyes = v), L.eye2 === v && (L.eye2 = ``), redraw())),
+            ui.select(`Ojo izquierdo`, opts(OJOS), L.eye2 || L.eyes, (v) => ((L.eye2 = v === L.eyes ? `` : v), redraw())),
+            quad && ui.select(`Hocico`, opts(HOCICO), L.muzzle, (v) => ((L.muzzle = v), redraw())),
+            quad && ui.select(`Patas`, opts(PATAS), L.legs, (v) => ((L.legs = v), redraw())),
             quad && ui.select(`Collar`, opts(COLLAR), L.collar, (v) => ((L.collar = v), redraw())),
           ].filter(Boolean);
           grid.replaceChildren(...rows);
@@ -892,7 +992,7 @@
         box.append(
           ui.el(`h3`, `Su figura al pasear`),
           ui.el(`p`, L ? `${describe(L)}.` : `Haz que la figura que te acompaña se parezca a ${m.name ?? `tu mascota`}: especie, tamaño, orejas, cola, pelo, manchas y colores.`, `muted`),
-          ui.button(L ? `Cambiar cómo es` : `Darle su aspecto`, () => open(m), `leaf`, `line`),
+          ui.button(L ? `Cambiar cómo es` : `Darle su aspecto`, () => (E.elegirRaza ? E.elegirRaza.abrir(m) : open(m)), `leaf`, `line`),
         );
         content.append(box);
       });

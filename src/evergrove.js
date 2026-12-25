@@ -53767,7 +53767,7 @@ vec3 egCine(vec3 c){
     if (
       (r.append(
         mL(e),
-        a(`p`, e.species + (e.nickname ? ` · «` + e.nickname + `»` : ``) + (i ? ` · ` + i : ``), `kind`),
+        a(`p`, (globalThis.Evergrove?.razas?.texto(e) ?? e.species) + (e.nickname ? ` · «` + e.nickname + `»` : ``) + (i ? ` · ` + i : ``), `kind`),
       ),
       e.epitaph && r.append(a(`blockquote`, e.epitaph)),
       r.append(a(`p`, iF(e.plot, e.id), `muted`)),

@@ -145,7 +145,7 @@ header nav .tool.lv-etq:hover{background:rgba(255,255,255,.1)!important}
           misBtns = mios.slice(0, 12).map((m) => {
             const b = ui.button(m.name, () => (ui.close(), api.memorials.focus(m.id), setTimeout(() => ui.card?.(m, !0), 700)), `leaf`, `line`);
             const sp = b.querySelector(`span`);
-            sp && sp.append(ui.el(`small`, m.species));
+            sp && sp.append(ui.el(`small`, E.razas?.texto(m) ?? m.species));
             return (grid.append(b), b);
           });
           right.prepend(h, grid);

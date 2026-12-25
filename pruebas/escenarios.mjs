@@ -82,7 +82,7 @@ export const escenarios = [
   },
   {
     id: `recuerdo`,
-    nombre: `Crear un recuerdo en tres pasos`,
+    nombre: `Crear un recuerdo, saltando su raza`,
     async run(d) {
       const antes = await d.evaluar(() => Evergrove.api.memorials.mine().length);
       await d.pulsar(`Crear su recuerdo`, { exacto: true });
@@ -92,6 +92,9 @@ export const escenarios = [
       ok(await d.evaluar(() => !!document.querySelector(`dialog[open] input[placeholder^="Por ejemplo"]`)), `deja seguir sin nombre`);
       await d.escribir(`dialog[open] input[placeholder^="Por ejemplo"]`, `Toby (prueba)`);
       await d.pulsar(`Gato`, { exacto: true, dentro: `dialog` });
+      await d.pulsar(`Siguiente`, { dentro: `dialog` });
+      // su raza y cómo es: se pueden pasar de largo
+      await d.pulsar(`Siguiente`, { dentro: `dialog` });
       await d.pulsar(`Siguiente`, { dentro: `dialog` });
       await d.pulsar(`Corazón`, { exacto: true, dentro: `dialog` });
       await d.pulsar(`Jade`, { exacto: true, dentro: `dialog` });
@@ -798,6 +801,53 @@ export const escenarios = [
       ok(!r.mal.length && r.n === 27, `geometría rota ${JSON.stringify(r)}`);
       ok(r.max <= r.base, `gasta más piezas que la de siempre ${JSON.stringify(r)}`);
       return `${r.n} lápidas, ${r.max} piezas como mucho (la de siempre, ${r.base})`;
+    },
+  },
+  {
+    id: `razas`,
+    nombre: `Razas: todas se dibujan bien, y al crear se guardan la raza, cada ojo y su retrato`,
+    async run(d) {
+      const r = await d.evaluar(() => {
+        const E = Evergrove,
+          M = E.mascota,
+          Z = E.razas,
+          mal = [],
+          n = {};
+        for (const [sp, l] of Object.entries(Z.RAZAS)) {
+          n[sp] = l.length;
+          new Set(l.map((x) => x.n)).size === l.length || mal.push(`repetidas ` + sp);
+          for (const [i, x] of l.entries()) {
+            if (!x.look) continue;
+            const c = M.clean(x.look);
+            for (const k of [`size`, `build`, `ears`, `tail`, `coat`, `pattern`, `eyes`, `eye2`, `muzzle`, `legs`]) c[k] === x.look[k] || mal.push(`${x.n}: ${k}`);
+            String(c.colors) === String(x.look.colors) || mal.push(x.n + `: colores`);
+            if (i % 9) continue; // y de cada nueve, una se levanta entera con todos sus detalles
+            const f = M.build({ ...c, eyes: `azules`, eye2: `marrones`, marks: Object.keys(M.DETALLES) }, E.api.lv.uniforms(), x.n);
+            f.animate(1, 1, 0.5, 0.5, !1);
+            f.root.traverse((o) => { const p = o.geometry?.attributes?.position; if (p) for (let k = 0; k < p.count * 3; k++) if (!Number.isFinite(p.array[k])) { mal.push(x.n + `: geometría`); break; } });
+            M.dispose(f.root);
+          }
+        }
+        const viejo = M.clean({ species: `perro`, eyes: `distintos` });
+        return { mal, n, busca: Z.busca(`perro`, `huski sib`).length + `/` + Z.busca(`perro`, `sib husky`)[0]?.n, viejo: viejo.eyes + `/` + viejo.eye2, textos: [Z.texto({ species: `Perro`, breed: `Husky siberiano` }), Z.texto({ species: `Pájaro`, breed: `Canario` }), Z.texto({ species: `Gato` })].join(`|`) };
+      });
+      ok(!r.mal.length, `razas mal: ${r.mal.slice(0, 8).join(` · `)}`);
+      ok(r.n.perro >= 100 && Object.values(r.n).reduce((a, b) => a + b) > 600, `faltan razas ${JSON.stringify(r.n)}`);
+      ok(r.busca === `0/Husky siberiano` && r.viejo === `azules/ambar` && r.textos === `Perro · Husky siberiano|Canario|Gato`, JSON.stringify(r));
+      const pulsa = (t) => d.evaluar((t) => { const b = [...document.querySelectorAll(`dialog[open] button`)].find((b) => b.textContent.trim() === t); b?.click(); return !!b; }, t);
+      const antes = await d.evaluar(() => (Evergrove.crear(), Evergrove.api.memorials.mine().map((m) => m.id)));
+      await d.esperar(300);
+      await d.evaluar(() => { const i = document.querySelector(`.lv-crea input`); i.value = `Proba`; i.oninput(); });
+      for (const t of [`Siguiente`, `Husky siberiano`, `Siguiente`, `Ojo izquierdo`, `Marrones`, `Detalles`, `Canas en el hocico`, `Siguiente`, `Siguiente`, `Donde estoy`, `Crear su recuerdo`]) {
+        ok(await pulsa(t), `no está el botón «${t}»`);
+        await d.esperar(200);
+      }
+      const m = await d.evaluar((antes) => {
+        const m = Evergrove.api.memorials.mine().find((m) => !antes.includes(m.id));
+        return m && { b: m.breed, e: m.aspecto?.eyes, z: m.aspecto?.eye2, k: String(m.aspecto?.marks), s: m.species, i: String(m.image).slice(0, 16), l: Evergrove.mascota.load(m)?.eye2 };
+      }, antes);
+      ok(m?.b === `Husky siberiano` && m.s === `Perro` && m.e === `azules` && m.z === `marrones` && m.k === `canas` && m.l === `marrones`, `no se guarda bien ${JSON.stringify(m)}`);
+      return `${Object.values(r.n).reduce((a, b) => a + b)} razas; ojos ${m.e} y ${m.z}; retrato ${m.i}`;
     },
   },
   {

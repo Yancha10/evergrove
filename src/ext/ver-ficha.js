@@ -43,7 +43,7 @@
         ((img.src = d.thumb), (img.alt = `Retrato de ${d.name}`), card.append(img));
       }
       const years = [d.born?.slice(0, 4), d.died?.slice(0, 4)].filter(Boolean).join(` – `);
-      card.append(el(`h1`, d.name ?? ``), el(`p`, [d.species, d.nickname && `«${d.nickname}»`, years].filter(Boolean).join(` · `)));
+      card.append(el(`h1`, d.name ?? ``), el(`p`, [E.razas?.texto(d) ?? d.species, d.nickname && `«${d.nickname}»`, years].filter(Boolean).join(` · `)));
       d.epitaph && card.append(el(`blockquote`, d.epitaph));
       d.likes && card.append(el(`p`, `Le encantaba: ` + d.likes));
       if (d.story) {

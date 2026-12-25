@@ -2,6 +2,11 @@
 
 Resumen para probar y para quien siga trabajando en el código (ver también `LAVADO.md`).
 
+## Razas y aspecto
+- `src/ext/razas.js`: una línea por raza (nombre, inglés y aspecto en letras). Para añadir otra basta una línea.
+- `src/plugins/raza-elegir.js`: los pasos «raza» y «cómo es» de «Crear su recuerdo», y la ventana de la ficha. `src/plugins/mascota.js` dibuja: dibujos nuevos (husky, puntas, merle, carey…), hocico, patas, un color por ojo (`eyes` derecho, `eye2` izquierdo) y `marks`.
+- El recuerdo guarda `breed`, `aspecto` y, si el retrato es su figura, `dibujada`. `species` no cambia, así que la nube no necesita nada nuevo.
+
 ## Menús en Safari
 - `menus.js` ya no reparte con columnas de CSS: Safari no respeta `break-inside` en las rejillas y partía las tarjetas. `corta()` mide las piezas y decide dónde acaba cada página; `clip-path` tapa lo de la siguiente.
 - `pruebas/menus-safari.py` recorre todas las ventanas en WebKitGTK y falla si algo sale cortado o encima de otra cosa.

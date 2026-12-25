@@ -88,7 +88,7 @@
           .map((m) => {
             const f = [...new Set([m.image, ...(m.photos ?? [])])].map(foto).filter(Boolean);
             const v = (m.moments ?? []).map((x) => `<li>${esc(R.fecha(x.date) || ``)} ${esc(x.text)}${foto(x.photo) ? `<br><img src="${x.photo}" alt="">` : ``}</li>`).join(``);
-            return `<article><h2>${esc(m.name)}</h2><p>${esc([m.species, R.fecha(m.born), R.fecha(m.died)].filter(Boolean).join(` · `))}</p>${m.epitaph ? `<blockquote>${esc(m.epitaph)}</blockquote>` : ``}<p class="h">${esc(m.story)}</p>${f.map((u) => `<img src="${u}" alt="">`).join(``)}${v ? `<ul>${v}</ul>` : ``}</article>`;
+            return `<article><h2>${esc(m.name)}</h2><p>${esc([E.razas?.texto(m) ?? m.species, R.fecha(m.born), R.fecha(m.died)].filter(Boolean).join(` · `))}</p>${m.epitaph ? `<blockquote>${esc(m.epitaph)}</blockquote>` : ``}<p class="h">${esc(m.story)}</p>${f.map((u) => `<img src="${u}" alt="">`).join(``)}${v ? `<ul>${v}</ul>` : ``}</article>`;
           })
           .join(``);
         const html = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><title>Mis recuerdos de Evergrove</title><style>body{font:18px/1.6 Georgia,serif;max-width:640px;margin:0 auto;padding:24px;background:#f6f1e6;color:#2f2a26}article{border-top:1px solid #cfc5b4;padding:20px 0}img{max-width:100%;border-radius:12px;margin:6px 0}.h{white-space:pre-wrap}</style><h1>Mis recuerdos de Evergrove</h1>${cuerpo}<script type="application/json" id="evergrove">${JSON.stringify({ v: 1, datos }).replace(/</g, `\\u003c`)}</script></html>`;
