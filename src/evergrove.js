@@ -40670,7 +40670,10 @@ vec2 alongWind() {
                   let e = z(l.x, l.z) + Math.min(1.15, 0.16 + this.currentDistance * 0.22);
                   l.y < e && (l.y = e);
                 }
-                return { target: i, eye: l };
+                // delante de un nicho alto se levanta la vista; al andar, vuelve a su sitio
+                (this.speed > 0.15 || !this.inside) && (this.lvMiraA = 0);
+                let m = (this.lvMira = (this.lvMira ?? 0) + ((this.lvMiraA ?? 0) - (this.lvMira ?? 0)) * (t ? 1 : 1 - Math.exp(-e * 7)));
+                return { target: Math.abs(m) > 0.004 ? i.clone().addScaledVector(this.up, m) : i, eye: l };
               })(i.clone().addScaledVector(a, this.currentDistance))
             );
           }
@@ -46394,6 +46397,27 @@ void main(){
       (e.setRenderTarget(o), s.dispose());
     }
   }
+  // Como mM, pero para dibujar seguido: guarda el destino y los búferes de un cuadro a otro
+  var lvEsc = null;
+  function lvEscena(e, t, n, r) {
+    let { width: i, height: a } = r;
+    if (!lvEsc || lvEsc.w !== i || lvEsc.h !== a) {
+      lvEsc?.t.dispose();
+      lvEsc = { w: i, h: a, t: new cf(i, a, { colorSpace: nd, samples: 4 }), p: new Uint8Array(i * a * 4), d: new ImageData(i, a) };
+    }
+    let o = e.getRenderTarget(),
+      s = lvEsc;
+    try {
+      (e.setRenderTarget(s.t), e.render(t, n), e.readRenderTargetPixels(s.t, 0, 0, i, a, s.p));
+      for (let e = 0; e < a; e++) {
+        let t = (a - e - 1) * i * 4;
+        s.d.data.set(s.p.subarray(t, t + i * 4), e * i * 4);
+      }
+      _x(r).putImageData(s.d, 0, 0);
+    } finally {
+      e.setRenderTarget(o);
+    }
+  }
   function hM(e, t, n, r, i, a) {
     let o = new yp(),
       s = pM(t, r, ``, void 0, a);
@@ -48871,6 +48895,7 @@ vec3 egCine(vec3 c){
         (++ee,
         (me = ``),
         (lvGalDe = nn && Ct === `columbario` ? nn.level : 0),
+        (f.lvMiraA = 0),
         (nn = { land: r.land, level: Math.max(1, e), from: r, records: nn?.records ?? oe.filter(he) }),
         lvGal() ? ao(`inside-burg`, new U(...lvGal().llegada[0]), new U(...lvGal().llegada[1]), void 0, `columbario`) : ao(`inside-burg`, new U(0.9, 0, 11.6), new U(0, 0, -1), void 0, `columbario`),
         n !== void 0 && cn(n),
@@ -50586,6 +50611,14 @@ vec3 egCine(vec3 c){
           ground: (e, t) => (f.space === `earth` && !f.inside ? z(e, t) : 0),
           floor: () => (f.inside && f.lvFloor ? { stairs: !!f.lvFloor.stair, upstairs: !!R?.alto, attic: Ct === `alto`, church: Ct === `church` } : null),
           uniforms: () => u,
+          // Una escena aparte dibujada en un lienzo de la interfaz (la portada de cada recuerdo)
+          escena: {
+            Scene: yp,
+            Camera: ey,
+            pinta: (e, t, n) => lvEscena(c, t, n, e),
+            suelta: (e) => Cx(e),
+          },
+          dibujo: (e) => w9(e), // el retrato pintado de cada especie
           lapida: (e) => pS(u, e, i.portrait), // un memorial suelto, para vistas previas y pruebas
           cielo: () => lvSkyU(), // sol y colores del cielo, para que el agua los refleje
           // Mascota: piezas para dibujar el compañero desde un plugin (mismo estilo que el de siempre).
@@ -50595,13 +50628,13 @@ vec3 egCine(vec3 c){
             base: Tj,
             kind: C9,
             // Vista previa como la del vestidor: render(lienzo, figura, giro, alto visible, centro).
-            render(e, t, n = 0.5, r = 0.8, i = 0.36) {
+            render(e, t, n = 0.5, r = 0.8, i = 0.36, h = `#e6e8cf`) {
               let o = new yp(),
                 s = new ay(`#fff4ce`, 2.45),
                 a = (r / 2) * (e.width / e.height),
                 l = new ry(-a, a, r / 2, -r / 2, 0.1, 12),
                 g = new W();
-              ((o.background = new G(`#e6e8cf`)), s.position.set(2, 4, 3), l.position.set(0, i + 0.5, 4), l.lookAt(0, i, 0));
+              ((o.background = new G(h)), s.position.set(2, 4, 3), l.position.set(0, i + 0.5, 4), l.lookAt(0, i, 0));
               (g.add(t), (g.rotation.y = n), o.add(new hv(`#fffdf2`, `#ecdaba`, 1.93), s, g));
               try {
                 mM(c, o, l, e);
@@ -50821,6 +50854,18 @@ vec3 egCine(vec3 c){
             rn?.filter(t ? (e) => !e.empty && t.some((t) => e.species.includes(t)) : null);
           },
           list: () => rn?.niches ?? [],
+          // El nicho que se tiene delante, y elegir otro: si está a mano, sin moverse; si no, se va hasta él
+          cerca: () => (nn && rn && Ct === `columbario` ? (rn.nearest(f.pos.x, f.pos.z) ?? null) : null),
+          pick(e) {
+            let t = rn?.niches[e];
+            if (!t || Ct !== `columbario`) return;
+            Math.hypot(t.x - f.pos.x, t.z - f.pos.z) < (t.nx === void 0 ? 1.3 : 1.95) ? rn.focus(t) : cn(e);
+            ((f.pitch = v(0.2 - (t.y - 1.4) * 0.06, 0, 0.26)), (f.lvMiraA = v((t.y - 1.7) * 0.66, -0.2, 2.1))); // los de arriba, mirando hacia arriba
+          },
+          open(e) {
+            let t = rn?.niches[e];
+            t && (rn.focus(t), ln(t));
+          },
           // Vuelve a montar el piso donde está, sin moverse (al llegar los recuerdos de la nube)
           refresh: () => nn && Ct === `columbario` && (ao(`inside-burg`, f.pos.clone(), f.facing.clone(), void 0, `columbario`), i.vault?.(on())),
           show(e) {
@@ -51746,6 +51791,24 @@ vec3 egCine(vec3 c){
       r = n === `lake` ? `Lago del Roble` : ct[n];
     return r ? r + ` · Parcela ` + e.split(`-`).at(-1) : `Jardín`;
   }
+  // Fila de especies para buscar: seis botones iguales con su dibujo
+  function lvEspecies(e, t, n) {
+    let r = a(`div`, ``, `lv-especies`),
+      i = () => s.forEach(([t, n]) => t.setAttribute(`aria-pressed`, String(n === e()))),
+      s = [[`Todos`, null, `Otro`], [`Perros`, `Perros`, `Perro`], [`Gatos`, `Gatos`, `Gato`], [`Conejos`, `Conejos`, `Conejo`], [`Pájaros`, `Pájaros`, `Pájaro`], [`Otros`, `Otros`, `Tortuga`]].map(([e, a2, s2]) => {
+        let c = o(e, () => (t(a2), i()), void 0, `lv-especie`),
+          l = a(`img`);
+        ((l.src = w9(s2)), (l.alt = ``), c.prepend(l));
+        n?.[a2] !== void 0 && c.append(a(`small`, String(n[a2])));
+        r.append(c);
+        return [c, a2];
+      });
+    return (r.setAttribute(`role`, `group`), r.setAttribute(`aria-label`, `Qué animal`), i(), r);
+  }
+  var lvDe = (e, t) => {
+    let n = C9(t);
+    return !e || (e === `Otros` ? ![`dog`, `cat`, `rabbit`, `bird`].includes(n) : n === { Perros: `dog`, Gatos: `cat`, Conejos: `rabbit`, Pájaros: `bird` }[e]);
+  };
   function aF(e, t) {
     let n = a(`section`, ``, `finder`),
       r = a(`h3`, `Encontrar una mascota`),
@@ -51761,10 +51824,13 @@ vec3 egCine(vec3 c){
       (l.spellcheck = !1),
       l.setAttribute(`aria-label`, `Buscar una mascota pública por nombre`),
       (l.placeholder = `Nombre de la mascota`));
+    // qué animal: seis dibujos iguales
+    let lvE = null,
+      lvEsp = lvEspecies(() => lvE, (e) => ((lvE = e), S(0)));
     let u = a(`div`, ``, `matches`),
       d = a(`p`, ``, `match-note`),
       f = a(`div`, ``, `match-pages`);
-    (d.setAttribute(`role`, `status`), (f.hidden = !0), n.append(r, c, l, d, u, f), e.append(n));
+    (d.setAttribute(`role`, `status`), (f.hidden = !0), n.append(r, l, lvEsp, c, d, u, f), e.append(n));
     let p = [],
       m = 0,
       h = 0,
@@ -51790,6 +51856,7 @@ vec3 egCine(vec3 c){
       (r.caption.append(a(`small`, e.species), a(`small`, iF(e.plot, e.id), `match-address`)),
         r.prepend(t.portrait(e)),
         n.append(r));
+      if (lvEsp) return ((r.className = `lv-carta`), n.append(r), n); // tarjeta: se toca y se abre
       let i = a(`div`, ``, `match-links`);
       return (
         i.append(o(`Abrir ficha`, () => void v(e), `book`, `open-card`)),
@@ -51805,7 +51872,7 @@ vec3 egCine(vec3 c){
       let r = ++m;
       (clearTimeout(h), e && b(), t.personal?.(l.value.trim()));
       try {
-        let e = await t.find(l.value.trim(), s.value, p.at(-1));
+        let e = await t.find(l.value.trim(), s.value, p.at(-1), lvE);
         if (!n.isConnected || r !== m) return;
         if (!e.entries.length && p.length) {
           (p.pop(), await x(!0));
@@ -52602,8 +52669,8 @@ vec3 egCine(vec3 c){
     let m = a(`div`, ``, `taller-tabs`),
       h = a(`div`, ``, `taller-body`);
     c.append(d, m, h);
-    let g = (e, t, n, r = !1) => {
-        let i = a(`div`, ``, `look-chips`),
+    let g = (e, t, n, r = !1, lvMini) => {
+        let i = a(`div`, ``, lvMini ? `look-chips lv-formas` : `look-chips`),
           s = (Array.isArray(e) ? e : Object.entries(e)).map(([e, t]) => {
             let r = o(
               t,
@@ -52613,6 +52680,10 @@ vec3 egCine(vec3 c){
               void 0,
               `line`,
             );
+            if (lvMini && globalThis.Evergrove?.memorial3d) {
+              let t = a(`img`);
+              ((t.alt = ``), r.prepend(t), globalThis.Evergrove.memorial3d.miniatura(t, lvMini(e)));
+            }
             return ((r.dataset.k = e), r);
           }),
           c = () =>
@@ -52630,6 +52701,8 @@ vec3 egCine(vec3 c){
             SF.map((e) => [e, T5[e]]),
             () => i.design,
             (e) => (i = { ...i, design: e }),
+            !1,
+            (e) => ({ design: e, species: i.species, look: { material: s().material } }),
           ),
           _(`Tamaño`),
           g(
@@ -53241,143 +53314,70 @@ vec3 egCine(vec3 c){
     let r = $?.pantheon,
       i = r?.state();
     if (!r || !i) return;
-    (pL(`Panteón · ` + i.hall),
-      Q.append(
-        a(
-          `p`,
-          `Piso ` +
-            i.level +
-            ` · ` +
-            i.count +
-            ` mascotas · ` +
-            i.free +
-            ` huecos libres. Los pisos no se acaban: siempre hay sitio.`,
-          `muted`,
-        ),
-      ));
-    let s = a(`div`, ``, `vault-nav`),
-      c = o(`↓ Piso ` + Math.max(1, i.level - 1), () => (fL(), r.go(i.level - 1)), void 0, `line`);
-    c.disabled = i.level <= 1;
-    let l = a(`input`);
-    ((l.type = `number`), (l.min = `1`), (l.value = String(i.level)), l.setAttribute(`aria-label`, `Ir al piso`));
-    let u = o(
-      `Ir al piso`,
-      () => {
-        let e = Math.max(1, Math.floor(Number(l.value) || 1));
-        (fL(), r.go(e));
-      },
-      void 0,
-      `line`,
-    );
-    (s.append(
-      c,
-      l,
-      u,
-      o(`↑ Piso ` + (i.level + 1), () => (fL(), r.go(i.level + 1)), void 0, `line`),
-      o(`+10`, () => (fL(), r.go(i.level + 10)), void 0, `line`),
-    ),
-      Q.append(s));
-    let d = a(`div`, ``, `vault-tabs`);
-    (d.append(
-      o(`En este piso`, () => EI(`floor`, t), void 0, e === `floor` ? `primary` : `line`),
-      o(`Buscar en todos los pisos`, () => EI(`search`, t, n), void 0, e === `search` ? `primary` : `line`),
-    ),
-      Q.append(d));
-    let f = a(`div`, ``, `vault-chips`);
-    for (let a of [null, ...TI]) {
-      let s = a ? a + (e === `floor` ? ` (` + (i.groups[a] ?? 0) + `)` : ``) : `Todos`;
-      f.append(
-        o(
-          s,
-          () => {
-            (e === `floor` && r.filter(a), EI(e, a, n));
-          },
-          void 0,
-          a === t ? `primary` : `line`,
-        ),
-      );
-    }
-    Q.append(f);
-    let p = a(`ul`, ``, `vault-list`),
-      m = (e, t) => {
-        let n = a(`li`),
+    pL(`Buscar en el panteón`);
+    // el nombre manda: con algo escrito busca en todos los pisos, y sin nada enseña este
+    let l = a(`input`, ``, `vault-search`);
+    ((l.type = `search`), (l.placeholder = `Escribe su nombre`), (l.value = n), (l.autocomplete = `off`), l.setAttribute(`aria-label`, `Nombre de la mascota`));
+    let c = a(`div`, ``, `lv-cartas vault-list`),
+      u = a(`p`, ``, `muted lv-que`),
+      d = (e, t) => {
+        let n = o(
+            e.name,
+            () => {
+              (fL(), t === i.level ? r.show(e.i) : r.go(t, e.i));
+            },
+            void 0,
+            `lv-carta`,
+          ),
           s = a(`img`);
-        ((s.src = w9(e.species)), (s.alt = ``));
-        let c = a(`div`);
-        return (
-          c.append(
-            a(`strong`, e.name),
-            a(`span`, ` · ` + e.species + ` · ` + e.years + (t === i.level ? `` : ` · Piso ` + t)),
-          ),
-          e.words && c.append(a(`em`, `«` + e.words + `»`)),
-          n.append(
-            s,
-            c,
-            o(
-              `Ir`,
-              () => {
-                (fL(), t === i.level ? r.show(e.i) : r.go(t, e.i));
-              },
-              void 0,
-              `line`,
-            ),
-          ),
-          n
-        );
+        ((s.src = e.claim?.image ?? e.record?.image ?? w9(e.species)), (s.alt = ``), n.prepend(s));
+        n.append(a(`small`, e.species), a(`small`, t === i.level ? e.years : `Piso ` + t));
+        return n;
+      },
+      f = () => {
+        let e = l.value.trim(),
+          s;
+        n = l.value;
+        if (e) {
+          let n = r.search(e, t);
+          ((s = n.slice(0, 48).map((e) => d(e.niche, e.level))), (u.textContent = n.length ? `En todos los pisos` : `Nadie con ese nombre, de momento.`));
+        } else {
+          let e = r.list().filter((e) => !e.empty && lvDe(t, e.species));
+          // primero las familias de verdad
+          e.sort((e, t) => !!(t.familia || t.claim) - !!(e.familia || e.claim));
+          ((s = e.slice(0, 48).map((e) => d(e, i.level))), (u.textContent = `En este piso: ` + e.length + (e.length > 48 ? `. Para ver a uno en concreto, escribe su nombre.` : ``)));
+        }
+        c.replaceChildren(...s);
+        (e || t) && globalThis.Evergrove?.bus?.emit(`panteon:buscar`, { lista: c, texto: l.value, grupo: t });
       };
-    if (e === `floor`) {
-      let e = t
-          ? {
-              Perros: [`Perro`],
-              Gatos: [`Gato`],
-              Conejos: [`Conejo`],
-              Pájaros: [`Pájaro`],
-              Otros: [`Tortuga`, `Hámster`, `Pez`, `Hurón`],
-            }[t]
-          : null,
-        n = r.list().filter((t) => !t.empty && (!e || e.some((e) => t.species.includes(e))));
-      // primero las familias de verdad; el resto se encuentra antes por su nombre que pasando páginas
-      n.sort((e, t) => !!(t.familia || t.claim) - !!(e.familia || e.claim));
-      for (let e of n.slice(0, 40)) p.append(m(e, i.level));
-      n.length > 40 && p.append(a(`li`, `Hay más en este piso. Búscalos por su nombre.`, `lv-mas`));
-      let lvHueco = r.list().find((e) => e.empty);
-      lvHueco &&
-        Q.append(
-          o(
-            `Dar un lugar a tu mascota en este piso`,
-            () => (
-              fL(),
-              r.show(lvHueco.i),
-              dL(`Este hueco está libre. En la versión completa pondrás aquí su foto y su nombre.`)
-            ),
-            `leaf`,
-            `line`,
-          ),
-        );
-    } else {
-      let e = a(`input`);
-      ((e.type = `search`),
-        (e.placeholder = `Nombre de la mascota (por ejemplo, Luna)`),
-        (e.value = n),
-        (e.className = `vault-search`));
-      let i = () => {
-        p.replaceChildren();
-        let n = r.search(e.value, t);
-        n.length || p.append(a(`li`, `No hay ninguna mascota con ese nombre en los primeros 400 pisos.`));
-        for (let e of n) p.append(m(e.niche, e.level));
-        globalThis.Evergrove?.bus?.emit(`panteon:buscar`, { lista: p, texto: e.value, grupo: t });
+    l.oninput = f;
+    Q.append(l, lvEspecies(() => t, (e) => ((t = e), r.filter(e), f()), { ...i.groups }));
+    // los pisos: cinco botones iguales, y el del centro se escribe
+    let p = a(`div`, ``, `lv-pisos`),
+      m = (e) => (fL(), r.go(Math.max(1, e))),
+      h = a(`input`),
+      g = (e, t, n) => {
+        let r = o(e, () => m(n), void 0, `line`);
+        return (r.setAttribute(`aria-label`, t), (r.disabled = n < 1), r);
       };
-      ((e.oninput = () => {
-        ((n = e.value), i());
-      }),
-        Q.append(e),
-        i(),
-        window.setTimeout(() => e.focus(), 50));
-    }
-    Q.append(p);
-    let lvG = globalThis.Evergrove?.galeria;
-    lvG && Q.append(o(lvG.activa ? `Volver al panteón de siempre` : `Ir al panteón redondo`, () => (fL(), lvG.cambia()), `book`, `line`));
-    Q.append(o(`Volver al santuario`, () => (fL(), r.leave()), `undo`, `line`));
+    ((h.type = `number`), (h.min = `1`), (h.inputMode = `numeric`), (h.value = String(i.level)), h.setAttribute(`aria-label`, `Ir al piso`));
+    ((h.onfocus = () => h.select()),
+      (h.onkeydown = (e) => e.key === `Enter` && (e.preventDefault(), h.blur())),
+      (h.onchange = () => {
+        let e = Math.max(1, Math.floor(Number(h.value) || i.level));
+        e !== i.level && m(e);
+      }));
+    let _ = a(`label`, ``, `lv-piso`);
+    (_.append(a(`span`, `Piso`), h), p.append(g(`−10`, `Bajar 10 pisos`, i.level - 10), g(`−1`, `Bajar un piso`, i.level - 1), _, g(`+1`, `Subir un piso`, i.level + 1), g(`+10`, `Subir 10 pisos`, i.level + 10)));
+    (Q.append(p, u, c), f());
+    // al final, lo demás, en botones iguales
+    let v = a(`div`, ``, `lv-memo-mas`),
+      y = r.list().find((e) => e.empty),
+      b = globalThis.Evergrove?.galeria;
+    y && v.append(o(`Dar un lugar a tu mascota`, () => (fL(), r.show(y.i)), `leaf`, `line`));
+    b && v.append(o(b.activa ? `Volver al panteón de siempre` : `Ir al panteón redondo`, () => (fL(), b.cambia()), `book`, `line`));
+    v.append(o(`Volver al santuario`, () => (fL(), r.leave()), `undo`, `line`));
+    Q.append(v);
   }
   function eL(e) {
     let t = $?.pantheon;
@@ -53817,9 +53817,9 @@ vec3 egCine(vec3 c){
   function xL(e) {
     aF(e, {
       region: $?.currentFloor()?.land,
-      async find(e, t, n) {
+      async find(e, t, n, i2) {
         let r = fF
-            .filter((n) => (t === `world` || ce(n.plot) === t) && I(n.name).includes(I(e)))
+            .filter((n) => lvDe(i2, n.species) && (t === `world` || ce(n.plot) === t) && I(n.name).includes(I(e)))
             .sort((e, t) => I(e.name).localeCompare(I(t.name)) || e.id.localeCompare(t.id)),
           i = n ? r.findIndex((e) => e.id === n) + 1 : 0;
         return { entries: r.slice(i, i + 12), more: r.length > i + 12 };

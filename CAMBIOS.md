@@ -5,6 +5,11 @@ Cada vez que se publique algo, una línea aquí: `- HH:MM Título: qué cambia p
 de nadie y sin contar por dónde va la seguridad. `tools/build.mjs` lo mete en la app y avisa si falta el día de hoy.
 
 ## 2026-12-25
+- 12:47 Al abrir un recuerdo o un nicho se ve su lápida de verdad, en 3D, de noche y con velas. Se gira con el dedo, y la vela o la flor que dejas aparece delante.
+- 12:47 En la pared del panteón ya se puede elegir cualquier nicho: tócalo, o sube y baja por la columna con las flechas (en el teclado, Q y Z). El elegido se marca con luz.
+- 12:47 Crear un recuerdo enseña arriba cómo va quedando la lápida, con dibujos de cada animal y una miniatura de cada forma.
+- 12:47 Buscar es más fácil: el nombre arriba, seis animales para elegir y tarjetas con su foto. En el panteón, si escribes un nombre busca en todos los pisos.
+- 12:47 El viajero, el taller y las demás ventanas tienen los botones de la misma medida y centrados.
 - 11:09 Tres lápidas nuevas: piedra antigua, corazón tallado y estatua con guirnalda. Llevan la figura de tu mascota esculpida según su especie y su nombre grabado en dorado. Las de antes siguen todas.
 - 11:09 Las lápidas se giran: al elegir el sitio, con dos flechas; y ya puestas, desde su ficha, «Girar la lápida», o en el taller, pestaña «Forma».
 - 11:09 Al elegir dónde ponerla se ve la piedra de verdad, delante y a un lado, y no una caja escondida detrás de ti.

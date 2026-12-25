@@ -17,6 +17,7 @@
     setup(E, ui = E.ui) {
       const R = E.recuerdos,
         api = E.api,
+        lv = api?.lv,
         M = api?.memorials,
         V = M?.vecinos;
       if (!R?.nubeDisponible?.() || !V || !ui?.button) return;
@@ -305,23 +306,20 @@
           const l = await pedirNicho(`eg_nicho_buscar`, { p_texto: texto, p_especies: ESPECIES[grupo] ?? null, p_salto: 0 }, `eg_mem_buscar`);
           if (n !== turnoP || !lista.isConnected || !l?.length) return;
           const filas = l.map((r) => {
-            const li = ui.el(`li`),
-              c = ui.el(`div`);
-            c.append(ui.el(`strong`, txt(r.name, 60)), ui.el(`span`, ` · ` + [txt(r.species, 40), anos(r)].filter(Boolean).join(` · `)));
-            r.epitaph && c.append(ui.el(`em`, `«${txt(r.epitaph, 160)}»`));
-            li.append(c, ui.button(`Visitar`, () => visitar(r), void 0, `line`));
-            Number.isInteger(r.nicho) && li.append(ui.button(`Ver su nicho`, () => (ui.close(), api.pantheon.go(Math.floor(r.nicho / porPiso()) + 1, redondo() ? r.nicho % porPiso() : (r.nicho % 40) * 13 + 5)), void 0, `line`));
-            return li;
+            const b = ui.button(txt(r.name, 60) || `Sin nombre`, () => (Number.isInteger(r.nicho) ? (ui.close(), api.pantheon.go(Math.floor(r.nicho / porPiso()) + 1, redondo() ? r.nicho % porPiso() : (r.nicho % 40) * 13 + 5)) : visitar(r)), void 0, `lv-carta familia`),
+              g = ui.el(`img`);
+            ((g.alt = ``), (g.src = foto(r.thumb) ?? retratos.get(r.id) ?? lv.dibujo(r.species)), b.prepend(g));
+            b.append(ui.el(`small`, txt(r.species, 40)), ui.el(`small`, anos(r)));
+            return b;
           });
-          const t = (x) => ui.el(`li`, x, `lv-otras-t`);
-          const resto = [...lista.children].filter((e) => e.querySelector(`button`));
-          lista.replaceChildren(t(`Recuerdos de familias`), ...filas, ...(resto.length ? [t(`De ejemplo`), ...resto] : []));
+          lista.prepend(...filas);
+          const q = lista.previousElementSibling;
+          q?.matches(`.lv-que`) && /^Nadie/.test(q.textContent) && (q.textContent = `En todos los pisos`);
         }, 320);
       });
 
       const css = document.createElement(`style`);
-      css.textContent = `.lv-otras{margin:0 0 14px}.lv-otras-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.lv-otras-l small{display:block;opacity:.75}
-.vault-list li.lv-otras-t{display:block;font-weight:700;border:0;background:none;padding:10px 0 2px}`;
+      css.textContent = `.lv-otras{margin:0 0 14px}.lv-otras-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.lv-otras-l small{display:block;opacity:.75}`;
       document.head.append(css);
 
       E.settings.add(() => [

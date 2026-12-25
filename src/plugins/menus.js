@@ -76,14 +76,14 @@
           caja.style.clipPath = `inset(-80px -70px ${Math.max(0, h - (cortes[pag + 1] - cortes[pag]))}px -70px)`; // el título de la ventana queda por encima
           if (!ya && pag !== antes && suave()) caja.animate?.([{ opacity: 0.15 }, { opacity: 1 }], { duration: 170, easing: `ease-out` });
         }
-        pinta();
+        (dlg.dataset.mnPag !== String(pag) && (dlg.dataset.mnPag = pag), pinta());
       }
       function suelta() {
         if (!caja) return;
         (caja.classList.remove(`mn-cols`), caja.style.removeProperty(`--mn-h`), caja.style.removeProperty(`--mn-cola`), (caja.style.clipPath = ``), (caja.scrollTop = 0), (caja.onscroll = null));
         caja = null;
       }
-      const ENTERO = `article,li,tr,button,label,input,select,textarea,.mn-ops,.mn-hora,.portrait,canvas,img,svg,video,audio`,
+      const ENTERO = `.lv-rc,.guestbook,.companion-choice,article,li,tr,button,label,input,select,textarea,.mn-ops,.mn-hora,.portrait,canvas,img,svg,video,audio`,
         TITULO = `h3,h4,summary,.mn-campo,.chip-title`;
       // Las piezas que no se parten, en alturas desde lo alto de la caja
       function piezas(c, h) {
@@ -119,9 +119,12 @@
           total = c.scrollHeight,
           l = piezas(c, h),
           fin = Math.min(total, Math.max(0, ...l.map((e) => e[1])) + 2),
-          k = [0];
-        for (let y = 0; fin - y > h + 1 && k.length < 200; ) {
-          let hasta = y + h;
+          k = [0],
+          y0 = c.getBoundingClientRect().top - c.scrollTop,
+          // lo que siempre estrena página (data-corte)
+          fijos = [...c.querySelectorAll(`[data-corte]`)].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect().top - y0);
+        for (let y = 0; (fin - y > h + 1 || fijos.some((f) => f > y + 6)) && k.length < 200; ) {
+          let hasta = Math.min(y + h, ...fijos.filter((f) => f > y + 6));
           for (let cambia = !0; cambia; ) {
             cambia = !1;
             for (const [a, b] of l) a < hasta - 0.5 && b > hasta + 0.5 && a > y + 1 && ((hasta = a), (cambia = !0));
@@ -199,6 +202,7 @@
             ir(antes, !0);
           }
         }
+        caja || ((dlg.dataset.mnPag = `0`), (pag = 0), (n = 1));
         barra.parentElement !== dlg && dlg.append(barra);
         ocupado = !1;
         mira.takeRecords();
@@ -420,7 +424,7 @@
           const t = es(h);
           hecho = h;
           abierto = null;
-          (dlg.classList.remove(`mn-dentro`), delete dlg.dataset.mnTab, suelta(), (pag = 0), (volver.hidden = !0));
+          ((dlg.dataset.mnPag = `0`), dlg.classList.remove(`mn-dentro`), delete dlg.dataset.mnTab, suelta(), (pag = 0), (volver.hidden = !0));
           volver.parentElement !== dlg && dlg.prepend(volver);
           t === `A tu ritmo` && ajustes(s, h);
           // Recuerdos: primero buscar, y las estrellas de hoy al final
@@ -432,6 +436,8 @@
           }
         }
         s.querySelector(`.map-layout`) && s.querySelector(`.lv-buscar`) && !s.querySelector(`.mn-tabs`) && mapa(s);
+        // el viajero: los desplegables, a la vista
+        for (const x of s.querySelectorAll(`.outfitter .garments select`)) x.dataset.mn || opciones(x);
         // grupos de opciones sueltos: columnas iguales
         for (const g of s.querySelectorAll(`.lv-chips,.look-chips,.outfit-tabs`)) {
           const k = [...g.children].map((b) => b.textContent.trim());
@@ -697,6 +703,108 @@
 .mn dialog:has(.outfitter)>.mn-pie{position:absolute;left:220px;width:calc(50% - 176px);min-width:150px;bottom:8px;padding:0;grid-template-columns:40px 1fr 40px}
 .mn dialog:has(.outfitter)>.mn-pie .mn-punto{width:14px}
 .mn dialog .outfit-panels :is(.garments,.extras){margin-bottom:60px}
+}
+
+/* ---- misma medida para todo ---- */
+.mn dialog :is(.look-chips,.lv-chips,.mn-ops)>button{width:calc((100% - (var(--n,3) - 1)*6px)/var(--n,3) - .01px)!important;flex:none!important}
+.mn dialog .outfit-side>.vault-chips{grid-template-columns:1fr 1fr!important}
+.mn dialog .outfit-tabs{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:3px}
+.mn dialog .outfit-tabs>button{width:100%!important;min-height:46px;font-size:.74rem;padding:2px!important}
+.mn dialog .outfitter .mannequin{border-radius:22px;background:radial-gradient(90% 90% at 50% 40%,#f4f3df,#dfe4c6);overflow:hidden}
+.mn dialog .outfitter .mannequin canvas{-webkit-mask-image:radial-gradient(70% 70% at 50% 50%,#000 60%,#0000);mask-image:radial-gradient(70% 70% at 50% 50%,#000 60%,#0000);border-radius:0;background:none}
+.mn dialog .outfit-panels .look-chips>button{display:flex!important;margin:0!important}
+.mn dialog .outfit-panels .look-chips{display:flex!important}
+.mn dialog>section>.row,.mn dialog .lv-rc .row{display:grid;grid-template-columns:1fr;gap:8px}.mn dialog .lv-rc .row button.line{width:100%;margin:0}
+.mn dialog .guestbook .vault-chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mn dialog .guestbook .vault-chips>button.line{width:100%;margin:0;min-height:52px;font-size:.84rem;line-height:1.2;padding:6px 8px}
+.mn dialog .guest-notes li{justify-content:center;gap:10px;text-align:center}
+/* ---- buscar ---- */
+.mn dialog :is(.search,.vault-search){display:block;width:100%;height:54px;min-height:54px;margin:0 0 12px;padding:0 18px 0 50px!important;border:1px solid #153c3326;border-radius:18px;font-size:1.02rem;background:#fffdf6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f5145' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.500'/%3E%3Cpath d='M15.500 15.500L21 21'/%3E%3C/svg%3E") 16px 50%/22px no-repeat;color:inherit;box-shadow:0 1px 0 #153c3314;outline-offset:-2px;text-align:left}
+.lv-especies{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:0 0 12px;padding:2px}
+.mn dialog .lv-especie{min-width:0;width:100%;min-height:78px;margin:0;padding:5px 0 4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;border:0;border-radius:16px;background:none;color:inherit;font-size:.7rem;font-weight:600;line-height:1.1}
+.mn dialog .lv-especie img{width:38px;height:38px;margin:4px 0 2px;border-radius:50%;box-shadow:0 0 0 2px #fffdf6,0 0 0 3px #153c3326}
+.mn dialog .lv-especie small{font-size:.64rem;opacity:.7;font-weight:500}
+.mn dialog .lv-especie[aria-pressed=true]{background:#1f51451a}.mn dialog .lv-especie[aria-pressed=true] img{box-shadow:0 0 0 2px #fffdf6,0 0 0 5px #1f5145}
+.lv-pisos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0 0 10px}
+.mn dialog .lv-pisos>button.line,.lv-piso{width:100%;height:48px;min-height:48px!important;margin:0!important;padding:0!important;border-radius:14px!important;font-size:.92rem!important}
+.mn dialog .lv-piso{display:grid;grid-template-rows:auto 1fr;place-items:center;background:#1f5145;color:#fff;font-weight:600}
+.mn dialog .lv-piso span{font-size:.62rem;opacity:.85;padding-top:5px;line-height:1}
+.mn dialog .lv-piso input{appearance:textfield;-moz-appearance:textfield;width:100%;height:28px;min-height:0;margin:0;padding:0;border:0;background:none;color:inherit;text-align:center;font:600 16px/1 inherit;font-size:16px;font-weight:600}
+.mn dialog .lv-piso input::-webkit-inner-spin-button{appearance:none;-webkit-appearance:none}
+.mn dialog .lv-que{text-align:center;font-size:.82rem;margin:0 0 8px}
+.mn dialog :is(.lv-cartas,.matches){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.mn dialog .matches>.match{display:block;margin:0;padding:0;background:none;box-shadow:none;border-radius:0;min-width:0}
+.mn dialog .lv-carta{width:100%;min-width:0;height:128px;min-height:128px;margin:0;padding:9px 6px 7px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;border:0;border-radius:18px;background:#fffdf6;box-shadow:0 1px 0 #153c3314,0 4px 14px #153c330d;color:inherit;text-align:center}
+.mn dialog .lv-carta:active{transform:scale(.97)}
+.mn dialog .lv-carta>img,.mn dialog .lv-carta .thumb{flex:none;width:58px;height:58px;margin:0 0 4px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #fffdf6,0 0 0 3px #c9a25a}
+.mn dialog .lv-carta .thumb img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.mn dialog .lv-carta>span:not(.thumb){display:block;width:100%;font:500 .98rem/1.15 Fraunces,Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mn dialog .lv-carta small{display:block;width:100%;margin:0;font:500 .7rem/1.25 "DM Sans",system-ui,sans-serif;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mn dialog .lv-carta.familia>img{box-shadow:0 0 0 2px #fffdf6,0 0 0 4px #e0a93a}
+.mn dialog .finder-area{display:flex;justify-content:center;margin:0 0 8px;font-size:.86rem}
+/* ---- crear ---- */
+.lv-crea{display:grid;grid-template-rows:minmax(150px,1fr) auto;min-height:calc(min(700px,92vh) - 100px);text-align:center}
+.mn dialog .lv-crea .lv-memo-escena{min-height:150px}
+.mn dialog .lv-crea .lv-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 10px}.mn dialog .lv-crea .lv-steps i{height:4px;background:#ffffff2b}.mn dialog .lv-crea .lv-steps i.on{background:#e9c57c}
+.mn dialog .lv-crea .chip-title{margin:0 0 6px;color:#e9c57c;opacity:1;font-size:.82rem}
+.mn dialog .lv-crea input:not([type=file]){display:block;width:100%;height:50px;min-height:50px;margin:0 0 10px;padding:0 16px;border:1px solid #e9c57c66;border-radius:16px;background:#ffffff17;color:#fff;text-align:center;font-size:1.02rem;outline-offset:-2px;outline-color:#e9c57c}
+.mn dialog .lv-crea input::placeholder{color:#ffffffa6}
+.lv-crea-especies,.lv-crea-formas,.lv-crea-piedras,.lv-crea-sitios{display:grid;gap:6px;margin:0 0 10px}
+.lv-crea-especies{grid-template-columns:repeat(5,minmax(0,1fr))}.lv-crea-formas{grid-template-columns:repeat(4,minmax(0,1fr))}.lv-crea-piedras{grid-template-columns:repeat(6,minmax(0,1fr))}.lv-crea-sitios{grid-template-columns:1fr 1fr}
+.mn dialog .lv-op{width:100%;min-width:0;height:62px;min-height:0;margin:0;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid #ffffff24;border-radius:15px;background:#ffffff12;color:#f7ecd4;font:inherit;font-size:.7rem;font-weight:600;line-height:1.05;overflow:hidden}
+.mn dialog .lv-op.on{background:#e9c57c;border-color:#e9c57c;color:#1c2a3c}
+.mn dialog .lv-op img{width:32px;height:32px;border-radius:50%;display:block}
+.mn dialog .lv-crea-formas .lv-op{height:78px;padding:3px 2px;font-size:.64rem;gap:2px}.mn dialog .lv-crea-formas .lv-op img{width:100%;height:44px;border-radius:11px;object-fit:cover;background:#f4eedd}
+.mn dialog .lv-crea-formas .lv-op span{min-height:2.1em;display:grid;place-items:center}
+.mn dialog .lv-crea-piedras .lv-op{height:56px;font-size:.64rem}.mn dialog .lv-crea-piedras i{width:26px;height:26px;border-radius:50%;box-shadow:inset -3px -4px 6px #0003,0 0 0 2px #ffffff40}
+.mn dialog .lv-crea-sitios .lv-op{height:48px;font-size:.88rem}
+.mn dialog .lv-crea .muted{margin:0 0 10px;font-size:.8rem;color:#c9d3e2;opacity:1;min-height:2.6em;display:grid;place-items:center;text-wrap:balance}
+.lv-crea-pie{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 2px}
+.mn dialog .lv-crea .lv-crea-pie>:is(button.line,button.primary,.photo-drop){width:100%;height:52px;min-height:52px;margin:0;padding:0 8px;display:flex;align-items:center;justify-content:center;border-radius:16px;border:1px solid #e9c57c66;background:#ffffff14;color:#fbeecb;font:inherit;font-size:.95rem;font-weight:600;box-shadow:none;cursor:pointer}
+.mn dialog .lv-crea .lv-crea-pie>button.primary{background:#e9c57c;border-color:#e9c57c;color:#16233a}
+@media (max-height:700px) and (orientation:portrait){.mn dialog .lv-crea-formas .lv-op{height:64px}.mn dialog .lv-crea-formas .lv-op img{height:32px}.mn dialog .lv-op{height:54px}.mn dialog .lv-op img{width:26px;height:26px}}
+@media (max-height:640px) and (orientation:portrait){.lv-crea{grid-template-rows:minmax(88px,1fr) auto}.mn dialog .lv-crea .lv-memo-escena{min-height:88px}
+.mn dialog .lv-crea-formas .lv-op{height:50px;font-size:.58rem;line-height:1}.mn dialog .lv-crea-formas .lv-op img{height:24px}.mn dialog .lv-crea-piedras .lv-op{height:44px}.mn dialog .lv-crea-piedras i{width:20px;height:20px}
+.mn dialog .lv-crea-formas,.mn dialog .lv-crea-piedras,.mn dialog .lv-crea-sitios{margin-bottom:7px;gap:5px}.mn dialog .lv-crea-formas~.chip-title{display:none}.mn dialog .lv-crea .lv-steps{margin:4px 0 7px}.mn dialog .lv-crea-sitios .lv-op{height:42px}
+.mn dialog .lv-crea input:not([type=file]),.mn dialog .lv-crea .lv-crea-pie>:is(button.line,button.primary,.photo-drop){height:46px;min-height:46px}}
+/* ---- botones de dos en dos ---- */
+.mn dialog .lv-memo-mas{display:flex!important;flex-wrap:wrap;justify-content:center}.mn dialog .lv-memo-mas[hidden]{display:none!important}
+.mn dialog .lv-memo-mas>button.line{width:calc(50% - 5px);height:84px;min-height:84px;flex-direction:column;gap:6px;font-size:.84rem;text-wrap:balance}
+/* ---- taller ---- */
+.mn .taller{max-height:min(50vh,460px);padding-bottom:6px}
+.mn .taller-head{padding:12px 14px 8px;display:grid;grid-template-columns:1fr auto}.mn .taller-head{align-items:center}.mn .taller-head button{margin:0;min-height:44px}.mn .taller-head strong{font-family:Fraunces,Georgia,serif}
+.mn .taller-tabs{flex:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:0 12px 10px;padding:3px;border-radius:14px;background:#153c3312;overflow:visible}
+.mn .taller-tabs button{width:100%;min-width:0;min-height:42px;margin:0;padding:0 1px;border:0;border-radius:11px;background:none;box-shadow:none;font-size:.68rem;letter-spacing:-.01em;font-weight:600;display:flex;align-items:center;justify-content:center;text-align:center}
+.mn .taller-tabs button span{min-width:0}
+.mn .taller-tabs button.on{background:#1f5145;color:#fff}
+.mn .taller-body{text-align:center;overscroll-behavior:contain}
+.mn .taller .look-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 14px}
+.mn .taller .look-chips button{width:100%!important;min-width:0;min-height:50px;margin:0;padding:5px;border:1px solid #153c3326;border-radius:14px;background:#fffdf6;font-size:.78rem;line-height:1.12;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;text-wrap:balance}
+.mn .taller .look-chips button.on{background:#1f5145;border-color:#1f5145;color:#fff}
+.mn .taller .lv-formas button{min-height:112px;justify-content:flex-start;gap:4px}
+.mn .taller .lv-formas img{width:100%;height:68px;object-fit:cover;border-radius:10px;background:#f4eedd}
+.mn .taller .lv-formas span{flex:1;display:grid;place-items:center}
+.mn .taller .look-swatches{justify-content:center;margin:0 0 12px}.mn .taller .chip-title{margin:2px 0 8px}
+@media (max-height:520px) and (orientation:landscape){
+.mn .taller{left:auto;right:8px;transform:none;top:8px;bottom:8px;max-height:none;width:min(400px,48vw);animation:none}
+.lv-crea{grid-template-rows:none;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:14px;min-height:calc(100dvh - 78px);align-items:center}
+.mn dialog .lv-crea .lv-memo-escena{height:100%;margin-right:0}
+.mn dialog .lv-op{height:44px}.mn dialog .lv-crea-especies .lv-op{height:50px}.mn dialog .lv-op img{width:24px;height:24px}
+.lv-crea-formas{grid-template-columns:repeat(6,minmax(0,1fr))}.mn dialog .lv-crea-formas .lv-op{height:62px;font-size:.56rem;line-height:1}.mn dialog .lv-crea-formas .lv-op img{height:27px}
+.mn dialog .lv-crea-piedras .lv-op{height:44px}.mn dialog .lv-crea-piedras i{width:18px;height:18px}
+.lv-crea-sitios{grid-template-columns:repeat(4,minmax(0,1fr))}.mn dialog .lv-crea-sitios .lv-op{height:46px;font-size:.78rem}
+.mn dialog .lv-crea input:not([type=file]),.mn dialog .lv-crea .lv-crea-pie>:is(button.line,button.primary,.photo-drop){height:44px;min-height:44px;margin-bottom:0}.mn dialog .lv-crea input:not([type=file]){margin-bottom:6px}
+.mn dialog .lv-crea .chip-title{margin:0 0 4px}.lv-crea-especies,.lv-crea-formas,.lv-crea-piedras,.lv-crea-sitios{margin:0 0 6px;gap:5px}.mn dialog .lv-crea .lv-steps{margin:0 0 6px}
+.mn dialog :is(.lv-cartas,.matches){grid-template-columns:repeat(6,minmax(0,1fr))}
+.mn dialog :is(.search,.vault-search){height:44px;min-height:44px;margin-bottom:0}
+.mn dialog>section:has(>.lv-pisos),.mn dialog .finder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-content:start}
+.mn dialog>section:has(>.lv-pisos)>*,.mn dialog .finder>*{grid-column:1/-1}
+.mn dialog>section>.vault-search,.mn dialog .finder>.search{grid-column:1/span 3;grid-row:1}
+.mn dialog>section>.lv-pisos,.mn dialog .finder>.finder-area{grid-column:4/span 3;grid-row:1;margin:0}
+.mn dialog .lv-pisos>button.line,.mn dialog .lv-piso{height:44px;min-height:44px!important}
+.lv-especies{margin:0;padding:0}.mn dialog .lv-especie{min-height:42px;flex-direction:row;justify-content:center;gap:7px;padding:0;font-size:.76rem}.mn dialog .lv-especie img{width:28px;height:28px;margin:0}.mn dialog .lv-especie small{display:none}
+.mn dialog .lv-que{margin:0;font-size:.76rem}.mn dialog .finder .match-note{display:none}
+.mn dialog .lv-carta{height:112px;min-height:112px;padding-top:7px}.mn dialog .lv-carta>img,.mn dialog .lv-carta .thumb{width:46px;height:46px}
+.mn dialog .lv-memo-mas>button.line{width:calc(33.33% - 7px);height:64px;min-height:64px;gap:3px;font-size:.78rem}
 }
 @media (max-height:340px) and (orientation:landscape){.mn .mn-ficha{gap:3px;padding:3px}.mn .mn-ficha i{width:32px;height:32px}}
 @media (prefers-reduced-motion:reduce){.mn dialog *{transition:none!important}}

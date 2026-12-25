@@ -6,6 +6,13 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - `menus.js` ya no reparte con columnas de CSS: Safari no respeta `break-inside` en las rejillas y partía las tarjetas. `corta()` mide las piezas y decide dónde acaba cada página; `clip-path` tapa lo de la siguiente.
 - `pruebas/menus-safari.py` recorre todas las ventanas en WebKitGTK y falla si algo sale cortado o encima de otra cosa.
 
+## Fichas en 3D, buscar, crear y elegir nicho
+- `src/plugins/ficha-memorial.js`: portada de `card` y `nicho`. `E.memorial3d.escena(canvas, memorial, {nicho, velas, flores, siempre})` y `.miniatura(img, memorial)`. Dibuja con `lv.escena.pinta` (destino propio, sin tocar el lienzo del juego), solo con la portada a la vista; baja la resolución si un cuadro pasa de 26 ms. 14 fichas seguidas: mismas texturas y búferes al cerrar.
+- `src/plugins/elegir-nicho.js` usa `pantheon.cerca/pick/open`. `lvMira` en la cámara levanta la vista hacia los nichos altos.
+- `menus.js`: `data-corte` en un elemento lo hace empezar página; `dialog[data-mn-pag]` dice en cuál se está. Medidas comunes de botones al final del CSS.
+- `EI` (panteón) y `aF` (Recuerdos) comparten `lvEspecies` y las tarjetas `.lv-carta`.
+- Prueba nueva: `elegir-nicho`.
+
 ## Lápidas talladas y girar
 - `src/ext/lapidas.js` (`E.lapidas.talla`, `.grabado`): modelos `antigua`, `amor` y `guardian`. `pS` los llama antes que `f7`; las figuras salen de `C9(especie)`. Entre 6.000 y 7.000 triángulos y las mismas 5 piezas que `stone`. Un modelo desconocido se dibuja como `garland` en vez de fallar.
 - `api.lv.lapida(recuerdo)`: un memorial suelto para vistas previas. `src/plugins/girar-lapida.js` usa `api.stoneTurn(rad)` (eligiendo sitio) y `memorials.turn(id, yaw)`; avisa con `recuerdo:girado`, que guarda en la nube sin volver a pasar por revisión.

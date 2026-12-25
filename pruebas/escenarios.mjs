@@ -846,4 +846,35 @@ export const escenarios = [
       return JSON.stringify(r);
     },
   },
+  {
+    id: `elegir-nicho`,
+    nombre: `Panteón: se recorre la columna entera con los botones y el teclado, y se abre el elegido`,
+    async run(d) {
+      const n = [];
+      for (const redondo of [!0, !1]) {
+        await d.evaluar((r) => { Evergrove.galeria.cambia(r); Evergrove.api.pantheon.state() || Evergrove.api.pantheon.enter({ land: `oak`, level: 1 }); Evergrove.api.pantheon.go(1, 135); }, redondo);
+        await d.esperar(1500);
+        const mira = () => d.evaluar(() => ({ i: Evergrove.api.pantheon.cerca()?.i, y: Evergrove.api.pantheon.cerca()?.y, t: document.querySelector(`.lv-nichos span`).textContent, oculta: document.querySelector(`.lv-nichos`).hidden, boton: document.querySelector(`.action`)?.textContent ?? ``, nombre: Evergrove.api.pantheon.cerca()?.name, vacio: Evergrove.api.pantheon.cerca()?.empty }));
+        const da = (k) => d.evaluar((k) => { const b = document.querySelectorAll(`.lv-nicho-f`)[k]; for (let i = 0; i < 9 && !b.disabled; i++) b.click(); }, k);
+        await da(0);
+        await d.esperar(400);
+        const abajo = await mira();
+        await da(1);
+        await d.esperar(400);
+        const arriba = await mira(),
+          filas = redondo ? 7 : 5;
+        ok(!abajo.oculta && abajo.t === `1 / ${filas}` && arriba.t === `${filas} / ${filas}`, `no recorre la columna ${JSON.stringify([abajo, arriba])}`);
+        ok(arriba.y > abajo.y + 2, `arriba no está más arriba ${JSON.stringify([abajo, arriba])}`);
+        ok(arriba.vacio ? /Hueco libre/.test(arriba.boton) : arriba.boton.includes(arriba.nombre), `el botón no es del elegido ${JSON.stringify(arriba)}`);
+        await d.evaluar(() => window.dispatchEvent(new KeyboardEvent(`keydown`, { code: `KeyZ` })));
+        await d.esperar(400);
+        ok((await mira()).t === `${filas - 1} / ${filas}`, `la tecla Z no baja`);
+        const v = await d.evaluar(() => { const P = Evergrove.api.pantheon, q = P.list().find((e) => !e.empty); P.open(q.i); return new Promise((k) => setTimeout(() => { const r = { t: document.querySelector(`dialog[open] h2`)?.textContent, nombre: q.name, lapida: !!document.querySelector(`dialog[open] .lv-memo canvas`), iguales: new Set([...document.querySelectorAll(`.lv-memo-b`)].map((b) => b.offsetWidth)).size }; Evergrove.ui.close(); k(r); }, 300)); });
+        ok(v.t === v.nombre && v.lapida, `la ficha no enseña su lápida ${JSON.stringify(v)}`);
+        n.push(arriba.t);
+      }
+      await d.evaluar(() => Evergrove.galeria.cambia(!0));
+      return n.join(`, `);
+    },
+  },
 ];
