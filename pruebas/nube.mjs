@@ -222,7 +222,7 @@ for (const nuevo of [true, false]) {
     eg_mem_retratos: (q, d) => (fotos.push(...d.p_ids), d.p_ids.map((id) => ({ id, thumb: FOTO }))),
   });
   const p = await abrir(s, { "visita:hecha": true });
-  await p.evaluate(() => Evergrove.api.pantheon.enter({ land: "oak", level: 1 }));
+  await p.evaluate(() => (Evergrove.galeria.cambia(!1), Evergrove.api.pantheon.enter({ land: "oak", level: 1 })));
   await p.waitForTimeout(1500);
   await p.evaluate(() => Evergrove.api.pantheon.go(4321));
   const r = await p.waitForFunction(() => { const l = Evergrove.api.pantheon.list(), e = l[5 * 13 + 5]; return e?.record?.image ? { nombre: e.name, cuatro: l[4 * 13 + 5].name } : !1; }, null, { timeout: 60000 }).then((h) => h.jsonValue(), () => null);

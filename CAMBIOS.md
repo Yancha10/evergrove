@@ -5,6 +5,7 @@ Cada vez que se publique algo, una línea aquí: `- HH:MM Título: qué cambia p
 de nadie y sin contar por dónde va la seguridad. `tools/build.mjs` lo mete en la app y avisa si falta el día de hoy.
 
 ## 2026-12-25
+- 10:13 El panteón redondo pasa a ser el principal: se entra a él desde los santuarios y desde el mapa. El de siempre sigue ahí, en el buscador del panteón, «Volver al panteón de siempre».
 - 10:03 Panteón redondo, de prueba: los nichos rodean un patio con un árbol que sube por todos los pisos, de noche y con velas. Está en Mapa, «Más lugares». El de siempre sigue igual y se cambia de uno a otro desde el buscador del panteón.
 - 10:03 En el panteón redondo caben 588 mascotas por piso, y cada tres pisos cambia el paisaje: bosque, mar, nieve, atardecer y estrellas.
 - 10:03 Subir y bajar muchos pisos seguidos en el panteón ya no va cargando la memoria del móvil.

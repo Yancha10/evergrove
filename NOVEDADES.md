@@ -6,7 +6,7 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - `menus.js` ya no reparte con columnas de CSS: Safari no respeta `break-inside` en las rejillas y partía las tarjetas. `corta()` mide las piezas y decide dónde acaba cada página; `clip-path` tapa lo de la siguiente.
 - `pruebas/menus-safari.py` recorre todas las ventanas en WebKitGTK y falla si algo sale cortado o encima de otra cosa.
 
-## Panteón redondo (de prueba)
+## Panteón redondo (el principal)
 - `src/ext/galeria.js` (`E.galeria`): `crea()` devuelve lo mismo que `ST` y el motor lo usa si `E.galeria.activa` (`panteon:redondo` en el aparato). En `evergrove.js`, busca `lvGal`. Se entra por «Más lugares» y se cambia desde la ventana del panteón (`cambia()`).
 - 84 columnas × 7 filas = 588 nichos: una malla y una textura. Detalle (retrato a 256, mascota dormida, vela) solo en las 3 columnas de delante. Los otros pisos son un anillo pintado.
 - Medido en la misma máquina: 26 llamadas de dibujo y 45.000 triángulos (el de siempre, 23 y 39.000); 19 ms por fotograma frente a 17.

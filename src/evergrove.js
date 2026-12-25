@@ -53336,7 +53336,7 @@ vec3 egCine(vec3 c){
     }
     Q.append(p);
     let lvG = globalThis.Evergrove?.galeria;
-    lvG && Q.append(o(lvG.activa ? `Volver al panteón de siempre` : `Probar el panteón redondo`, () => (fL(), lvG.cambia()), `book`, `line`));
+    lvG && Q.append(o(lvG.activa ? `Volver al panteón de siempre` : `Ir al panteón redondo`, () => (fL(), lvG.cambia()), `book`, `line`));
     Q.append(o(`Volver al santuario`, () => (fL(), r.leave()), `undo`, `line`));
   }
   function eL(e) {
@@ -53871,7 +53871,7 @@ vec3 egCine(vec3 c){
       s(`Cemiterio das Eiras`, `leaf`, () => $?.go(`cem-eiras`)),
       s(`Cemiterio de Belesar`, `leaf`, () => $?.go(`cem-belesar`)),
       s(`Cuevas del hormiguero`, `leaf`, () => $?.places.realm(`anthill`)),
-      globalThis.Evergrove?.galeria && s(`Panteón redondo (de prueba)`, `book`, () => globalThis.Evergrove.galeria.entra()),
+      globalThis.Evergrove?.galeria && s(`Panteón redondo`, `book`, () => globalThis.Evergrove.galeria.entra()),
       s(`Cueva de cristal`, `leaf`, () => $?.places.realm(`cave`)),
       s(`Bajo el agua`, `leaf`, () => $?.places.realm(`reef`)),
     ),

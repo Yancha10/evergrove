@@ -60,7 +60,7 @@
   let P = null; // el piso que hay puesto
   const CLAVE = `panteon:redondo`;
   const G = (E.galeria = {
-    activa: E.storage?.get?.(CLAVE, !1) === !0,
+    activa: E.storage?.get?.(CLAVE, !0) !== !1, // el principal; el de siempre, para quien lo elija
     // Cambia entre el panteón de siempre y este, y si se está dentro lo monta en el mismo piso
     cambia(v = !G.activa) {
       ((G.activa = v), E.storage?.set?.(CLAVE, v));
@@ -570,7 +570,7 @@
     ti = 0;
   E.bus.on(`frame`, ({ dt = 0.016, player: p }) => {
     if (!P) return;
-    if (!G.activa || !p?.inside || (p.interior ?? `columbario`) !== `columbario` || !P.root.parent) {
+    if (!G.activa || !p?.inside || p.interior !== `columbario`) {
       if ((P.fuera = (P.fuera ?? 0) + dt) > 0.6) suelta();
       return;
     }

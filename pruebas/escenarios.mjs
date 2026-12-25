@@ -724,7 +724,7 @@ export const escenarios = [
     nombre: `Panteón: al ir a un nicho, la cámara lo mira de frente y el botón es el suyo`,
     async run(d) {
       const n = [];
-      await d.evaluar(() => Evergrove.api.pantheon.enter({ land: `oak`, level: 1 }));
+      await d.evaluar(() => (Evergrove.galeria.cambia(!1), Evergrove.api.pantheon.enter({ land: `oak`, level: 1 })));
       await d.esperar(1500);
       for (const i of [3, 22, 75, 140]) {
         await d.evaluar((i) => Evergrove.api.pantheon.go(1, i), i);
