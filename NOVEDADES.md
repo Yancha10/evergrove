@@ -6,8 +6,16 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - `menus.js` ya no reparte con columnas de CSS: Safari no respeta `break-inside` en las rejillas y partía las tarjetas. `corta()` mide las piezas y decide dónde acaba cada página; `clip-path` tapa lo de la siguiente.
 - `pruebas/menus-safari.py` recorre todas las ventanas en WebKitGTK y falla si algo sale cortado o encima de otra cosa.
 
+## Panteón redondo (de prueba)
+- `src/ext/galeria.js` (`E.galeria`): `crea()` devuelve lo mismo que `ST` y el motor lo usa si `E.galeria.activa` (`panteon:redondo` en el aparato). En `evergrove.js`, busca `lvGal`. Se entra por «Más lugares» y se cambia desde la ventana del panteón (`cambia()`).
+- 84 columnas × 7 filas = 588 nichos: una malla y una textura. Detalle (retrato a 256, mascota dormida, vela) solo en las 3 columnas de delante. Los otros pisos son un anillo pintado.
+- Medido en la misma máquina: 26 llamadas de dibujo y 45.000 triángulos (el de siempre, 23 y 39.000); 19 ms por fotograma frente a 17.
+- Datos: `eg_nicho_tramo((piso-1)*588, 588)` trae los nombres; los retratos se piden de 40 en 40, solo a menos de 7 m.
+- En `ST`, los materiales con textura propia llevan `owned`: antes quedaban 2 texturas sin soltar por cada cambio de piso.
+- Pruebas: `panteon-redondo` en `escenarios.mjs`, «Panteón con mucha gente» en `nube.mjs` y «Panteon redondo» en `menus-safari.py`.
+
 ## Panteón para mucha gente
-- `supabase/migrations/20261225000000_evergrove_panteon.sql` (**sin aplicar todavía**): lista `eg_nichos` con número fijo, `eg_nicho_piso`, `eg_nicho_buscar`. El juego usa las de antes mientras no estén.
+- `supabase/migrations/20261225000000_evergrove_panteon.sql` (aplicada el 25-12): lista `eg_nichos` con número fijo, `eg_nicho_tramo(desde, cuantos)`, `eg_nicho_buscar`. Si un servidor no las tiene, el juego usa las de antes.
 - Medido en un Postgres local con 200.000 recuerdos y 2 núcleos: piso 5000, de 4 s a menos de 1 ms; buscar «luna», de 1,7 s a menos de 1 ms. Con 40 conexiones a la vez: piso, de 43 s a 5 ms; buscar, de 69 s a 7 ms.
 - Retratos a 160 px (unos 7 KB en vez de 18); se piden solo los del piso donde se está. Prueba: «Panteón con mucha gente» en `pruebas/nube.mjs`.
 

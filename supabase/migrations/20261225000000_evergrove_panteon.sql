@@ -6,7 +6,7 @@
 --  * El número no cambia nunca. Antes, si se retiraba uno, todos los de detrás se corrían de sitio.
 --  * Si un recuerdo vuelve a revisión o se retira, su nicho se queda reservado y no se ve.
 --  * Si se borra, su nicho queda libre y se borra de la lista con él.
---  * Los pisos llegan sin fotos; los retratos se piden aparte (eg_mem_retratos), de cuarenta en cuarenta.
+--  * Los pisos llegan sin fotos; los retratos se piden aparte (eg_mem_retratos), solo los que se tienen cerca.
 -- Solo añade una lista, su índice y funciones, y hace rápidas eg_mem_piso y eg_mem_buscar sin cambiar
 -- lo que devuelven, salvo que eg_mem_piso ya no trae el retrato. No borra ni cambia ningún recuerdo.
 -- -----------------------------------------------------------------------------
@@ -63,12 +63,13 @@ select coalesce((select max(nicho) + 1 from public.eg_nichos), 0) + row_number()
        left(m.data->>'born', 10), left(m.data->>'died', 10), left(m.data->>'epitaph', 160), m.x, m.z
   from public.eg_mem m where m.status = 'publicado' and not exists (select 1 from public.eg_nichos n where n.id = m.id);
 
-create or replace function public.eg_nicho_piso(p_piso int)
-returns table (id text, name text, species text, born text, died text, epitaph text, x double precision, z double precision, hueco int)
+-- Un tramo de nichos seguidos. Cuántos hay en cada piso lo decide el juego, no la base de datos.
+create or replace function public.eg_nicho_tramo(p_desde bigint, p_cuantos int)
+returns table (nicho bigint, id text, name text, species text, born text, died text, epitaph text, x double precision, z double precision)
 language sql stable security definer set search_path = '' as $$
-  select n.id, n.nombre, n.especie, n.nacio, n.murio, n.epitafio, n.x, n.z, (n.nicho % 40)::int
-    from public.eg_nichos n, (select (least(greatest(coalesce(p_piso, 1), 1), 1000000) - 1)::bigint * 40 as a) k
-   where n.nicho >= k.a and n.nicho < k.a + 40 and n.visible
+  select n.nicho, n.id, n.nombre, n.especie, n.nacio, n.murio, n.epitafio, n.x, n.z
+    from public.eg_nichos n, (select greatest(coalesce(p_desde, 0), 0) as a, least(greatest(coalesce(p_cuantos, 40), 1), 600) as c) k
+   where n.nicho >= k.a and n.nicho < k.a + k.c and n.visible
    order by n.nicho;
 $$;
 
@@ -106,7 +107,8 @@ end $$;
 create or replace function public.eg_mem_piso(p_piso int)
 returns table (id text, name text, species text, born text, died text, epitaph text, thumb text, x double precision, z double precision)
 language sql stable security definer set search_path = '' as $$
-  select p.id, p.name, p.species, p.born, p.died, p.epitaph, null::text, p.x, p.z from public.eg_nicho_piso(p_piso) p;
+  select p.id, p.name, p.species, p.born, p.died, p.epitaph, null::text, p.x, p.z
+    from public.eg_nicho_tramo((least(greatest(coalesce(p_piso, 1), 1), 1000000) - 1)::bigint * 40, 40) p;
 $$;
 create or replace function public.eg_mem_buscar(p_texto text, p_especies text[] default null, p_salto int default 0)
 returns table (id text, name text, species text, born text, died text, epitaph text, x double precision, z double precision)
@@ -114,7 +116,7 @@ language sql stable security definer set search_path = '' as $$
   select b.id, b.name, b.species, b.born, b.died, b.epitaph, b.x, b.z from public.eg_nicho_buscar(p_texto, p_especies, p_salto) b;
 $$;
 do $$ declare f text; begin
-  foreach f in array array['eg_nicho_piso(int)', 'eg_nicho_buscar(text,text[],int)', 'eg_mem_piso(int)', 'eg_mem_buscar(text,text[],int)'] loop
+  foreach f in array array['eg_nicho_tramo(bigint,int)', 'eg_nicho_buscar(text,text[],int)', 'eg_mem_piso(int)', 'eg_mem_buscar(text,text[],int)'] loop
     execute format('revoke all on function public.%s from public', f);
     execute format('grant execute on function public.%s to anon, authenticated', f);
   end loop;

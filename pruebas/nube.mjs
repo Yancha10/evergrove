@@ -217,8 +217,8 @@ for (const nuevo of [true, false]) {
   const fila = (n, i) => ({ id: `nicho${n}x${i}`, name: `Can${n}-${i}`, species: "Perro", born: "2010-01-01", died: "2020-01-01", epitaph: "", x: 10, z: 10 });
   const s = servidor({
     ...(nuevo
-      ? { eg_nicho_piso: (q, d) => (pedidos.push(d.p_piso), [...Array(40).keys()].filter((i) => i !== 4).map((i) => ({ ...fila(d.p_piso, i), hueco: i }))) }
-      : { eg_nicho_piso: () => ({ __error: "Could not find the function public.eg_nicho_piso" }), eg_mem_piso: (q, d) => (pedidos.push(d.p_piso), [...Array(40).keys()].map((i) => ({ ...fila(d.p_piso, i), thumb: FOTO }))) }),
+      ? { eg_nicho_tramo: (q, d) => { const n = d.p_desde / d.p_cuantos + 1; pedidos.push(n); return [...Array(d.p_cuantos).keys()].filter((i) => i !== 4).map((i) => ({ ...fila(n, i), nicho: d.p_desde + i })); } }
+      : { eg_nicho_tramo: () => ({ __error: "Could not find the function public.eg_nicho_tramo" }), eg_mem_piso: (q, d) => (pedidos.push(d.p_piso), [...Array(40).keys()].map((i) => ({ ...fila(d.p_piso, i), thumb: FOTO }))) }),
     eg_mem_retratos: (q, d) => (fotos.push(...d.p_ids), d.p_ids.map((id) => ({ id, thumb: FOTO }))),
   });
   const p = await abrir(s, { "visita:hecha": true });
@@ -231,6 +231,13 @@ for (const nuevo of [true, false]) {
     ok(r && !/^Can/.test(r.cuatro), "el hueco del que se fue no lo ocupa el siguiente", JSON.stringify(r));
     await p.waitForTimeout(3000);
     ok(fotos.length && fotos.every((id) => /^nicho(1|4321)x/.test(id)) && pedidos.includes(4322), "del piso siguiente solo se piden los nombres", JSON.stringify([pedidos, fotos.length]));
+    // El redondo: el piso entero con nombre y los retratos solo de lo que se tiene cerca
+    fotos.length = 0;
+    await p.evaluate(() => { Evergrove.galeria.cambia(!0); Evergrove.api.pantheon.go(3, 200); });
+    const g = await p.waitForFunction(() => { const l = Evergrove.api.pantheon.list(); return l[200]?.record?.image ? { n: l.length, reales: l.filter((e) => e.familia).length, nombre: l[200].name, cuatro: l[4].name, fotos: l.filter((e) => e.record?.image).length } : !1; }, null, { timeout: 60000 }).then((h) => h.jsonValue(), () => null);
+    ok(g?.n === 588 && g.reales === 587 && g.nombre === "Can3-200" && !/^Can/.test(g.cuatro), "panteón redondo: 588 por piso, cada uno en su hueco", JSON.stringify(g));
+    ok(g && g.fotos < 200, "y solo se piden los retratos de cerca", JSON.stringify([g?.fotos, fotos.length]));
+    await p.screenshot({ path: "/tmp/redondo-lleno.jpg" });
   }
   await p.context().close();
 }

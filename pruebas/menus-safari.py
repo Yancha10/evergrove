@@ -77,7 +77,8 @@ try:
     casos+=[('Ficha ejemplo',lambda:w.js("Evergrove.ui.card(Evergrove.api.memorials.parcelas('burgueira').find(p=>p.quien).quien,false)")),
      ('Ficha mia',lambda:w.js("const M=Evergrove.api.memorials,q=M.parcelas('eiras').find(p=>!p.quien);const id=M.add({name:'Brisa',species:'Perra',epitaph:'Siempre al sol.'},{x:q.x,z:q.z,yaw:q.yaw});Evergrove.ui.card(M.get(id),true)")),
      ('Libro',lambda:w.js("Evergrove.cementerios.libro('burgueira')")),
-     ('Panteon',lambda:(w.js("Evergrove.api.pantheon.enter({land:'oak',level:1})"),time.sleep(4),w.js(AB,['Panteón · buscar y pisos'])))]
+     ('Panteon',lambda:(w.js("Evergrove.api.pantheon.enter({land:'oak',level:1})"),time.sleep(4),w.js(AB,['Panteón · buscar y pisos']))),
+     ('Panteon redondo',lambda:(w.js("Evergrove.galeria.entra()"),time.sleep(4),w.js(AB,['Panteón · buscar y pisos'])))]
     for nom,f in casos:
         f(); time.sleep(1.3)
         if nom=='Personalizar viajero':

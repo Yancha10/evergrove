@@ -5,6 +5,9 @@ Cada vez que se publique algo, una línea aquí: `- HH:MM Título: qué cambia p
 de nadie y sin contar por dónde va la seguridad. `tools/build.mjs` lo mete en la app y avisa si falta el día de hoy.
 
 ## 2026-12-25
+- 10:03 Panteón redondo, de prueba: los nichos rodean un patio con un árbol que sube por todos los pisos, de noche y con velas. Está en Mapa, «Más lugares». El de siempre sigue igual y se cambia de uno a otro desde el buscador del panteón.
+- 10:03 En el panteón redondo caben 588 mascotas por piso, y cada tres pisos cambia el paisaje: bosque, mar, nieve, atardecer y estrellas.
+- 10:03 Subir y bajar muchos pisos seguidos en el panteón ya no va cargando la memoria del móvil.
 - 09:09 Menús arreglados en el iPhone: ninguna página corta ya las tarjetas ni los botones por la mitad, ni tumbado ni de pie. Se pasan con el dedo, las flechas o los puntos.
 - 09:09 Mapa con el móvil tumbado: se ve entero, los botones ya no tapan los sitios y los nombres se leen completos.
 - 09:09 El buscador del panteón va arriba, en filas cortas, y primero salen las familias de verdad.

@@ -742,4 +742,37 @@ export const escenarios = [
       return n.join(`, `);
     },
   },
+  {
+    id: `panteon-redondo`,
+    nombre: `Panteón redondo: cada botón es de su nicho, se da la vuelta entera y se vuelve al de siempre`,
+    async run(d) {
+      await d.evaluar(() => Evergrove.galeria.entra());
+      await d.esperar(1500);
+      const n = [];
+      for (const i of [1, 23, 300, 585]) {
+        await d.evaluar((i) => Evergrove.api.pantheon.go(1, i), i);
+        await d.esperar(1200);
+        const r = await d.evaluar((i) => {
+          const e = Evergrove.api.pantheon.list()[i],
+            p = Evergrove.player();
+          return { nombre: e.name, vacio: e.empty, boton: document.querySelector(`.action`)?.textContent ?? ``, d: Math.hypot(e.x - p.x, e.z - p.z), dentro: Evergrove.galeria.sala.puede(p.x, p.z) };
+        }, i);
+        ok(r.dentro && r.d < 2.2, `nicho ${i}: no deja delante ${JSON.stringify(r)}`);
+        ok(r.vacio ? /Hueco libre/.test(r.boton) : r.boton.includes(r.nombre), `nicho ${i}: el botón es de otro ${JSON.stringify(r)}`);
+        n.push(r.boton);
+      }
+      const r = await d.evaluar(async () => {
+        const S = Evergrove.galeria.sala;
+        let cortes = 0;
+        for (let a = 0; a < 6.283; a += 0.02) S.puede(Math.sin(a) * 8, Math.cos(a) * 8) || cortes++;
+        const antes = Evergrove.api.pantheon.list().length;
+        Evergrove.galeria.cambia(!1);
+        await new Promise((k) => setTimeout(k, 1500));
+        return { cortes, antes, despues: Evergrove.api.pantheon.list().length, suelto: !Evergrove.galeria.piso, fuera: S.puede(0, 0) || S.puede(12, 0) };
+      });
+      ok(r.cortes === 0 && !r.fuera, `la vuelta tiene cortes ${JSON.stringify(r)}`);
+      ok(r.antes === 588 && r.despues === 532 && r.suelto, `al volver al de siempre ${JSON.stringify(r)}`);
+      return n.join(`, `);
+    },
+  },
 ];

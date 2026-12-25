@@ -38080,10 +38080,19 @@ vec2 alongWind() {
       o = [0.62, 1.32, 2.02, 2.72, 3.42];
     for (let e of [-1, 1]) for (let t = 0; t < 34; t++) for (let n of o) a(e * 5.86, n, -12.4 + t * 0.75, -e);
     for (let e of [-1, 1]) for (let t = 0; t < 24; t++) for (let n of o.slice(0, 4)) a(e * 0.46, n, -8.6 + t * 0.75, e);
+    // En el panteón redondo caben más y cada familia va seguida, sin saltos
+    let lvG = globalThis.Evergrove?.galeria,
+      lvR = !!lvG?.activa,
+      lvF = globalThis.Evergrove?._nichos?.(t) ?? [],
+      lvOc = new Set(lvR ? lvF.map((e, t) => e.hueco ?? t) : []);
+    for (; lvR && i.length < lvG.porPiso; ) a(0, 0, 0, 1);
     return (
       t === 1 &&
         n.forEach((e, t) => {
-          let n = i[t * 7 + 3];
+          let k = t * 7 + 3;
+          for (; lvOc.has(k); ) k++;
+          lvR && lvOc.add(k);
+          let n = i[k];
           n &&
             Object.assign(n, {
               record: { ...e, image: r ? r(e) : e.image },
@@ -38095,8 +38104,8 @@ vec2 alongWind() {
             });
         }),
       // Panteón: los recuerdos públicos de familias reales, repartidos por el piso
-      (globalThis.Evergrove?._nichos?.(t) ?? []).forEach((e, t) => {
-        let n = i[(e.hueco ?? t) * 13 + 5]; // su hueco es suyo: no se mueve aunque falte el de al lado
+      lvF.forEach((e, t) => {
+        let n = i[lvR ? (e.hueco ?? t) : (e.hueco ?? t) * 13 + 5]; // su hueco es suyo: no se mueve aunque falte el de al lado
         n && Object.assign(n, { record: e, familia: !0, name: e.name, years: [e.born?.slice(0, 4), e.died?.slice(0, 4)].filter(Boolean).join(` – `), words: e.epitaph ?? ``, species: e.species, empty: !1 });
       }),
       i.forEach((n) => {
@@ -38172,6 +38181,7 @@ vec2 alongWind() {
       m.setIndex(p),
       m.computeVertexNormals());
     let h = new K(m, new S0({ map: u.texture, side: 2 }));
+    h.material.userData.owned = !0; // al cambiar de piso se suelta: antes se quedaban dos texturas por piso
     ((h.name = `Lápidas`), o.add(h));
     let g = 0;
     for (let e of u.images.values())
@@ -38228,6 +38238,7 @@ vec2 alongWind() {
         }[t.frame];
       if ((s.ring([n, e.y + 0.07, e.z], 0.17, 0.025, r, [0, (e.face * Math.PI) / 2, 0], 24), t.image)) {
         let r = new K(new d1(0.16, 28), new hg({ map: _T(t.image) }));
+        r.material.userData.owned = !0;
         (r.position.set(n + e.face * 0.01, e.y + 0.07, e.z), (r.rotation.y = (e.face * Math.PI) / 2), o.add(r));
       }
       if (t.vase !== `nada`) {
@@ -38294,6 +38305,7 @@ vec2 alongWind() {
       (y.textAlign = `center`),
       y.fillText(`PISO ` + r, 128, 46));
     let b = new K(new u0(2.3, 0.58), new hg({ map: new a1(v) }));
+    b.material.userData.owned = !0;
     (b.position.set(0, 3.4, 13.3), (b.rotation.y = Math.PI), o.add(b));
     let x = new W();
     o.add(x);
@@ -40392,6 +40404,7 @@ vec2 alongWind() {
               t = (e, t) => lvO.some((n) => (e - n.x) ** 2 + (t - n.z) ** 2 < (n.r + 0.29) ** 2);
             if (this.inside && this.hall) {
               let n = this.hall;
+              if (n.puede) return n.puede(e.x, e.z) && !t(e.x, e.z);
               return Math.abs(e.x) < n.x && e.z > n.z0 && e.z < n.z1 && !t(e.x, e.z);
             }
             if (this.boat && !this.inside)
@@ -40508,6 +40521,7 @@ vec2 alongWind() {
             }
             else if (this.inside && this.hall) {
               let e = this.hall;
+              if (e.tapa) return e.tapa(t, n, r);
               if (Math.abs(t) > e.x + 0.4 || r < e.z0 - 1.2 || r > e.z1 + 0.35 || n > (e.top ?? 8.8) - 0.15 || n < 0.22)
                 return !0;
             } else if (this.lvDeck) {
@@ -40570,7 +40584,7 @@ vec2 alongWind() {
                 .clone()
                 .multiplyScalar(-Math.cos(P))
                 .addScaledVector(this.up, Math.sin(P)),
-              o = v(this.bike ? Math.max(this.distance, 5.4) : this.distance, 0.74, Q ? Q.far : this.hall?.sdf ? 8.5 : this.inside ? 4.55 : 14),
+              o = v(this.bike ? Math.max(this.distance, 5.4) : this.distance, 0.74, Q ? Q.far : this.hall?.sdf ? 8.5 : this.hall?.puede ? 6.2 : this.inside ? 4.55 : 14),
               s = new U();
             this.lvOjo = i;
             let lvLibre = (t) => {
@@ -48823,6 +48837,12 @@ vec3 egCine(vec3 c){
       nn,
       rn,
       an = { x: -12.5, z: -19.4 };
+    // El panteón redondo (src/ext/galeria.js), si está elegido; si no, el de siempre
+    let lvGalDe = 0;
+    function lvGal() {
+      let e = globalThis.Evergrove?.galeria;
+      return e?.activa ? e : null;
+    }
     function on() {
       if (!nn || !rn || Ct !== `columbario`) return;
       let e = {};
@@ -48841,8 +48861,9 @@ vec3 egCine(vec3 c){
       r &&
         (++ee,
         (me = ``),
+        (lvGalDe = nn && Ct === `columbario` ? nn.level : 0),
         (nn = { land: r.land, level: Math.max(1, e), from: r, records: nn?.records ?? oe.filter(he) }),
-        ao(`inside-burg`, new U(0.9, 0, 11.6), new U(0, 0, -1), void 0, `columbario`),
+        lvGal() ? ao(`inside-burg`, new U(...lvGal().llegada[0]), new U(...lvGal().llegada[1]), void 0, `columbario`) : ao(`inside-burg`, new U(0.9, 0, 11.6), new U(0, 0, -1), void 0, `columbario`),
         n !== void 0 && cn(n),
         k.chime(),
         i.vault?.(on()));
@@ -48850,6 +48871,15 @@ vec3 egCine(vec3 c){
     function cn(e) {
       let t = rn?.niches[e];
       if (!t || !rn) return;
+      if (t.nx !== void 0) {
+        // galería redonda: delante del nicho, un paso al lado
+        (f.reset(f.space, new U(t.x + t.nx * 1.5 - t.nz * (t.y < 1.5 ? 0.92 : 0.62), 0, t.z + t.nz * 1.5 + t.nx * (t.y < 1.5 ? 0.92 : 0.62)), new U(-t.nx, 0, -t.nz)),
+          (f.distance = f.currentDistance = 2.7),
+          (f.lvGiro = f.lvGiroA = f.lvGiroB = f.lvGiroC = 0),
+          f.camera(1, !0),
+          rn.focus(t));
+        return;
+      }
       let n = new U(t.x + t.face * 1.05, 0, t.z + 0.6 * (t.z > 11 ? -1 : 1)); // un paso al lado: el sombrero tapaba el nicho
       ((n.x = v(n.x, -aT.x + 0.1, aT.x - 0.1)),
         f.reset(f.space, n, new U(-t.face, 0, 0)),
@@ -49649,7 +49679,8 @@ vec3 egCine(vec3 c){
             I.add(CT(u, an.x, an.z)),
             f.objects.push({ x: an.x, z: an.z - 0.3, r: 1.4, h: 5 }));
         else if (f.inside)
-          (Ct === `columbario` && nn && (rn = ST(u, f.objects, nn.land, nn.level, nn.records, i.portrait)),
+          (Ct === `columbario` && nn && (rn = lvGal() ? lvGal().crea({ u, land: nn.land, nivel: nn.level, desde: lvGalDe, nichos: vT(nn.land, nn.level, nn.records, i.portrait), encendidas: fT, clave: pT, mascota: w9 }) : ST(u, f.objects, nn.land, nn.level, nn.records, i.portrait)),
+            rn?.fondo && ((I.fog = new vp(rn.fondo, rn.niebla)), (I.background = new G(rn.fondo))),
             Ct === `realm` &&
               ((Tt = ES(wt, f.objects, u, i.portrait)),
               (I.fog = new vp(Tt.background, Tt.fog)),
@@ -49734,7 +49765,7 @@ vec3 egCine(vec3 c){
             : a === `alto`
               ? LV_ALTO_HALL
               : a === `columbario`
-                ? aT
+                ? (lvGal()?.sala ?? aT)
                 : a === `realm`
                   ? wt === `anthill`
                     ? xS
@@ -50058,19 +50089,21 @@ vec3 egCine(vec3 c){
       } else if (f.inside && Ct === `columbario` && nn && rn) {
         let e = nn,
           t = rn;
-        (a(Math.hypot(n - 2.6, r - 12.9), 1.6, `Subir al piso ` + (e.level + 1), () => sn(e.level + 1)),
-          a(Math.hypot(n, r - 12.9), 1.2, `Subir 10 pisos`, () => sn(e.level + 10)),
+        let lvP = t.puntos ?? { sube: [2.6, 12.9], diez: [0, 12.9], baja: [-2.6, 12.9] };
+        (a(Math.hypot(n - lvP.sube[0], r - lvP.sube[1]), 1.6, `Subir al piso ` + (e.level + 1), () => sn(e.level + 1)),
+          a(Math.hypot(n - lvP.diez[0], r - lvP.diez[1]), 1.2, `Subir 10 pisos`, () => sn(e.level + 10)),
           a(
-            Math.hypot(n + 2.6, r - 12.9),
+            Math.hypot(n - lvP.baja[0], r - lvP.baja[1]),
             1.6,
             e.level > 1 ? `Bajar al piso ` + (e.level - 1) : `Volver al santuario`,
             () => (e.level > 1 ? sn(e.level - 1) : void so(e.from)),
           ));
+        t.salida && a(Math.hypot(n - t.salida[0], r - t.salida[1]), 1.9, `Volver al santuario`, () => void so(e.from));
         let i = t.nearest(n, r);
         i &&
           a(
             Math.hypot(i.x - n, i.z - r) + 0.3,
-            1.7,
+            t.alcance ?? 1.7,
             i.empty ? `Hueco libre · dar un lugar` : `Ver a ` + i.name + ` · ` + i.species,
             () => {
               (t.focus(i), ln(i));
@@ -50306,7 +50339,7 @@ vec3 egCine(vec3 c){
           (e.material.uniforms.koi.value = lvQ > 0 && !e.userData.lvIce ? 1 : 0));
       for (let e of lvPonds) e.tick(l.weights, l);
       if (R) {
-        R.flame.intensity = 17 + 1.26 * Math.sin(ta * 3);
+        R.flame.intensity = (R.luzBase ?? 17) + 1.26 * Math.sin(ta * 3);
         for (let e of R.views)
           e.material.color.setRGB(0.12 + l.light * 0.93, 0.2 + l.light * 0.84, 0.41 + l.light * 0.59);
         for (let e of R.beams ?? []) e.uniforms.uOpacity.value = e.userData.lvBase * l.light * (1 - 0.6 * (l.cloud || 0));
@@ -53301,7 +53334,10 @@ vec3 egCine(vec3 c){
         i(),
         window.setTimeout(() => e.focus(), 50));
     }
-    (Q.append(p), Q.append(o(`Volver al santuario`, () => (fL(), r.leave()), `undo`, `line`)));
+    Q.append(p);
+    let lvG = globalThis.Evergrove?.galeria;
+    lvG && Q.append(o(lvG.activa ? `Volver al panteón de siempre` : `Probar el panteón redondo`, () => (fL(), lvG.cambia()), `book`, `line`));
+    Q.append(o(`Volver al santuario`, () => (fL(), r.leave()), `undo`, `line`));
   }
   function eL(e) {
     let t = $?.pantheon;
@@ -53835,6 +53871,7 @@ vec3 egCine(vec3 c){
       s(`Cemiterio das Eiras`, `leaf`, () => $?.go(`cem-eiras`)),
       s(`Cemiterio de Belesar`, `leaf`, () => $?.go(`cem-belesar`)),
       s(`Cuevas del hormiguero`, `leaf`, () => $?.places.realm(`anthill`)),
+      globalThis.Evergrove?.galeria && s(`Panteón redondo (de prueba)`, `book`, () => globalThis.Evergrove.galeria.entra()),
       s(`Cueva de cristal`, `leaf`, () => $?.places.realm(`cave`)),
       s(`Bajo el agua`, `leaf`, () => $?.places.realm(`reef`)),
     ),

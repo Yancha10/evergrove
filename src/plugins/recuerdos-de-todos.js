@@ -3,7 +3,7 @@
 // Los recuerdos públicos y revisados de otras familias se ven:
 //  * En el mundo: al pasear aparecen los más cercanos, y se retiran al alejarse.
 //  * En el buscador del mapa: por nombre, sin mirar tildes.
-//  * En el panteón: cuarenta por piso, por orden de llegada, y en su buscador.
+//  * En el panteón: por orden de llegada, cuarenta por piso (588 en el redondo), y en su buscador.
 // Se lee sin identidad: para mirar no hace falta activar la nube ni dar ningún dato.
 // Primero llega lo justo (nombre, fechas, epitafio, piedra); el retrato pequeño, al acercarse; las
 // fotos, la historia y el sonido, solo al abrir su ficha.
@@ -38,7 +38,7 @@
       };
       // Las funciones del panteón nuevo; si el servidor aún no las tiene, las de antes
       let viejo = !1;
-      const pedirNicho = async (fn, args, antes) => {
+      const pedirNicho = async (fn, args, antes, argsAntes = args) => {
         if (!viejo && !apagado && Date.now() >= espera) {
           try {
             return (await R.rpcPublico(fn, args)) ?? [];
@@ -47,7 +47,7 @@
             else return ((espera = Date.now() + Math.min(600, 15 * 2 ** fallos++) * 1e3), null);
           }
         }
-        return pedir(antes, args);
+        return pedir(antes, argsAntes);
       };
       // Lo que llega de fuera se queda en textos cortos y formas conocidas
       const txt = (v, n) => (typeof v === `string` ? v.slice(0, n) : ``);
@@ -215,23 +215,31 @@
       // ---------- Panteón ----------
       const ESPECIES = { Perros: [`Perro`], Gatos: [`Gato`], Conejos: [`Conejo`], Pájaros: [`Pájaro`], Otros: [`Tortuga`, `Hámster`, `Pez`, `Hurón`, `Caballo`, `Reptil`, `Otro`] };
       const pisos = new Map(); // piso -> recuerdos ya preparados para sus nichos
-      const nicho = (r) => ({ ...limpio(r), id: r.id, plot: ``, role: `visitor`, offerings: [], photos: [], ajeno: !0, image: foto(r.thumb) ?? retratos.get(r.id) ?? null, hueco: Number.isInteger(r.hueco) && r.hueco >= 0 && r.hueco < 40 ? r.hueco : void 0, nicho: { id: r.id, x: r.x, z: r.z, data: { name: r.name, species: r.species, born: r.born, died: r.died, epitaph: r.epitaph }, thumb: r.thumb } });
-      E._nichos = (piso) => (ver ? (pisos.get(piso)?.lista ?? []) : []);
+      const nicho = (r) => ({ ...limpio(r), id: r.id, plot: ``, role: `visitor`, offerings: [], photos: [], ajeno: !0, image: foto(r.thumb) ?? retratos.get(r.id) ?? null, hueco: Number.isInteger(r.hueco) && r.hueco >= 0 && r.hueco < 600 ? r.hueco : void 0, nicho: { id: r.id, x: r.x, z: r.z, data: { name: r.name, species: r.species, born: r.born, died: r.died, epitaph: r.epitaph }, thumb: r.thumb } });
+      // Panteón redondo (src/ext/galeria.js): el piso lleva muchas más familias, una detrás de otra
+      const redondo = () => !!E.galeria?.activa,
+        porPiso = () => (redondo() ? E.galeria.porPiso : 40),
+        clave = (piso) => (redondo() ? `r` : ``) + piso;
+      E._nichos = (piso) => (ver ? (pisos.get(clave(piso))?.lista ?? []) : []);
       let pidiendo = 0,
         accP = 0;
       async function piso(n) {
-        const ya = pisos.get(n);
+        const K = clave(n),
+          ya = pisos.get(K),
+          N = porPiso(),
+          desde = (n - 1) * N;
         if (ya && Date.now() - ya.t < 3e5) return !1;
-        const l = await pedirNicho(`eg_nicho_piso`, { p_piso: n }, `eg_mem_piso`);
+        const l = await pedirNicho(`eg_nicho_tramo`, { p_desde: desde, p_cuantos: N }, `eg_mem_piso`, { p_piso: n });
         if (!l) return !1;
-        pisos.set(n, { t: Date.now(), lista: l.map(nicho), sinRetrato: l.some((r) => !r.thumb) });
+        for (const r of l) r.nicho !== void 0 && (r.hueco = Number(r.nicho) - desde);
+        pisos.set(K, { t: Date.now(), lista: l.map(nicho), sinRetrato: l.some((r) => !r.thumb) });
         if (pisos.size > 12) pisos.delete(pisos.keys().next().value);
         return l.length > 0 || !!ya?.lista.length;
       }
       // Los retratos del piso en el que se está, y de ninguno más: es casi todo lo que pesa
       async function retratosDe(n) {
-        const p = pisos.get(n);
-        if (!p?.sinRetrato) return !1;
+        const p = pisos.get(clave(n));
+        if (!p?.sinRetrato || redondo()) return !1;
         p.sinRetrato = !1;
         const faltan = p.lista.filter((e) => !e.image).map((e) => e.id);
         const nuevos = faltan.filter((id) => !retratos.get(id));
@@ -248,11 +256,44 @@
         piso(s.level)
           .then((hay) => retratosDe(s.level).then((r) => hay || r))
           .then((hay) => {
-            hay && api.pantheon.state()?.level === s.level && api.pantheon.refresh?.();
+            if (hay && api.pantheon.state()?.level === s.level) redondo() ? E.galeria.datos(s.level, E._nichos(s.level)) : api.pantheon.refresh?.();
             return piso(s.level + 1); // el siguiente, ya preparado: solo los nombres, sin fotos
           })
           .catch(() => 0)
           .finally(() => setTimeout(() => (pidiendo = 0), 4e3));
+      });
+      // En el redondo, los retratos se piden solo al acercarse: los nichos de alrededor y ninguno más
+      let accR = 0,
+        trayendo = !1;
+      E.bus.on(`frame`, ({ dt = 0.016, player: p }) => {
+        if (!ver || apagado || trayendo || (accR += dt) < 0.5 || !p?.inside || !redondo()) return;
+        accR = 0;
+        const s = api.pantheon?.state?.(),
+          nivel = s?.level;
+        if (!s) return;
+        const faltan = api.pantheon
+          .list()
+          .filter((n) => n.familia && !n.claim && n.record && !n.record.image && !n.record.sinFoto)
+          .map((n) => [n, Math.hypot(n.x - p.x, n.z - p.z)])
+          .filter(([, d]) => d < 7)
+          .sort((a, b) => a[1] - b[1])
+          .slice(0, 40)
+          .map(([n]) => n.record);
+        if (!faltan.length) return;
+        trayendo = !0;
+        const pon = () => {
+          for (const e of faltan) (e.image = retratos.get(e.id) ?? null) || (e.sinFoto = !0);
+          api.pantheon.state()?.level === nivel && E.galeria.datos(nivel, E._nichos(nivel));
+        };
+        const nuevos = faltan.filter((e) => !retratos.get(e.id)).map((e) => e.id);
+        (nuevos.length ? pedir(`eg_mem_retratos`, { p_ids: nuevos }) : Promise.resolve([]))
+          .then((l) => {
+            if (!l) return;
+            for (const r of l) retratos.set(r.id, foto(r.thumb));
+            pon();
+          })
+          .catch(() => 0)
+          .finally(() => (trayendo = !1));
       });
       let turnoP = 0,
         relojP = 0;
@@ -269,7 +310,7 @@
             c.append(ui.el(`strong`, txt(r.name, 60)), ui.el(`span`, ` · ` + [txt(r.species, 40), anos(r)].filter(Boolean).join(` · `)));
             r.epitaph && c.append(ui.el(`em`, `«${txt(r.epitaph, 160)}»`));
             li.append(c, ui.button(`Visitar`, () => visitar(r), void 0, `line`));
-            Number.isInteger(r.nicho) && li.append(ui.button(`Ver su nicho`, () => (ui.close(), api.pantheon.go(Math.floor(r.nicho / 40) + 1, (r.nicho % 40) * 13 + 5)), void 0, `line`));
+            Number.isInteger(r.nicho) && li.append(ui.button(`Ver su nicho`, () => (ui.close(), api.pantheon.go(Math.floor(r.nicho / porPiso()) + 1, redondo() ? r.nicho % porPiso() : (r.nicho % 40) * 13 + 5)), void 0, `line`));
             return li;
           });
           const t = (x) => ui.el(`li`, x, `lv-otras-t`);
