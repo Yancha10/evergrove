@@ -31,11 +31,15 @@
     { n: `Nieve`, fondo: 0x141c2c, piedra: `#a4adba`, piedra2: `#7f8a9c`, suelo: `#8b95a6`, suelo2: `#7a8598`, hoja: [`#cfdcea`, `#e8f0f8`, `#aebfd4`], cielo: [`#0c1226`, `#3a4f78`], luz: 0xffc888 },
     { n: `Atardecer`, fondo: 0x24141c, piedra: `#a58a7c`, piedra2: `#836a60`, suelo: `#7d645a`, suelo2: `#6d564e`, hoja: [`#e8a0a8`, `#f2bcae`, `#cf7f92`], cielo: [`#2a1838`, `#c8604a`], luz: 0xffb878 },
     { n: `Estrellas`, fondo: 0x0b0c20, piedra: `#8582a6`, piedra2: `#625f86`, suelo: `#5a587c`, suelo2: `#4d4b6e`, hoja: [`#8f86d8`, `#b0a4ee`, `#6d68b4`], cielo: [`#05061a`, `#2a2464`], luz: 0xffd8a0 },
+    { n: `Viñedo`, fondo: 0x1e1320, piedra: `#9a8c80`, piedra2: `#776a62`, suelo: `#6f5f58`, suelo2: `#60524c`, hoja: [`#a8743a`, `#7d8f42`, `#8a4a5c`], cielo: [`#180f26`, `#6a3a58`], luz: 0xffc080 },
+    { n: `Niebla`, fondo: 0x10201e, piedra: `#949c92`, piedra2: `#70796f`, suelo: `#66706a`, suelo2: `#57615b`, hoja: [`#5f8f6a`, `#86ad7c`, `#4a7a66`], cielo: [`#0c1c22`, `#3f6a66`], luz: 0xffcc8c },
   ];
+  // Cada zona empieza por su color; luego, cada tres pisos cambia
+  const PRIMERO = { oak: 0, eiras: 1, ice: 2, pool: 3, burg: 6, belesar: 5, acevedo: 4 };
   // La piedra, en penumbra: aquí la luz la ponen los nichos
   const sombra = (h, k) => `#` + [1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * k).toString(16).padStart(2, `0`)).join(``);
   for (const t of TEMAS) for (const k of [`piedra`, `piedra2`, `suelo`, `suelo2`]) t[k] = sombra(t[k], 0.62);
-  const tema = (nivel) => TEMAS[Math.floor((nivel - 1) / 3) % TEMAS.length];
+  const tema = (nivel, land) => TEMAS[(Math.floor((nivel - 1) / 3) + (PRIMERO[land] ?? 0)) % TEMAS.length];
   const azar = (n) => {
     let s = (n * 2654435761) >>> 0 || 1;
     return () => ((s = (Math.imul(s ^ (s >>> 15), 2246822519) + 0x6d2b79f5) >>> 0), ((s ^ (s >>> 13)) >>> 0) / 4294967296);
@@ -179,7 +183,7 @@
     const T = E.three(),
       lv = E.api.lv,
       Shape = lv.pet.Shape,
-      Te = tema(c.nivel),
+      Te = tema(c.nivel, c.land),
       root = new T.Group(),
       tira = []; // lo que hay que soltar al salir
     root.name = `Panteón redondo · piso ` + c.nivel;

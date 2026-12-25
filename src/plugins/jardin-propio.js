@@ -282,15 +282,31 @@ gl_FragColor=vec4(k,smoothstep(-.05,.2,o)*mix(.72,.97,d));
           s.oval([x + Math.cos(a) * d, y + (r() - 0.35) * R * 0.75, z + Math.sin(a) * d], [R * (0.5 + r() * 0.16), R * (0.42 + r() * 0.14), R * (0.5 + r() * 0.16)], cols[i % cols.length], [0, a, 0], 9, 0.14);
         }
       };
+      // En invierno, roble y cerezo se quedan en las ramas
+      const pelado = () => lv.hojas?.() === 2;
+      const varas = (s, r, y, h, col) => {
+        s.effects(0.04);
+        for (let i = 0; i < 13; i++) {
+          const a = i * 2.4,
+            t = i / 13,
+            k = 0.75 + r() * 0.5,
+            p = [Math.sin(a) * 0.12, y + t * h * 0.35, Math.cos(a) * 0.12],
+            q = [Math.sin(a) * k * (1.1 - t * 0.5), y + 0.45 + t * h * 0.7, Math.cos(a) * k * (1.1 - t * 0.5)];
+          s.pole(p, q, 0.075, 0.04, col, 5);
+          for (const e of [-1, 0, 1]) s.pole(q, [q[0] + Math.sin(a + e * 0.8) * 0.5, q[1] + 0.35 + r() * 0.35, q[2] + Math.cos(a + e * 0.8) * 0.5], 0.036, 0.01, col, 4);
+        }
+      };
       const HACER = {
         roble: P((s, r) => {
           s.effects(0, 0, 0);
           (s.line([[0, -0.1, 0], [0.06, 1.1, 0.02], [-0.04, 2.1, 0]], 0.3, `#7b5a40`, 0.6, 9), s.line([[0, 1.5, 0], [0.7, 2.4, 0.3]], 0.13, `#7b5a40`), s.line([[0, 1.7, 0], [-0.7, 2.5, -0.2]], 0.12, `#7b5a40`));
+          if (pelado()) return varas(s, r, 1.7, 2.1, `#7b5a40`);
           s.effects(0.35, 0, 0.5);
           copa(s, r, 0, 3.1, 0, 1.75, [`#6f9b4a`, `#7fae55`, `#5f8b43`, `#8fbb60`], 13);
         }),
         cerezo: P((s, r) => {
           (s.line([[0, -0.1, 0], [0.1, 0.9, 0], [-0.1, 1.8, 0.05]], 0.19, `#6d4c41`, 0.6), s.line([[0, 1.2, 0], [0.75, 2.1, 0.2]], 0.09, `#6d4c41`), s.line([[0, 1.3, 0], [-0.7, 2.2, -0.3]], 0.09, `#6d4c41`));
+          if (pelado()) return varas(s, r, 1.45, 1.7, `#6d4c41`);
           s.effects(0.35, 0, 0.4);
           copa(s, r, 0, 2.6, 0, 1.4, [`#f6b8cc`, `#fbd0dc`, `#ef9fba`, `#ffe3ea`], 13);
           for (let i = 0; i < 22; i++) s.oval([(r() - 0.5) * 3, 0.012, (r() - 0.5) * 3], [0.05, 0.008, 0.04], `#fbd0dc`, [0, r() * 6, 0], 5);
@@ -429,7 +445,7 @@ gl_FragColor=vec4(k,smoothstep(-.05,.2,o)*mix(.72,.97,d));
       const cacheGeo = new Map();
       // Cada objeto se dibuja una vez y se reutiliza su forma
       function molde(k) {
-        const id = k + ([`pino`, `estanque`].includes(k) && act?.j.p === `nieve` ? `*` : ``);
+        const id = k + ([`pino`, `estanque`].includes(k) && act?.j.p === `nieve` ? `*` : [`roble`, `cerezo`].includes(k) && pelado() ? `-` : ``);
         if (!cacheGeo.has(id)) {
           const m = HACER[k] ? HACER[k]() : new T.Mesh(E.rincon.forma(k), E.rincon.material);
           cacheGeo.set(id, m);

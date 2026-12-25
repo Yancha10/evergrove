@@ -104,6 +104,7 @@
         root.add(new T.Mesh(g, new T.MeshBasicMaterial({ color: new T.Color(`#34352f`), side: 2 })));
       }
       // viña en parra baja: postes de granito, alambre y hojas
+      const vides = [];
       function vina(x, z, yaw, filas, largo) {
         const c = Math.cos(yaw),
           n = Math.sin(yaw),
@@ -113,10 +114,14 @@
             const a = k * 3.2 - largo / 2,
               b = (f - (filas - 1) / 2) * 2.7;
             pon(x + a * c + b * n, z - a * n + b * c, yaw, (s) => {
-              (s.box([-1.6, 0.8, 0], [0.13, 2, 0.13], `#a9a292`), s.pole([-1.6, 1.62, 0], [1.6, 1.62, 0], 0.014, 0.014, `#7b7a72`, 4), s.pole([0.3, -0.1, 0], [0.1, 1.45, 0], 0.05, 0.035, `#5f4732`, 5));
+              (s.box([-1.6, 0.8, 0], [0.13, 2, 0.13], `#a9a292`), s.pole([-1.6, 1.62, 0], [1.6, 1.62, 0], 0.014, 0.014, `#7b7a72`, 4), s.pole([0.3, -0.1, 0], [0.1, 1.45, 0], 0.05, 0.035, `#5f4732`, 5), s.pole([0.1, 1.45, 0], [-1.3, 1.6, 0.04], 0.03, 0.012, `#5f4732`, 4), s.pole([0.1, 1.45, 0], [1.4, 1.6, -0.04], 0.03, 0.012, `#5f4732`, 4));
+            });
+            // las hojas, aparte: en invierno se caen
+            const hoja = pon(x + a * c + b * n, z - a * n + b * c, yaw, (s) => {
               s.effects(0.35, 0, 0.3);
               for (let i = 0; i < 9; i++) s.oval([-1.5 + i * 0.38 + r() * 0.15, 1.5 + r() * 0.3, (r() - 0.5) * 0.9], [0.32, 0.2, 0.36], [`#6f9b45`, `#82ad50`, `#5f8b3e`, `#94b95c`][Math.floor(r() * 4)], [0, r() * 6, 0], 6, 0.2);
             });
+            hoja.userData.hoja = !0;
           }
       }
       function cartel(w, h, lineas, fondo, tinta) {
@@ -255,7 +260,7 @@
         const C = new Map();
         for (const m of [...root.children]) {
           if (!m.geometry?.attributes?.color || m.material?.map) continue;
-          const k = Math.floor(m.position.x / 90) + `,` + Math.floor(m.position.z / 90) + `,` + m.material.uuid;
+          const k = Math.floor(m.position.x / 90) + `,` + Math.floor(m.position.z / 90) + `,` + m.material.uuid + !!m.userData.hoja;
           (C.has(k) || C.set(k, []), C.get(k).push(m), root.remove(m));
         }
         for (const l of C.values()) {
@@ -291,7 +296,7 @@
           out.setIndex(base > 65535 ? new T.BufferAttribute(new Uint32Array(I), 1) : new T.BufferAttribute(new Uint16Array(I), 1));
           for (const m of l) m.geometry.dispose?.();
           const M = new T.Mesh(out, l[0].material);
-          (M.position.copy(o), (M.castShadow = M.receiveShadow = !0), root.add(M));
+          (M.position.copy(o), (M.castShadow = M.receiveShadow = !0), root.add(M), l[0].userData.hoja && vides.push(M));
         }
       }
 
@@ -416,6 +421,8 @@ gl_FragColor=vec4(c*l,mix(.86,.5,e)*smoothstep(1.02,.9,e));
         root.visible = !!cerca;
         if (!cerca) return;
         hecho || construir();
+        const verde = lv.hojas?.() !== 2;
+        if (vides[0] && vides[0].visible !== verde) for (const m of vides) m.visible = verde;
         if (agua) {
           lv.calm?.() || (agua.material.uniforms.t.value += Math.min(0.1, dt));
           const n = E.night?.() ?? lv.night?.();

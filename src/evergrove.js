@@ -6038,9 +6038,12 @@
       }
     return n;
   }
+  function lvArbolCerca(x, z, r) {
+    return er(x, z).concat(pr).some((e) => Math.hypot(e.x - x, e.z - z) < r + 1.1 * e.scale);
+  }
   function tr(e, t, n = 0) {
     let r = (r) => {
-      let i = n > 2.93 * r.scale ? 2.4 : n > 0 ? 0.37 : 0.46;
+      let i = n > 2.93 * r.scale ? (!r.hero && lvCaduco(r.kind) && lvHojas() === 2 ? 0 : 2.4) : n > 0 ? 0.37 : 0.46;
       return n < 8 * r.scale && b(e, t, r.x, r.z) < (r.scale * i + 0.23) ** 2;
     };
     if (pr.some(r)) return !0;
@@ -33363,8 +33366,45 @@ vec2 alongWind() {
     }
     e.effects();
   }
+  // Invierno: los árboles de hoja caduca se quedan sin hojas. 0 = copa entera, 1 = a medias
+  // (cuando acaba de caer la hoja o empieza a brotar), 2 = desnudos. Abetos, palmeras, naranjos
+  // y limoneros no cambian. Se hace otra malla, más ligera, así que no cuesta nada al pintar.
+  function lvHojas(e = lvSeasonNow) {
+    return e >= 3 && e < 3.9 ? 2 : e >= 2.8 || e < 0.15 ? 1 : 0;
+  }
+  function lvCaduco(e) {
+    return e === `oak` || e === `birch` || e === `bloom` || e === `apple` || e === `pear`;
+  }
+  // Las ramas que se ven cuando no hay hoja: de cada rama gorda salen varas que se van abriendo
+  function lvRamas(e, t, n, r, i, a, o) {
+    // e: malla, t: azar, n: de dónde sale, r: punta de la rama, i: grosor, a: color, o: detalle (0 cerca, 2 lejos)
+    let s = Math.atan2(r[0], r[2]),
+      c = o === 2 ? 3 : o ? 4 : 5,
+      l = o === 2 ? 3 : 4;
+    for (let u = 0; u < c; u++) {
+      let d = 0.35 + (0.65 * (u + 0.6)) / c,
+        f = [0, 1, 2].map((e) => n[e] + (r[e] - n[e]) * d),
+        p = s + (u % 2 ? 1 : -1) * (0.35 + t() * 1.1) + (u === c - 1 ? 0 : (t() - 0.5) * 0.6),
+        m = 1.05 + t() * 0.95,
+        h = 0.35 + t() * 0.7,
+        g = [f[0] + Math.sin(p) * m * 0.55, f[1] + h * 0.75, f[2] + Math.cos(p) * m * 0.55],
+        v = [f[0] + Math.sin(p + 0.25) * m, f[1] + h * 1.75, f[2] + Math.cos(p + 0.25) * m];
+      if (o === 2) {
+        e.pole(f, v, i * 0.62, i * 0.2, a, 3);
+        continue;
+      }
+      (e.pole(f, g, i * 0.5, i * 0.34, a, l), e.pole(g, v, i * 0.34, i * 0.09, a, l));
+      for (let n = 0; n < (o ? 1 : 3); n++) {
+        let r = p + (n % 2 ? 1 : -1) * (0.55 + t() * 0.7),
+          o = 0.45 + t() * 0.5,
+          s = n === 2 ? v : g;
+        e.pole(s, [s[0] + Math.sin(r) * o, s[1] + 0.3 + t() * 0.45, s[2] + Math.cos(r) * o], i * 0.2, i * 0.05, a, 3);
+      }
+    }
+  }
   function n7(e, t, n = 0, r = `oak`, i = !1) {
-    let a = f(t),
+    let lvH = lvCaduco(r) ? lvHojas() : 0,
+      a = f(t),
       F = LV_FRUIT[r] && r !== `bloom` ? LV_FRUIT[r] : null,
       o = r === `birch`,
       s = o ? `#d6c5a0` : F ? J(l7[t % 4], `#4a3426`, 0.35) : l7[t % 4],
@@ -33420,15 +33460,22 @@ vec2 alongWind() {
         x = [y * 0.66, g - 1.44 * h0, b * 0.6],
         S = [y, g, b];
       (n < 2 && e.effects().line([l[(p % 2) + 2], x, S], c * 0.48, s, 0.25, n ? 5 : 8),
+        n === 2 && lvH && e.effects().pole(l[(p % 2) + 2], S, c * 0.5, c * 0.22, s, 4),
         n || e.line([x, [y * 1.26, g - 0.95, b * 1.18], [y * 1.36, g - 0.44, b * 1.29]], 0.095, s, 0.23, 5));
       let C = u.clone().multiplyScalar(0.73 + (p / d) * 0.36 + a() * 0.16),
         R = (o ? 1.25 : i ? 2.48 : F ? 1.62 : 2.02) * (0.85 + a() * 0.24) * (n === 2 ? 1.24 : 1);
-      (t7(e, f(t * 19 + p), S, C, R, n, o ? 1.15 : F ? 0.8 : 0.73, r === `bloom` || F?.blossom ? 2 : F ? 0.55 : 1),
+      lvH && lvRamas(e.effects(0.03), f(t * 23 + p), x, m ? [S[0], S[1] + 0.5, S[2]] : S, c * (F ? 0.52 : 0.44), s, n);
+      if (lvH === 2) {
+        e.effects();
+        continue;
+      }
+      if (lvH && p % 2) continue;
+      (t7(e, f(t * 19 + p), S, C, lvH ? R * 0.62 : R, n, o ? 1.15 : F ? 0.8 : 0.73, r === `bloom` || F?.blossom ? 2 : F ? 0.55 : 1),
         (n === 0 || (n === 1 && F)) &&
           (r === `bloom` || F) &&
           lvFruit(e, f(t * 31 + p), S, R, LV_FRUIT[r], n, Math.ceil(LV_FRUIT[r].count * (n ? 0.35 : 1))));
     }
-    if (F?.fallen && n === 0) {
+    if (F?.fallen && n === 0 && !lvH) {
       let n = f(t * 7 + 3);
       for (let t = 0; t < F.fallen; t++) {
         let r = n() * _,
@@ -40577,7 +40624,7 @@ vec2 alongWind() {
               let s = n - (this.inside || this.sanctuary ? (e.lvl ? (this.lvFloor?.H ?? 0) : (e.y0 ?? 0)) : z(e.x, e.z));
               if (
                 (o < (e.r + 0.16) ** 2 && s < e.h) ||
-                (e.crown && s > (e.canopy ?? 0) && s < e.h * 1.7 && o < (e.crown + 0.11) ** 2)
+                (e.crown && !(e.caduco && lvHojas() === 2) && s > (e.canopy ?? 0) && s < e.h * 1.7 && o < (e.crown + 0.11) ** 2)
               )
                 return !0;
             }
@@ -42395,6 +42442,7 @@ void main(){
         (r > 144 || lvFranja(n, r) ? i < LVRIA || bn(n, r, 0.36) || vn(n, r, !0) < 1.04 : i < -0.57 || vr(n, r) || _r(n, r) < 1.035) ||
         (r > 160 && r < 290 && C(n, r, 0.4)) ||
         (n > LVRS_X && lvRSWet(n, r)) ||
+        globalThis.Evergrove?.panteones?.pisa(n, r) ||
         (r > 3545 && (lvValWet(n, r) || lvPraia(n, r))) ||
         (r > 2990 && r < 3090 && n > 520 && n < 575 && lvCemPath(n, r)) ||
         lvCampoDe(n, r, 1)
@@ -42494,6 +42542,7 @@ void main(){
     ])
       e.some((e) => b(t, n, e.x, e.z) < 6) || r(t, n, `palm`, i);
     for (let t of e) lvOrchard(t);
+    e.forEach((e, n) => (t[n].caduco = !e.hero && lvCaduco(e.kind))); // sin hojas, la cámara pasa entre las ramas
     return { plants: e, objects: t };
   }
   var lvPieGeo;
@@ -42501,9 +42550,12 @@ void main(){
     let n = new Map(),
       r = new W(),
       i = [];
+    let lvPuestas = lvHojas();
     return {
       group: r,
+      hojas: () => lvPuestas, // con qué hoja están puestos: si cambia la estación, se rehacen
       refresh: function (a, o, s = 142) {
+        lvPuestas = lvHojas();
         for (let e of i) (e.removeFromParent(), e.dispose());
         i.length = 0;
         let c = new Map(),
@@ -42522,7 +42574,7 @@ void main(){
           }
           let i = e < 484 || (r.hero && e < 2704) ? 0 : e < 3364 ? 1 : 2,
             l = r.seed % (r.kind === `oak` || r.kind === `birch` || r.kind === `bloom` || r.kind in LV_FRUIT || i === 0 ? 4 : 2),
-            u = r.kind + i + `_` + l + (r.hero ? `hero` : ``);
+            u = r.kind + i + `_` + l + (r.hero ? `hero` : ``) + (lvCaduco(r.kind) ? [``, `medio`, `desnudo`][lvHojas()] : ``);
           if (!n.has(u)) {
             let e = new Y();
             (a7(e, r.kind, 254 + l, i, r.hero), n.set(u, e.build(t.lit).geometry));
@@ -42738,6 +42790,7 @@ void main(){
       (f.length || lvGrass.length || lvJob) && lvWork(2.5);
       // Rendimiento: las casas que quedaron pendientes entran de una en una mientras estás quieto
       s.pending?.() && s.refresh(_[0], _[1], v);
+      o.hojas() !== lvHojas() && o.refresh(_[0], _[1], [146, 196, 252][v]);
     }
     function C(e) {
       for (let t of e.children) t instanceof l_ && t.dispose();
@@ -48884,13 +48937,15 @@ vec3 egCine(vec3 c){
       let e = globalThis.Evergrove?.galeria;
       return e?.activa ? e : null;
     }
+    let lvSala = () => nn?.from.zona?.nome ?? pe[nn.land];
     function on() {
       if (!nn || !rn || Ct !== `columbario`) return;
       let e = {};
       for (let [t, n] of yT) e[t] = rn.niches.filter((e) => !e.empty && n.some((t) => e.species.includes(t))).length;
       return {
         land: nn.land,
-        hall: pe[nn.land],
+        hall: lvSala(),
+        fuera: !!nn.from.zona,
         level: nn.level,
         count: rn.niches.filter((e) => !e.empty).length,
         free: rn.niches.filter((e) => e.empty).length,
@@ -48932,7 +48987,7 @@ vec3 egCine(vec3 c){
     }
     function ln(e) {
       if (!nn) return;
-      let t = { ...e, level: nn.level, hall: pe[nn.land], lit: xT(nn.land, nn.level, e.i) };
+      let t = { ...e, level: nn.level, hall: lvSala(), lit: xT(nn.land, nn.level, e.i) };
       if (i.niche) return i.niche(t);
       if (e.empty) return i.warn(`Este hueco está libre.`);
       if (e.record) return i.show(e.record);
@@ -49770,6 +49825,7 @@ vec3 egCine(vec3 c){
           ((Se = fk(u, f.objects, l)),
             (Se.root.name = `Terreno y bosque`),
             I.add(Se.root, tD(u, f.objects)),
+            globalThis.Evergrove?.panteones?.monta({ g: I, u, objects: f.objects, Shape: Y, alto: z, cartel: wx, W }),
             ar(),
             fr(),
             I.add(ui.root, di.root, fi.root, px(gt.x, gt.z), (lvSmk = lvSmoke(u)).root),
@@ -49990,6 +50046,12 @@ vec3 egCine(vec3 c){
           (be || oo(`home`), i.warn(`No se ha podido abrir ese rincón. Vuelve a consultar los recuerdos públicos.`));
         }
     }
+    // Salir del panteón: al santuario, o a la puerta redonda de la zona por la que se entró
+    function lvSale(e) {
+      if (!e.zona) return void so(e);
+      let { sale: t, yaw: n } = e.zona;
+      (++ee, (me = ``), ao(`earth`, TP(t), new U(Math.sin(n), 0, Math.cos(n))), lvUnstick([0.6, 1.2, 2, 3]));
+    }
     function co() {
       if (!F) return;
       let e = en[F.land];
@@ -50017,7 +50079,7 @@ vec3 egCine(vec3 c){
               ? Ct === `realm`
                 ? yS[wt]
                 : Ct === `columbario` && nn
-                  ? pe[nn.land] + ` · Panteón · Piso ` + nn.level
+                  ? lvSala() + ` · Panteón · Piso ` + nn.level
                   : Ct === `church`
                     ? (LVTEMPLOS[lvTemplo]?.nome ?? `San Pedro de Burgueira`)
                     : Ct === `alto`
@@ -50161,10 +50223,10 @@ vec3 egCine(vec3 c){
           a(
             Math.hypot(n - lvP.baja[0], r - lvP.baja[1]),
             1.6,
-            e.level > 1 ? `Bajar al piso ` + (e.level - 1) : `Volver al santuario`,
-            () => (e.level > 1 ? sn(e.level - 1) : void so(e.from)),
+            e.level > 1 ? `Bajar al piso ` + (e.level - 1) : e.from.zona ? `Salir fuera` : `Volver al santuario`,
+            () => (e.level > 1 ? sn(e.level - 1) : lvSale(e.from)),
           ));
-        t.salida && a(Math.hypot(n - t.salida[0], r - t.salida[1]), 1.9, `Volver al santuario`, () => void so(e.from));
+        t.salida && a(Math.hypot(n - t.salida[0], r - t.salida[1]), 1.9, e.from.zona ? `Salir fuera` : `Volver al santuario`, () => lvSale(e.from));
         let i = t.nearest(n, r);
         i &&
           a(
@@ -50241,6 +50303,10 @@ vec3 egCine(vec3 c){
           ])
             a(Math.hypot(e - n, t - r), 5.9, i, () => {
               (Ca(`flower`), k.chime(), Se?.release(o, ta), globalThis.Evergrove?.bus?.emit(`release`, { bird: o })); // Lavado: avisa a los plugins (p. ej. para compartirlo con quien esté cerca)
+            });
+          for (let e of globalThis.Evergrove?.panteones?.lista ?? [])
+            a(Math.hypot(n - e.puerta[0], r - e.puerta[1]), 2.7, `Entrar al panteón · pisos infinitos`, () => {
+              ((globalThis.Evergrove.galeria.activa = !0), sn(1, { land: e.land, level: 1, zona: e }));
             });
           for (let e of tn)
             a(
@@ -50754,6 +50820,14 @@ vec3 egCine(vec3 c){
           praia: () => lvPraiaOrla(),
           colgante: () => lvAcColgante(),
           colganteAlto: (s) => { let e = lvAcColgante(); return e ? lvAcColganteAlto(lvAcColganteS(e.a[0], e.a[2]), s) : null; },
+          // ¿cabe algo redondo de radio r? Sin árboles, casas, muros, agua ni objetos, y a pie llano
+          despejado: (x, z, r) => {
+            if (f.objects.some((e) => Math.hypot(e.x - x, e.z - z) < r + e.r)) return !1;
+            if (lvArbolCerca(x, z, r)) return !1;
+            for (let a = 0; a < 6.28; a += 0.4) for (let k of [0, r * 0.5, r]) if (!f.can(new U(x + Math.cos(a) * k, lvPiso(x + Math.cos(a) * k, z + Math.sin(a) * k, null), z + Math.sin(a) * k))) return !1;
+            return !0;
+          },
+          hojas: () => lvHojas(), // hoja de los árboles: 0 entera, 1 a medias, 2 sin hojas
           tamuxe: () => lvAcRio().p ?? [], // Acevedo: [x, z, cota del lecho]
           eirasQ: (e, t) => lvEirasQ(e, t),
           anda: (a, m) => { let o = new U(Math.cos(a), 0, Math.sin(a)); return f.lvPaso(o, m, 1 / 60) || !!f.lvRodea(o, m, 1 / 60); }, // un paso como el de verdad, rodeando
@@ -50912,7 +50986,7 @@ vec3 egCine(vec3 c){
           claim(e, t) {
             nn && (cT(nn.land, nn.level, e, t), sn(nn.level, void 0, e));
           },
-          leave: () => nn && void so(nn.from),
+          leave: () => nn && lvSale(nn.from),
           // Directo a un piso y un nicho, se esté donde se esté
           ve: (e, t) => (f.bike && wi(!1), sn(e, nn?.from ?? { land: `oak`, level: 1 }, t)),
           enter: (e) => sn(1, e),
@@ -50956,6 +51030,7 @@ vec3 egCine(vec3 c){
             e.push({ x: fn.x, z: fn.z, kind: `special`, label: `Cuevas del hormiguero` }),
             e.push({ x: P.quartz.look[0], z: P.quartz.look[1], kind: `special`, label: `Cueva de cristal` }));
           for (let t of tn) e.push({ x: t.x, z: t.z, kind: `sanctuary`, label: `Santuario · ` + pe[t.land] });
+          for (let t of globalThis.Evergrove?.panteones?.lista ?? []) e.push({ x: t.x, z: t.z, kind: `sanctuary`, label: `Panteón · ` + t.nome });
           for (let t of St.values())
             t.anchor[1] === 0 &&
               !dt(t.region) &&
@@ -53410,7 +53485,7 @@ vec3 egCine(vec3 c){
     let x = globalThis.Evergrove?.panteon?.listo() ? () => globalThis.Evergrove.crear(`panteon`) : y && (() => r.show(y.i));
     x && v.append(o(`Dar un lugar a tu mascota`, () => (fL(), x()), `leaf`, `line`));
     b && v.append(o(b.activa ? `Volver al panteón de siempre` : `Ir al panteón redondo`, () => (fL(), b.cambia()), `book`, `line`));
-    v.append(o(`Volver al santuario`, () => (fL(), r.leave()), `undo`, `line`));
+    v.append(o(i.fuera ? `Salir fuera` : `Volver al santuario`, () => (fL(), r.leave()), `undo`, `line`));
     Q.append(v);
   }
   function eL(e) {
@@ -54311,7 +54386,8 @@ vec3 egCine(vec3 c){
     let e = 0,
       t = () => (++e >= 3 ? lR() : requestAnimationFrame(t));
     requestAnimationFrame(t);
-  } catch {
+  } catch (lvErr) {
+    console.warn(`[arranque]`, lvErr?.stack ?? lvErr);
     lR();
     let e = a(`section`, ``, `flat`);
     // Sin 3D no arrancan los plugins, que son los que dan tamaño al buscador
