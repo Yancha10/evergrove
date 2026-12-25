@@ -44,10 +44,10 @@
           const img = new Image();
           img.onload = () => {
             const c = document.createElement(`canvas`);
-            c.width = c.height = 256;
+            c.width = c.height = 160; // unos 7 KB: con 256 eran 18, y un piso del panteón lleva cuarenta
             const d = Math.min(img.naturalWidth, img.naturalHeight);
-            c.getContext(`2d`).drawImage(img, (img.naturalWidth - d) / 2, (img.naturalHeight - d) / 2, d, d, 0, 0, 256, 256);
-            ok(c.toDataURL(`image/jpeg`, 0.78));
+            c.getContext(`2d`).drawImage(img, (img.naturalWidth - d) / 2, (img.naturalHeight - d) / 2, d, d, 0, 0, 160, 160);
+            ok(c.toDataURL(`image/jpeg`, 0.72));
           };
           img.onerror = () => ok(null);
           img.src = src;

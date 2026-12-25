@@ -36,6 +36,19 @@
           return null;
         }
       };
+      // Las funciones del panteón nuevo; si el servidor aún no las tiene, las de antes
+      let viejo = !1;
+      const pedirNicho = async (fn, args, antes) => {
+        if (!viejo && !apagado && Date.now() >= espera) {
+          try {
+            return (await R.rpcPublico(fn, args)) ?? [];
+          } catch (e) {
+            if (/find the function|does not exist/i.test(e.message)) viejo = !0;
+            else return ((espera = Date.now() + Math.min(600, 15 * 2 ** fallos++) * 1e3), null);
+          }
+        }
+        return pedir(antes, args);
+      };
       // Lo que llega de fuera se queda en textos cortos y formas conocidas
       const txt = (v, n) => (typeof v === `string` ? v.slice(0, n) : ``);
       const foto = (u) => (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u ?? ``) ? u : null);
@@ -184,7 +197,7 @@
         const quitar = () => caja.querySelectorAll(`.lv-otras`).forEach((e) => e.remove());
         if (!ver || texto.trim().length < 2) return quitar();
         reloj = setTimeout(async () => {
-          const l = await pedir(`eg_mem_buscar`, { p_texto: texto, p_especies: null, p_salto: 0 });
+          const l = await pedirNicho(`eg_nicho_buscar`, { p_texto: texto, p_especies: null, p_salto: 0 }, `eg_mem_buscar`);
           if (n !== turno || !caja.isConnected) return;
           quitar();
           const mios = new Set(M.mine().map((m) => m.id)),
@@ -202,18 +215,29 @@
       // ---------- Panteón ----------
       const ESPECIES = { Perros: [`Perro`], Gatos: [`Gato`], Conejos: [`Conejo`], Pájaros: [`Pájaro`], Otros: [`Tortuga`, `Hámster`, `Pez`, `Hurón`, `Caballo`, `Reptil`, `Otro`] };
       const pisos = new Map(); // piso -> recuerdos ya preparados para sus nichos
-      const nicho = (r) => ({ ...limpio(r), id: r.id, plot: ``, role: `visitor`, offerings: [], photos: [], ajeno: !0, image: foto(r.thumb), nicho: { id: r.id, x: r.x, z: r.z, data: { name: r.name, species: r.species, born: r.born, died: r.died, epitaph: r.epitaph }, thumb: r.thumb } });
+      const nicho = (r) => ({ ...limpio(r), id: r.id, plot: ``, role: `visitor`, offerings: [], photos: [], ajeno: !0, image: foto(r.thumb) ?? retratos.get(r.id) ?? null, hueco: Number.isInteger(r.hueco) && r.hueco >= 0 && r.hueco < 40 ? r.hueco : void 0, nicho: { id: r.id, x: r.x, z: r.z, data: { name: r.name, species: r.species, born: r.born, died: r.died, epitaph: r.epitaph }, thumb: r.thumb } });
       E._nichos = (piso) => (ver ? (pisos.get(piso)?.lista ?? []) : []);
       let pidiendo = 0,
         accP = 0;
       async function piso(n) {
         const ya = pisos.get(n);
         if (ya && Date.now() - ya.t < 3e5) return !1;
-        const l = await pedir(`eg_mem_piso`, { p_piso: n });
+        const l = await pedirNicho(`eg_nicho_piso`, { p_piso: n }, `eg_mem_piso`);
         if (!l) return !1;
-        pisos.set(n, { t: Date.now(), lista: l.map(nicho) });
+        pisos.set(n, { t: Date.now(), lista: l.map(nicho), sinRetrato: l.some((r) => !r.thumb) });
         if (pisos.size > 12) pisos.delete(pisos.keys().next().value);
         return l.length > 0 || !!ya?.lista.length;
+      }
+      // Los retratos del piso en el que se está, y de ninguno más: es casi todo lo que pesa
+      async function retratosDe(n) {
+        const p = pisos.get(n);
+        if (!p?.sinRetrato) return !1;
+        p.sinRetrato = !1;
+        const faltan = p.lista.filter((e) => !e.image).map((e) => e.id);
+        const nuevos = faltan.filter((id) => !retratos.get(id));
+        if (nuevos.length) for (const r of (await pedir(`eg_mem_retratos`, { p_ids: nuevos })) ?? []) retratos.set(r.id, foto(r.thumb));
+        for (const e of p.lista) e.image ??= retratos.get(e.id) ?? null;
+        return faltan.length > 0;
       }
       E.bus.on(`frame`, ({ dt = 0.016, player: p }) => {
         if (!ver || apagado || (accP += dt) < 0.8 || !p?.inside) return;
@@ -222,9 +246,10 @@
         if (!s || pidiendo === s.level || document.querySelector(`dialog[open]`)) return;
         pidiendo = s.level;
         piso(s.level)
+          .then((hay) => retratosDe(s.level).then((r) => hay || r))
           .then((hay) => {
             hay && api.pantheon.state()?.level === s.level && api.pantheon.refresh?.();
-            return piso(s.level + 1); // el siguiente, ya preparado
+            return piso(s.level + 1); // el siguiente, ya preparado: solo los nombres, sin fotos
           })
           .catch(() => 0)
           .finally(() => setTimeout(() => (pidiendo = 0), 4e3));
@@ -236,7 +261,7 @@
         const n = ++turnoP;
         if (!ver) return;
         relojP = setTimeout(async () => {
-          const l = await pedir(`eg_mem_buscar`, { p_texto: texto, p_especies: ESPECIES[grupo] ?? null, p_salto: 0 });
+          const l = await pedirNicho(`eg_nicho_buscar`, { p_texto: texto, p_especies: ESPECIES[grupo] ?? null, p_salto: 0 }, `eg_mem_buscar`);
           if (n !== turnoP || !lista.isConnected || !l?.length) return;
           const filas = l.map((r) => {
             const li = ui.el(`li`),
@@ -244,6 +269,7 @@
             c.append(ui.el(`strong`, txt(r.name, 60)), ui.el(`span`, ` · ` + [txt(r.species, 40), anos(r)].filter(Boolean).join(` · `)));
             r.epitaph && c.append(ui.el(`em`, `«${txt(r.epitaph, 160)}»`));
             li.append(c, ui.button(`Visitar`, () => visitar(r), void 0, `line`));
+            Number.isInteger(r.nicho) && li.append(ui.button(`Ver su nicho`, () => (ui.close(), api.pantheon.go(Math.floor(r.nicho / 40) + 1, (r.nicho % 40) * 13 + 5)), void 0, `line`));
             return li;
           });
           const t = (x) => ui.el(`li`, x, `lv-otras-t`);

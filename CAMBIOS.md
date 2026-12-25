@@ -5,6 +5,8 @@ Cada vez que se publique algo, una línea aquí: `- HH:MM Título: qué cambia p
 de nadie y sin contar por dónde va la seguridad. `tools/build.mjs` lo mete en la app y avisa si falta el día de hoy.
 
 ## 2026-12-25
+- 08:42 Los pisos del panteón cargan mucho más ligeros: los retratos pesan menos de la mitad y solo se piden los del piso en el que estás.
+- 08:42 El panteón queda preparado para que cada mascota conserve siempre su mismo nicho.
 - 07:40 Al entrar en los santuarios se ve el jardín entero: el arco de salida ya no tapa media pantalla.
 - 07:40 En los pisos del panteón, al ir a un nicho la cámara lo mira de frente y el botón es siempre el de esa mascota.
 - 01:00 Al ir a ver un recuerdo en un cementerio, la cámara busca sitio: ya no se mete en los muros y la lápida se ve entera.

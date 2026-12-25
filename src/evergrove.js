@@ -38096,7 +38096,7 @@ vec2 alongWind() {
         }),
       // Panteón: los recuerdos públicos de familias reales, repartidos por el piso
       (globalThis.Evergrove?._nichos?.(t) ?? []).forEach((e, t) => {
-        let n = i[t * 13 + 5];
+        let n = i[(e.hueco ?? t) * 13 + 5]; // su hueco es suyo: no se mueve aunque falte el de al lado
         n && Object.assign(n, { record: e, familia: !0, name: e.name, years: [e.born?.slice(0, 4), e.died?.slice(0, 4)].filter(Boolean).join(` – `), words: e.epitaph ?? ``, species: e.species, empty: !1 });
       }),
       i.forEach((n) => {

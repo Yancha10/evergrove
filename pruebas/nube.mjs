@@ -210,6 +210,30 @@ console.log("Dos familias eligen la misma parcela a la vez");
   ok(ahora?.giro, "pasa a otra parcela libre del mismo cementerio", JSON.stringify({ antes, ahora, pedidas: libres?.p_x?.length }));
   await p.context().close();
 }
+console.log("Panteón con mucha gente");
+for (const nuevo of [true, false]) {
+  const FOTO = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=";
+  const pedidos = [], fotos = [];
+  const fila = (n, i) => ({ id: `nicho${n}x${i}`, name: `Can${n}-${i}`, species: "Perro", born: "2010-01-01", died: "2020-01-01", epitaph: "", x: 10, z: 10 });
+  const s = servidor({
+    ...(nuevo
+      ? { eg_nicho_piso: (q, d) => (pedidos.push(d.p_piso), [...Array(40).keys()].filter((i) => i !== 4).map((i) => ({ ...fila(d.p_piso, i), hueco: i }))) }
+      : { eg_nicho_piso: () => ({ __error: "Could not find the function public.eg_nicho_piso" }), eg_mem_piso: (q, d) => (pedidos.push(d.p_piso), [...Array(40).keys()].map((i) => ({ ...fila(d.p_piso, i), thumb: FOTO }))) }),
+    eg_mem_retratos: (q, d) => (fotos.push(...d.p_ids), d.p_ids.map((id) => ({ id, thumb: FOTO }))),
+  });
+  const p = await abrir(s, { "visita:hecha": true });
+  await p.evaluate(() => Evergrove.api.pantheon.enter({ land: "oak", level: 1 }));
+  await p.waitForTimeout(1500);
+  await p.evaluate(() => Evergrove.api.pantheon.go(4321));
+  const r = await p.waitForFunction(() => { const l = Evergrove.api.pantheon.list(), e = l[5 * 13 + 5]; return e?.record?.image ? { nombre: e.name, cuatro: l[4 * 13 + 5].name } : !1; }, null, { timeout: 60000 }).then((h) => h.jsonValue(), () => null);
+  ok(r?.nombre === "Can4321-5", nuevo ? "piso 4321: cada uno en su hueco y con su retrato" : "con el servidor de antes, sigue funcionando", JSON.stringify(r));
+  if (nuevo) {
+    ok(r && !/^Can/.test(r.cuatro), "el hueco del que se fue no lo ocupa el siguiente", JSON.stringify(r));
+    await p.waitForTimeout(3000);
+    ok(fotos.length && fotos.every((id) => /^nicho(1|4321)x/.test(id)) && pedidos.includes(4322), "del piso siguiente solo se piden los nombres", JSON.stringify([pedidos, fotos.length]));
+  }
+  await p.context().close();
+}
 await nav.close();
 console.log(mal ? `\n${mal} fallos` : "\nTodo bien.");
 process.exit(mal ? 1 : 0);

@@ -2,6 +2,11 @@
 
 Resumen para probar y para quien siga trabajando en el código (ver también `LAVADO.md`).
 
+## Panteón para mucha gente
+- `supabase/migrations/20261225000000_evergrove_panteon.sql` (**sin aplicar todavía**): lista `eg_nichos` con número fijo, `eg_nicho_piso`, `eg_nicho_buscar`. El juego usa las de antes mientras no estén.
+- Medido en un Postgres local con 200.000 recuerdos y 2 núcleos: piso 5000, de 4 s a menos de 1 ms; buscar «luna», de 1,7 s a menos de 1 ms. Con 40 conexiones a la vez: piso, de 43 s a 5 ms; buscar, de 69 s a 7 ms.
+- Retratos a 160 px (unos 7 KB en vez de 18); se piden solo los del piso donde se está. Prueba: «Panteón con mucha gente» en `pruebas/nube.mjs`.
+
 ## Santuarios y panteón: cámara
 - Entrada del santuario en z 15 (`ye`), delante del arco. `cn` pone al paseante un paso al lado del nicho y quita el giro de cámara que quedara; `nearest` devuelve el nicho señalado por la flecha mientras se siga delante. Prueba: `panteon-nicho`.
 
