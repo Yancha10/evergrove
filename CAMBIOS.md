@@ -5,6 +5,8 @@ Cada vez que se publique algo, una línea aquí: `- HH:MM Título: qué cambia p
 de nadie y sin contar por dónde va la seguridad. `tools/build.mjs` lo mete en la app y avisa si falta el día de hoy.
 
 ## 2026-12-25
+- 07:40 Al entrar en los santuarios se ve el jardín entero: el arco de salida ya no tapa media pantalla.
+- 07:40 En los pisos del panteón, al ir a un nicho la cámara lo mira de frente y el botón es siempre el de esa mascota.
 - 01:00 Al ir a ver un recuerdo en un cementerio, la cámara busca sitio: ya no se mete en los muros y la lápida se ve entera.
 - 01:00 En el móvil, el rótulo con el nombre ya no tapa la lápida que tienes delante.
 - 01:00 Entre dos recuerdos cercanos, el botón ofrece el que estás mirando, no el de la espalda.

@@ -418,7 +418,7 @@
         (ge = ({ land: e, level: t }) => `garden-${e}-${t}`),
         (_e = (e, t) => Math.abs(e) < 17.65 && Math.abs(t) < 21.72),
         (ve = [-1, 1].map((e) => ({ x: e * 7.7, z: -18.25, yaw: -e * 0.58 }))),
-        (ye = 18.4));
+        (ye = 15)); // con la cámara por delante del arco de salida, que si no tapa media pantalla
     });
   function xe(e, t) {
     if (lvFranja(e, t)) return lvAgua(e, t) != null ? `Ría do Miño` : `Monte aberto`;
@@ -38307,7 +38307,8 @@ vec2 alongWind() {
     l.forEach((e, t) => fT.has(pT(n, r, t)) && S(t));
     let C = new K(new p1(0.09, 0.2, 4), new hg({ color: 0xffd76a }));
     ((C.rotation.x = Math.PI), (C.visible = !1), o.add(C));
-    let w = new ny(0xffb36a, 4, 6);
+    let w = new ny(0xffb36a, 4, 6),
+      lvF = null;
     return (
       w.position.set(0, 1.5, 12),
       o.add(w),
@@ -38318,6 +38319,8 @@ vec2 alongWind() {
         views: [],
         niches: l,
         nearest(e, t) {
+          // si se ha venido a ver uno en concreto (la flecha), es ese mientras se siga delante
+          if (lvF && Math.hypot(lvF.x - e, lvF.z - t) < 1.35) return lvF;
           let i = [],
             a = 1.35;
           for (let n of l) {
@@ -38342,7 +38345,7 @@ vec2 alongWind() {
             (u.texture.needsUpdate = !0));
         },
         focus(e) {
-          ((C.visible = !!e), e && C.position.set(e.x + e.face * 0.16, e.y + 0.42, e.z));
+          ((lvF = e ?? null), (C.visible = !!e), e && C.position.set(e.x + e.face * 0.16, e.y + 0.42, e.z));
         },
         light(e) {
           let t = pT(n, r, e.i);
@@ -40603,7 +40606,7 @@ vec2 alongWind() {
                 k = P + (this.lvAlza ?? 0),
                 h = this.lvGiroA ?? 0;
               this.lvGiroT = (this.lvGiroT ?? 0) - e;
-              if (o > 2.3 && lvD < (h || g ? 2.75 : 2.3)) {
+              if (o > 2.3 && lvD < Math.min(o - 0.05, h || g ? 2.75 : 2.3)) {
                 if (this.lvGiroT <= 0 || t) {
                   this.lvGiroT = 0.16;
                   let e = r < -0.03 ? [0.5, 0.95, 1.4, 1.9, 2.5, 3.14] : this.speed < 0.15 ? [0.5, 0.95, 1.4, 1.8] : [0.45, 0.85],
@@ -48847,10 +48850,12 @@ vec3 egCine(vec3 c){
     function cn(e) {
       let t = rn?.niches[e];
       if (!t || !rn) return;
-      let n = new U(t.x + t.face * 1.05, 0, t.z);
+      let n = new U(t.x + t.face * 1.05, 0, t.z + 0.6 * (t.z > 11 ? -1 : 1)); // un paso al lado: el sombrero tapaba el nicho
       ((n.x = v(n.x, -aT.x + 0.1, aT.x - 0.1)),
         f.reset(f.space, n, new U(-t.face, 0, 0)),
         (f.distance = f.currentDistance = 2.6),
+        (f.lvGiro = f.lvGiroA = f.lvGiroB = f.lvGiroC = 0),
+        f.camera(1, !0),
         rn.focus(t));
     }
     function ln(e) {

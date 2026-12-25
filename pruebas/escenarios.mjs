@@ -719,4 +719,27 @@ export const escenarios = [
       return g;
     },
   },
+  {
+    id: `panteon-nicho`,
+    nombre: `Panteón: al ir a un nicho, la cámara lo mira de frente y el botón es el suyo`,
+    async run(d) {
+      const n = [];
+      await d.evaluar(() => Evergrove.api.pantheon.enter({ land: `oak`, level: 1 }));
+      await d.esperar(1500);
+      for (const i of [3, 22, 75, 140]) {
+        await d.evaluar((i) => Evergrove.api.pantheon.go(1, i), i);
+        await d.esperar(1200);
+        const r = await d.evaluar((i) => {
+          const e = Evergrove.api.pantheon.state().niches?.[i] ?? Evergrove.api.pantheon.list?.(1)?.[i],
+            c = Evergrove.api.lv.camera(),
+            p = Evergrove.player();
+          return { nombre: e?.name ?? null, vacio: !!e?.empty, boton: document.querySelector(`.action`)?.textContent ?? ``, lado: Math.abs(c.position.z - p.z), detras: Math.abs(c.position.x - p.x) };
+        }, i);
+        ok(r.detras > 1.5 && r.lado < 0.6, `nicho ${i}: la cámara mira de lado ${JSON.stringify(r)}`);
+        r.nombre && ok(r.vacio ? /Hueco libre/.test(r.boton) : r.boton.includes(r.nombre), `nicho ${i}: el botón es de otro ${JSON.stringify(r)}`);
+        n.push(`${i} ${r.nombre ?? `—`}/${r.boton}`);
+      }
+      return n.join(`, `);
+    },
+  },
 ];

@@ -2,6 +2,9 @@
 
 Resumen para probar y para quien siga trabajando en el código (ver también `LAVADO.md`).
 
+## Santuarios y panteón: cámara
+- Entrada del santuario en z 15 (`ye`), delante del arco. `cn` pone al paseante un paso al lado del nicho y quita el giro de cámara que quedara; `nearest` devuelve el nicho señalado por la flecha mientras se siga delante. Prueba: `panteon-nicho`.
+
 ## Ver bien cada recuerdo
 - `lvAnteParcela` puntúa varios sitios delante de la parcela (muros por detrás y en medio, vecinos cerca) y `lvVerParcela` ajusta la cámara al hueco. `lvFrente`: a igual distancia manda el que se tiene delante. En `zz-sin-solapes.js`, `.lv-sobra` esconde el rótulo si el botón ya dice el nombre.
 
