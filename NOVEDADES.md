@@ -2,6 +2,11 @@
 
 Resumen para probar y para quien siga trabajando en el código (ver también `LAVADO.md`).
 
+## Descansar solo en el panteón
+- `src/plugins/recuerdos-panteon.js` y `api.memorials.enPanteon`: un recuerdo con `nicho` no tiene lápida fuera ni sale en `spots()`. Se crea desde un hueco libre, desde uno de muestra o en «Dónde descansará»; uno de fuera se puede llevar dentro (sin vuelta).
+- Necesita `supabase/migrations/20261226100000_evergrove_panteon_elegir.sql`, **aún sin aplicar**. La página lo pregunta al arrancar (`eg_nicho_libre`) y, si el servidor no la tiene, no ofrece nada y todo sigue como antes.
+- Pruebas: escenario `panteon-elegir`, `nube.mjs` y el recorrido de Safari.
+
 ## Razas y aspecto
 - `src/ext/razas.js`: una línea por raza (nombre, inglés y aspecto en letras). Para añadir otra basta una línea.
 - `src/plugins/raza-elegir.js`: los pasos «raza» y «cómo es» de «Crear su recuerdo», y la ventana de la ficha. `src/plugins/mascota.js` dibuja: dibujos nuevos (husky, puntas, merle, carey…), hocico, patas, un color por ojo (`eyes` derecho, `eye2` izquierdo) y `marks`.

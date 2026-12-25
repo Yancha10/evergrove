@@ -55,7 +55,7 @@
       }
       // De recuerdo local a datos de la nube (los archivos pasan a rutas)
       async function empaquetar(m) {
-        const { photos = [], image, sound, moments = [], ...rest } = m;
+        const { photos = [], image, sound, moments = [], nicho, ...rest } = m; // el nicho lo sabe el servidor
         const ph = [];
         for (const p of photos.slice(0, 12)) ph.push(await subir(m.id, p, `jpg`));
         const mo = [];
@@ -124,15 +124,25 @@
       async function guardarAqui(id, publico) {
         const m = api.memorials.get(id),
           s = api.memorials.spots().find((x) => x.id === id);
-        if (!m || !s || (m.role && m.role !== `owner` && m.role !== `family`)) return null;
+        const P = Number.isInteger(m?.nicho); // solo tiene nicho en el panteón
+        if (!m || (!s && !P) || (m.role && m.role !== `owner` && m.role !== `family`)) return null;
         const pub = publico ?? (estado.get(id) === `pendiente` || estado.get(id) === `publicado`);
+        const enviar = async (p_data, p_public) => {
+          if (!P) return (await R.rpc(`eg_mem_save`, { p_id: id, p_data, p_x: s.x, p_z: s.z, p_yaw: s.yaw, p_public }))?.[0];
+          const r = (await R.rpc(`eg_mem_save_panteon`, { p_id: id, p_data, p_nicho: m.nicho, p_public }))?.[0],
+            n = Number(r?.nicho),
+            ahora = api.memorials.get(id);
+          // si otra familia se adelantó, el servidor da el hueco libre más cercano
+          if (r && Number.isInteger(n) && ahora && n !== ahora.nicho) (api.memorials.enPanteon(ahora, n), E.panteon?.cambia(ahora));
+          return r;
+        };
         // La carpeta de fotos solo admite archivos si el recuerdo ya existe: primero se crea vacío.
         if (!estado.has(id)) {
-          const { photos, image, sound, moments, ...ligero } = m;
-          const c = (await R.rpc(`eg_mem_save`, { p_id: id, p_data: { ...ligero, incompleto: !0 }, p_x: s.x, p_z: s.z, p_yaw: s.yaw, p_public: !1 }))?.[0];
+          const { photos, image, sound, moments, nicho, ...ligero } = m;
+          const c = await enviar({ ...ligero, incompleto: !0 }, !1);
           c && estado.set(id, c.status);
         }
-        const r = (await R.rpc(`eg_mem_save`, { p_id: id, p_data: await empaquetar(m), p_x: s.x, p_z: s.z, p_yaw: s.yaw, p_public: pub }))?.[0];
+        const r = await enviar(await empaquetar(m), pub);
         r && (estado.set(id, r.status), E.bus.emit(`nube:guardado`, { id }));
         return r;
       }
@@ -159,6 +169,7 @@
       // ---------- Cargar ----------
       async function cargarMios() {
         const rows = (await R.rpc(`eg_mem_mine`)) ?? [];
+        const nichos = new Map(rows.some((r) => r.x === null) ? ((await R.rpc(`eg_mis_nichos`)) ?? []).map((r) => [r.id, Number(r.nicho)]) : []);
         let n = 0;
         // Por qué se devolvió o retiró alguno (si el servidor aún no lo sabe decir, nada)
         R.rpc(`eg_mem_notas`).then((l) => {
@@ -168,8 +179,18 @@
         for (const row of rows) {
           estado.set(row.id, row.status);
           if (api.memorials.get(row.id)?.ajeno) api.memorials.vecinos.drop(row.id); // es mío: se cambia por el completo
-          if (api.memorials.get(row.id)) continue;
+          const ya = api.memorials.get(row.id),
+            nicho = nichos.get(row.id);
+          if (ya) {
+            Number.isInteger(nicho) && ya.nicho !== nicho && api.memorials.enPanteon(ya, nicho); // se cambió desde otro dispositivo
+            continue;
+          }
+          if (row.x === null && !Number.isInteger(nicho)) continue;
           const m = await desempaquetar(row.data);
+          if (Number.isInteger(nicho)) {
+            api.memorials.enPanteon({ ...m, id: row.id, role: row.role === `owner` ? `owner` : `family`, incompleto: void 0 }, nicho) && n++;
+            continue;
+          }
           api.memorials.add({ ...m, id: row.id, role: row.role === `owner` ? `owner` : `family`, incompleto: void 0 }, { x: row.x, z: row.z, yaw: row.yaw }) && n++;
         }
         // Los que solo estaban en este dispositivo se suben ahora.
@@ -184,6 +205,12 @@
         if (!row) return null;
         estado.set(row.id, row.status ?? `publicado`);
         const m = await desempaquetar(row.data, !on);
+        if (row.x === null) {
+          const nicho = Number(await (on ? R.rpc : R.rpcPublico)(`eg_nicho_de`, { p_id: id }));
+          if (!Number.isInteger(nicho)) return null;
+          row.mine ? api.memorials.enPanteon({ ...m, id: row.id, role: `owner` }, nicho) : api.memorials.vecinos.add({ id: row.id, nicho }, m);
+          return api.memorials.get(row.id) ?? null;
+        }
         if (!row.mine && api.memorials.vecinos) {
           api.memorials.vecinos.drop(row.id);
           if (api.memorials.vecinos.add(row, m)) return api.memorials.get(row.id);

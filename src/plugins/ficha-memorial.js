@@ -393,9 +393,9 @@
           }),
         );
         // el cuarto: lo que toque en cada caso
-        const cuarto = busca(s, /^(Personalizar su memorial|Visitar su rincón|Visitar en 3D)$/)[0] ?? busca(s, /^(Volver al paseo|Ver más mascotas de este piso)$/)[0],
+        const cuarto = busca(s, /^(Dar este hueco a mi mascota|Abrir su recuerdo)$/)[0] ?? busca(s, /^(Personalizar su memorial|Visitar su rincón|Visitar en 3D)$/)[0] ?? busca(s, /^(Volver al paseo|Ver más mascotas de este piso)$/)[0],
           q = es(cuarto);
-        const [nom, dib] = /^Personalizar/.test(q) ? [`Editar`, I.edita] : /^Visitar/.test(q) ? [`Visitar`, I.va] : /^Ver más/.test(q) ? [`Este piso`, I.va] : [`Volver`, I.va];
+        const [nom, dib] = /^Personalizar/.test(q) ? [`Editar`, I.edita] : /^Dar este/.test(q) ? [`Elegir`, I.va] : /^Abrir/.test(q) ? [`Abrir`, I.va] : /^Visitar/.test(q) ? [`Visitar`, I.va] : /^Ver más/.test(q) ? [`Este piso`, I.va] : [`Volver`, I.va];
         ac.append(accion(nom, dib, () => cuarto?.click()));
         pie.append(ac);
         t.replaceWith(caja);

@@ -753,14 +753,14 @@
 .mn dialog .lv-crea input:not([type=file]){display:block;width:100%;height:50px;min-height:50px;margin:0 0 10px;padding:0 16px;border:1px solid #e9c57c66;border-radius:16px;background:#ffffff17;color:#fff;text-align:center;font-size:1.02rem;outline-offset:-2px;outline-color:#e9c57c}
 .mn dialog .lv-crea input::placeholder{color:#ffffffa6}
 .lv-crea-especies,.lv-crea-formas,.lv-crea-piedras,.lv-crea-sitios{display:grid;gap:6px;margin:0 0 10px}
-.lv-crea-especies{grid-template-columns:repeat(5,minmax(0,1fr))}.lv-crea-formas{grid-template-columns:repeat(4,minmax(0,1fr))}.lv-crea-piedras{grid-template-columns:repeat(6,minmax(0,1fr))}.lv-crea-sitios{grid-template-columns:1fr 1fr}
+.lv-crea-especies{grid-template-columns:repeat(5,minmax(0,1fr))}.lv-crea-formas{grid-template-columns:repeat(4,minmax(0,1fr))}.lv-crea-piedras{grid-template-columns:repeat(6,minmax(0,1fr))}.lv-crea-sitios{grid-template-columns:1fr 1fr}.lv-crea-sitios:has(>:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr))}
 .mn dialog .lv-op{width:100%;min-width:0;height:62px;min-height:0;margin:0;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid #ffffff24;border-radius:15px;background:#ffffff12;color:#f7ecd4;font:inherit;font-size:.7rem;font-weight:600;line-height:1.05;overflow:hidden}
 .mn dialog .lv-op.on{background:#e9c57c;border-color:#e9c57c;color:#1c2a3c}
 .mn dialog .lv-op img{width:32px;height:32px;border-radius:50%;display:block}
 .mn dialog .lv-crea-formas .lv-op{height:78px;padding:3px 2px;font-size:.64rem;gap:2px}.mn dialog .lv-crea-formas .lv-op img{width:100%;height:44px;border-radius:11px;object-fit:cover;background:#f4eedd}
 .mn dialog .lv-crea-formas .lv-op span{min-height:2.1em;display:grid;place-items:center}
 .mn dialog .lv-crea-piedras .lv-op{height:56px;font-size:.64rem}.mn dialog .lv-crea-piedras i{width:26px;height:26px;border-radius:50%;box-shadow:inset -3px -4px 6px #0003,0 0 0 2px #ffffff40}
-.mn dialog .lv-crea-sitios .lv-op{height:48px;font-size:.88rem}
+.mn dialog .lv-crea-sitios .lv-op{height:48px;font-size:.88rem}.mn dialog .lv-crea-sitios:has(>:nth-child(5)) .lv-op{font-size:.68rem}
 .mn dialog .lv-crea .muted{margin:0 0 10px;font-size:.8rem;color:#c9d3e2;opacity:1;min-height:2.6em;display:grid;place-items:center;text-wrap:balance}
 .lv-crea-pie{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 2px}
 .mn dialog .lv-crea .lv-crea-pie>:is(button.line,button.primary,.photo-drop){width:100%;height:52px;min-height:52px;margin:0;padding:0 8px;display:flex;align-items:center;justify-content:center;border-radius:16px;border:1px solid #e9c57c66;background:#ffffff14;color:#fbeecb;font:inherit;font-size:.95rem;font-weight:600;box-shadow:none;cursor:pointer}

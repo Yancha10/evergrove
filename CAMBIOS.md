@@ -5,6 +5,7 @@ Cada vez que se publique algo, una línea aquí: `- HH:MM Título: qué cambia p
 de nadie y sin contar por dónde va la seguridad. `tools/build.mjs` lo mete en la app y avisa si falta el día de hoy.
 
 ## 2026-12-25
+- 15:38 Al sentarte en un banco, tu compañero se sienta en el suelo a tu lado y ya no queda flotando. Y no hay más ropa tendida delante de las iglesias ni de los cementerios.
 - 14:38 Al crear un recuerdo ya se elige su raza: 719 razas y variedades (158 de perro, 83 de gato, y también conejos, pájaros, caballos, peces, tortugas, roedores y hurones), con buscador. Y cómo es: cada ojo de un color, el pelo, las manchas, el cuerpo y detalles como las canas, una oreja caída o tres patitas. Su figura se ve al momento, le hace de retrato si no hay foto y pasea contigo.
 - 13:17 Todos los menús tienen ya el aspecto de la ficha de la lápida: azul de noche, letras crema y dorado. También el mapa, los ajustes, el viajero, el taller, los amigos y los botones de la pantalla principal.
 - 13:17 En el iPhone, la ficha ya enseña el nombre de la mascota arriba y no tiene páginas vacías.

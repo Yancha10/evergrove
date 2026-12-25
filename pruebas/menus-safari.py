@@ -88,6 +88,9 @@ try:
      ('Su raza',lambda:PASO(1)),('Sus ojos',lambda:PASO(2)),
      ('Su color',lambda:(PASO(2),w.js(DET,1))),('Su cuerpo',lambda:(PASO(2),w.js(DET,2))),('Sus detalles',lambda:(PASO(2),w.js(DET,3))),
      ('Forma lapida',lambda:PASO(3)),('Palabras',lambda:PASO(4)),
+     ('Hueco libre',lambda:(w.js("Evergrove.recuerdos.rpcPublico=async(f,a)=>f==='eg_nicho_libre'?[{nicho:a.p_quiero??0}]:[];Evergrove.panteon.comprueba();Evergrove.galeria.entra()"),time.sleep(4),w.js("const V=Evergrove.api.pantheon,n=V.list().find(n=>n.empty);V.pick(n.i);V.open(n.i)"))),
+     ('Donde descansa',lambda:PASO(4)),
+     ('Ficha panteon',lambda:(w.js("Evergrove.panteon.pon({name:'Brisa',species:'Gata',epitaph:'Siempre al sol.'}).then(i=>globalThis.__i=i)"),time.sleep(1),w.js("Evergrove.ui.card(Evergrove.api.memorials.get(__i),true)"))),
      ('Libro',lambda:w.js("Evergrove.cementerios.libro('burgueira')")),
      ('Panteon',lambda:(w.js("Evergrove.galeria.cambia(false);Evergrove.api.pantheon.enter({land:'oak',level:1})"),time.sleep(4),w.js(AB,['Panteón · buscar y pisos']))),
      ('Panteon redondo',lambda:(w.js("Evergrove.galeria.entra()"),time.sleep(4),w.js(AB,['Panteón · buscar y pisos'])))]

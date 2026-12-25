@@ -283,6 +283,21 @@
                 ui.notify(`${m.name} ya está en el ${NOMBRES[k]}.`);
               }, undefined, `line`),
             );
+        // o al panteón: deja libre su sitio de fuera y ya no vuelve
+        if (E.panteon?.listo()) {
+          let seguro = !1;
+          const b = ui.button(`Panteón`, async () => {
+            if (!seguro) {
+              seguro = !0;
+              (b.querySelector(`span`) ?? b).textContent = `Sí, al panteón`;
+              return ui.notify(`Tendrá su nicho y dejará libre su sitio de fuera. No se puede deshacer. Pulsa otra vez para llevarlo.`);
+            }
+            const id = await E.panteon.pon(M.get(m.id));
+            if (!id) return ui.notify(`Ahora no se ha podido. Inténtalo en un rato.`);
+            (ui.close(), M.restyle(M.get(id)), E.panteon.ir(M.get(id).nicho));
+          }, undefined, `line`);
+          chips.append(b);
+        }
         (box.append(chips), content.append(box));
       });
     },

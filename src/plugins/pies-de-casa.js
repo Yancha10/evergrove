@@ -100,6 +100,7 @@
       function tender(casas) {
         const s = new lv.pet.Shape();
         let hay = 0;
+        const en = [];
         for (const h of casas) {
           if (h[1] === 1 || h[2] < 45 || azar(h[0]) > 0.34) continue;
           const ed = lv.edges(h[0]);
@@ -124,6 +125,7 @@
               ga = lv.ground(...A),
               gb = lv.ground(...B);
             if (Math.abs(ga - gb) > 0.7 || (d && Math.hypot(d[0] - px, d[1] - pz) < L / 2 + 1.8)) continue;
+            if (lv.sagrado?.(px, pz, L / 2)) continue; // en el atrio de una iglesia o un cementerio, no
             if (lv.agua?.(px, pz) != null || lv.roadsNear(px, pz, 4.5).length) continue;
             if (celdas.todas.some((o) => o[0] !== h[0] && Math.hypot(o[3] - px, o[4] - pz) < Math.hypot(o[5], o[6]) / 2 + L / 2)) continue;
             if (celdas.parras.some((q) => Math.hypot(q[0] - px, q[1] - pz) < 7)) continue;
@@ -166,14 +168,14 @@
                 a += w;
               }
             }
-            hay++;
+            (hay++, en.push([px, pz]));
             break;
           }
         }
         if (!hay) return null;
         const m = s.build(lv.uniforms().lit);
         m.name = `Ropa tendida`;
-        m.userData.n = hay;
+        ((m.userData.n = hay), (m.userData.en = en));
         return m;
       }
 
@@ -219,7 +221,7 @@
         }
         cola.sort((a, b) => (a.paso === 1 ? -1 : 0) - (b.paso === 1 ? -1 : 0) || Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
       });
-      E.piesDeCasa = { root, tendales: () => [...(celdas?.values() ?? [])].reduce((a, c) => a + (c.ropa?.userData.n ?? 0), 0) };
+      E.piesDeCasa = { root, sitios: () => [...(celdas?.values() ?? [])].flatMap((c) => c.ropa?.userData.en ?? []), tendales: () => [...(celdas?.values() ?? [])].reduce((a, c) => a + (c.ropa?.userData.n ?? 0), 0) };
     },
   });
 })();

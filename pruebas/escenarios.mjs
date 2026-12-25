@@ -851,6 +851,71 @@ export const escenarios = [
     },
   },
   {
+    id: `panteon-elegir`,
+    nombre: `Panteón: tocar un hueco libre, crear ahí su recuerdo y que no tenga tumba fuera`,
+    async run(d) {
+      const r = await d.evaluar(async () => {
+        const E = Evergrove,
+          M = E.api.memorials,
+          V = E.api.pantheon,
+          o = {};
+        E.recuerdos.rpcPublico = async (fn, a) => {
+          if (fn === `eg_nicho_libre`) throw new Error(`Could not find the function public.eg_nicho_libre`);
+          return [];
+        };
+        await E.panteon.comprueba();
+        o.sinServidor = E.panteon.listo(); // con un servidor de antes no se ofrece
+        E.recuerdos.rpcPublico = async (fn, a) => (fn === `eg_nicho_libre` ? [{ nicho: a.p_quiero ?? 0, abiertos: 1764 }] : fn === `eg_nicho_reservados` ? [200] : []);
+        await E.panteon.comprueba();
+        o.listo = E.panteon.listo();
+        E.galeria.entra();
+        return o;
+      });
+      ok(r.sinServidor === !1 && r.listo, JSON.stringify(r));
+      await d.esperar(2500);
+      const pulsa = (t) => d.evaluar((t) => { const b = [...document.querySelectorAll(`dialog[open] button`)].findLast((b) => b.textContent.trim() === t); b?.click(); return !!b; }, t);
+      const i = await d.evaluar(() => {
+        const V = Evergrove.api.pantheon,
+          n = V.list().find((n) => n.empty && !n.reservado && n.i > 20);
+        (V.pick(n.i), V.open(n.i));
+        return { i: n.i, r: V.list()[200].reservado };
+      });
+      ok(i.r === !0, `el reservado no sale como tal`);
+      ok(await pulsa(`Crear su recuerdo aquí`), `no ofrece crear en el hueco`);
+      await d.esperar(200);
+      await d.evaluar(() => { const i = document.querySelector(`.lv-crea input`); i.value = `Brisa`; i.oninput(); });
+      for (const t of [`Siguiente`, `Siguiente`, `Siguiente`, `Siguiente`, `Crear su recuerdo`]) {
+        ok(await pulsa(t), `no está «${t}»`);
+        await d.esperar(200);
+      }
+      const q = await d.evaluar(async (i) => {
+        const E = Evergrove,
+          M = E.api.memorials,
+          m = M.mine().find((m) => m.name === `Brisa`),
+          n = E.api.pantheon.list()[i];
+        const o = { nicho: m?.nicho, pared: n.name, mio: n.familia, fuera: M.spots().some((s) => s.id === m?.id), mapa: E.api.mapState?.()?.points.some((p) => p.label === `Brisa`) ?? !1, donde: E.panteon.donde(m?.id) };
+        const id2 = await E.panteon.pon({ name: `Bruno`, species: `Gato` });
+        o.junto = M.get(id2).nicho;
+        // uno de fuera se lleva dentro y deja su sitio
+        E.api.go(`home`);
+        await new Promise((k) => setTimeout(k, 50));
+        return o;
+      }, i.i);
+      ok(q.nicho === i.i && q.pared === `Brisa` && q.mio && !q.fuera && !q.mapa && /^Panteón · Piso 1 · Nicho/.test(q.donde), JSON.stringify(q));
+      ok(q.junto === i.i + 1, `la segunda no queda al lado: ${q.junto}`);
+      await d.esperar(1500);
+      const f = await d.evaluar(async () => {
+        const M = Evergrove.api.memorials,
+          id = M.add({ name: `Fora`, species: `Perro`, design: `antigua`, look: {} }),
+          a = M.spots().some((s) => s.id === id);
+        await Evergrove.panteon.pon(M.get(id));
+        return { id: !!id, a, b: M.spots().some((s) => s.id === id), n: Number.isInteger(M.get(id).nicho), uno: M.mine().filter((m) => m.name === `Fora`).length };
+      });
+      ok(f.id && f.a && !f.b && f.n && f.uno === 1, `no se muda bien ${JSON.stringify(f)}`);
+      return `${q.donde}; la segunda, al lado`;
+    },
+  },
+  {
     id: `girar-lapida`,
     nombre: `Girar la lápida: al elegir el sitio y cuando ya está puesta`,
     async run(d) {

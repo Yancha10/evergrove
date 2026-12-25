@@ -101,8 +101,8 @@
   }
   // El hueco sin nadie, con su luz: se pinta una vez por tema, tamaño y brillo, y luego se copia
   const FONDOS = new Map();
-  function hueco(L, o, vacio, viva) {
-    const K = [L, o.piedra, vacio, viva].join();
+  function hueco(L, o, vacio, viva, letra = `libre`) {
+    const K = [L, o.piedra, vacio, viva, letra].join();
     if (FONDOS.has(K)) return FONDOS.get(K);
     const c = document.createElement(`canvas`);
     c.width = c.height = L;
@@ -121,7 +121,7 @@
     (h.addColorStop(0, `rgba(255,222,150,${Math.min(1, 0.75 * viva)})`), h.addColorStop(1, `rgba(255,190,110,0)`), (g.fillStyle = h), g.fillRect(8, 0, 80, 80));
     g.restore();
     ((g.lineWidth = 2.2), (g.strokeStyle = o.borde), arco(g, 11, 5, 74, 68), g.stroke());
-    if (vacio) ((g.fillStyle = `rgba(255,236,205,.42)`), (g.font = `italic 600 9.5px Georgia,serif`), (g.textAlign = `center`), g.fillText(`libre`, 48, 48));
+    if (vacio) ((g.fillStyle = `rgba(255,236,205,.42)`), (g.font = `italic 600 9.5px Georgia,serif`), (g.textAlign = `center`), g.fillText(letra, 48, 48, 66));
     else {
       const p = g.createLinearGradient(0, 74, 0, 93);
       (p.addColorStop(0, `#f1d9a4`), p.addColorStop(1, `#c99f58`), (g.fillStyle = p), g.beginPath(), g.roundRect ? g.roundRect(9, 74, 78, 19, 4) : g.rect(9, 74, 78, 19), g.fill());
@@ -135,7 +135,7 @@
     const u = L / 96,
       r = azar(n.i * 31 + o.nivel * 977 + 7),
       viva = n.empty ? 0.2 : o.vela ? 1.3 : [0.8, 0.9, 1, 1.1][Math.floor(r() * 4)];
-    g.drawImage(hueco(L, o, n.empty, viva), X, Y);
+    g.drawImage(hueco(L, o, n.empty, viva, n.reservado ? `reservado` : void 0), X, Y);
     if (n.empty) return;
     (g.save(), g.translate(X, Y), g.scale(u, u));
     (g.save(), g.beginPath(), g.arc(48, 40, 25, 0, 7), g.clip(), (g.fillStyle = `hsl(${Math.floor(r() * 360)},28%,74%)`), g.fillRect(20, 12, 56, 56));
@@ -487,7 +487,7 @@
     for (const r of lista) {
       const n = P.niches[r.hueco];
       if (!n || n.claim || (n.record === r && n.conFoto === !!r.image)) continue;
-      Object.assign(n, { record: r, familia: !0, conFoto: !!r.image, name: r.name, years: [r.born?.slice(0, 4), r.died?.slice(0, 4)].filter(Boolean).join(` – `), words: r.epitaph ?? ``, species: r.species, empty: !1 });
+      Object.assign(n, { record: r, familia: !0, conFoto: !!r.image, name: r.name, years: [r.born?.slice(0, 4), r.died?.slice(0, 4)].filter(Boolean).join(` – `), words: r.epitaph ?? ``, species: r.species, empty: !1, reservado: !1 });
       (P.sucios.add(n.i), (algo = !0));
     }
     algo && (P.cerca = null);

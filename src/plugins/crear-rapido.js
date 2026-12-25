@@ -40,10 +40,11 @@
         [`noche`, `Noche`, `#414868`],
       ];
 
-      function crear(en) {
+      // en: dónde (un cementerio, «aqui» o «panteon»); nicho: el hueco del panteón que se ha tocado
+      function crear(en, nicho) {
         const tope = R.cupo?.();
         if (tope) return ui.notify(tope);
-        const d = { name: ``, species: `Perro`, design: `antigua`, material: `arenisca`, epitaph: ``, image: null, breed: ``, aspecto: null, sitio: typeof en === `string` ? en : void 0 };
+        const d = { name: ``, species: `Perro`, design: `antigua`, material: `arenisca`, epitaph: ``, image: null, breed: ``, aspecto: null, sitio: typeof en === `string` ? en : E.panteon?.listo() && E.player?.()?.interior === `columbario` ? `panteon` : void 0 };
         const RZ = E.elegirRaza;
         let paso = 0; // 0 nombre · 1 raza · 2 cómo es · 3 lápida · 4 palabras
         const pasos = () => [0, ...(RZ ? (RZ.figura(d) ? [1, 2] : [1]) : []), 3, 4];
@@ -155,12 +156,13 @@
             ((w.maxLength = 120), (w.value = d.epitaph), (w.placeholder = `Siempre a nuestro lado`), w.setAttribute(`aria-label`, `Unas palabras para su piedra (opcional)`), (w.oninput = () => ((d.epitaph = w.value), cambia())));
             c.append(ui.el(`h4`, `Unas palabras para su piedra (opcional)`, `chip-title`), w);
             // Dónde descansará: una parcela en uno de los cementerios o aquí mismo, al aire libre
-            const C = E.cementerios;
+            const C = E.cementerios,
+              P = E.panteon?.listo() ? E.panteon : null;
             if (C) {
               const nota = ui.el(`p`, ``, `muted`);
-              const texto = () => (nota.textContent = d.sitio === `aqui` ? `En un sitio libre cerca de ti, con espacio alrededor para visitarlo.` : `Tendrá su propia parcela en el cementerio, con otros compañeros cerca. Quedan ${C.huecos(d.sitio)} libres.`);
+              const texto = () => (nota.textContent = d.sitio === `panteon` ? P.promesa(nicho) : d.sitio === `aqui` ? `En un sitio libre cerca de ti, con espacio alrededor para visitarlo.` : `Tendrá su propia parcela en el cementerio, con otros compañeros cerca. Quedan ${C.huecos(d.sitio)} libres.`);
               d.sitio ??= C.cercano();
-              (c.append(ui.el(`h4`, `Dónde descansará`, `chip-title`), uno([...Object.entries(C.cortos), [`aqui`, `Donde estoy`]], () => d.sitio, (k) => ((d.sitio = k), texto()), `lv-crea-sitios`), nota), texto());
+              (c.append(ui.el(`h4`, `Dónde descansará`, `chip-title`), uno([...Object.entries(C.cortos), [`aqui`, `Donde estoy`], ...(P ? [[`panteon`, `Panteón`]] : [])], () => d.sitio, (k) => ((d.sitio = k), texto()), `lv-crea-sitios`), nota), texto());
             }
             c.append(pie(ui.button(`Atrás`, () => ve(-1), undefined, `line`), ui.button(`Crear su recuerdo`, hecho, undefined, `primary`)));
           }
@@ -170,8 +172,9 @@
         async function hecho() {
           if (yendo) return;
           const p = E.player(),
-            cem = E.cementerios && d.sitio && d.sitio !== `aqui` ? d.sitio : null;
-          if (!cem && (!p || p.space !== `earth` || p.inside)) {
+            enP = d.sitio === `panteon`,
+            cem = !enP && E.cementerios && d.sitio && d.sitio !== `aqui` ? d.sitio : null;
+          if (!cem && !enP && (!p || p.space !== `earth` || p.inside)) {
             ui.notify(`Sal al valle para crear su recuerdo: los recuerdos se ponen al aire libre.`);
             return;
           }
@@ -189,6 +192,15 @@
           if (!m.image && d.aspecto) {
             const r = suFigura();
             r && ((m.image = r), (m.dibujada = !0));
+          }
+          if (enP) {
+            yendo = !0;
+            const id = await E.panteon.pon({ ...m, look: { ...m.look, garden: `nada` } }, nicho).finally(() => (yendo = !1));
+            ui.close();
+            if (!id) return ui.notify(`Ahora no se ha podido guardar en el panteón. Inténtalo en un rato.`);
+            const l = E.api.memorials.get(id);
+            (E.bus.emit(`recuerdo:creado`, { id, memorial: l }), E.panteon.ir(l.nicho), api.lv?.chime?.());
+            return ui.notify(`${m.name} ya está en el panteón: ${E.panteon.donde(id).split(` · `).slice(1).join(`, `).toLowerCase()}.`);
           }
           let sitio = null;
           if (cem) {

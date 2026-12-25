@@ -121,13 +121,14 @@
             ya = 0,
             tope = ``;
           for (const { m, x, z, yaw } of datos.slice(0, 50)) {
-            if (typeof m?.name !== `string` || ![x, z].every(Number.isFinite)) continue;
+            if (typeof m?.name !== `string` || (![x, z].every(Number.isFinite) && !Number.isInteger(m.nicho))) continue;
             if (M.get(m.id) || mios().some((k) => k.name === m.name && k.born === m.born && k.died === m.died)) {
               ya++;
               continue;
             }
             if ((tope = R.cupo?.() ?? ``)) break;
-            const id = M.add({ ...limpio(m), role: `owner` }, { x, z, yaw: Number.isFinite(yaw) ? yaw : 0 });
+            const { nicho, ...l } = limpio(m);
+            const id = Number.isInteger(nicho) ? await E.panteon?.pon({ ...l, role: `owner` }, nicho) : M.add({ ...l, role: `owner` }, { x, z, yaw: Number.isFinite(yaw) ? yaw : 0 });
             id && (n++, E.bus.emit(`recuerdo:creado`, { id }));
           }
           ui.notify([n ? `Han vuelto ${n === 1 ? `un recuerdo` : n + ` recuerdos`} de tu copia.` : ya ? `Los recuerdos de esa copia ya están aquí.` : tope ? `` : `Esa copia no tiene recuerdos.`, tope].filter(Boolean).join(` `));

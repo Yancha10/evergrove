@@ -45219,6 +45219,7 @@ void main(){
       i = r.root;
     i.name = `Compañero`;
     let lvFlota = 0,
+      lvJunto = null, // dónde se sienta la mascota mientras se está en un asiento
       a = new U(),
       o = new U(),
       s = new U(),
@@ -45251,14 +45252,20 @@ void main(){
           a.copy(e.pos);
         }
         if (b) {
-          let e = o.set(1, 0, 0).applyQuaternion(b.rotation).dot(s.copy(n.position).sub(b.center)) > 0 ? -1 : 1;
-          a.lerp(
-            s
-              .set(e * 0.42, 0.59, 0.096)
-              .applyQuaternion(b.rotation)
-              .add(b.center),
-            g.progress,
-          );
+          // Sentada en el suelo, al lado del asiento (antes flotaba a la altura de la tabla). Se prueba
+          // primero el lado libre y, si ahí no hay suelo (la orilla de un muelle), el otro o delante.
+          let t = o.set(1, 0, 0).applyQuaternion(b.rotation).dot(s.copy(n.position).sub(b.center)) > 0 ? 1 : -1;
+          if (!lvJunto) {
+            lvJunto = a.clone();
+            for (let [n, r] of [[1.55, 0.35], [-1.55, 0.35], [1.45, 0.75], [-1.45, 0.75], [1, 1.15], [-1, 1.15], [0.2, 1.3]]) {
+              let i = e.ground(s.set(t * n, 0, r).applyQuaternion(b.rotation).add(b.center));
+              if (e.can(i) && Math.abs(o.copy(i).sub(e.pos).dot(c)) < 0.4) {
+                lvJunto.copy(i);
+                break;
+              }
+            }
+          }
+          a.copy(lvJunto);
         }
         // Rincón: un plugin puede dar un sitio cercano donde ponerse mientras estás parado (src/plugins/rincon-vivo.js).
         let lvG = b || x ? null : globalThis.Evergrove?._petGoal?.(t.id, u);
@@ -45270,6 +45277,7 @@ void main(){
         (d || S > 5) && u.copy(a);
         let C = v(_ * (b ? 13 : x ? 7 : 5)),
           w = s.copy(u);
+        b || (lvJunto = null);
         if ((u.lerp(a, C), !b)) {
           let t = e.ground(u);
           e.can(t) ? u.copy(t) : u.copy(a);
@@ -49076,6 +49084,7 @@ vec3 egCine(vec3 c){
     }
     // Vecinos: cada lápida libre se pone y se quita sola, sin rehacer las demás (src/plugins/recuerdos-de-todos.js)
     function lvPon(e) {
+      if (Number.isInteger(e.memorial.nicho)) return; // descansa en el panteón: fuera no tiene lápida
       let t = pS(u, e.memorial, i.portrait);
       (t.position.set(e.x, z(e.x, e.z), e.z), (t.rotation.y = e.yaw), er.add(t));
       let n = CE(e.memorial.name),
@@ -49091,6 +49100,21 @@ vec3 egCine(vec3 c){
         ((t.position.x += e), (t.position.z += r), er.add(t), g.push(t));
       }
       lvPiezas.set(e.memorial.id, [t, n, r, g]);
+    }
+    function lvEnPan(e, t) {
+      if (!Number.isInteger(t) || t < 0) return null;
+      let n = Cn.find((t) => t.memorial.id === e.id),
+        r = `libre-` + Date.now().toString(36) + `-` + Cn.length + Math.random().toString(36).slice(2, 6),
+        i = {
+          x: 1e9,
+          z: 1e9,
+          yaw: 0,
+          memorial: { id: r, name: `Mi compañero`, species: `Perro`, epitaph: ``, born: null, died: null, design: `antigua`, visibility: `public`, status: `published`, version: 1, accepts: !0, role: `owner`, image: null, offerings: [], ...n?.memorial, ...e, plot: `panteon-libre-` + (t + 1), nicho: t },
+        };
+      i.memorial.id ??= r;
+      ((Cn = n ? Cn.map((e) => (e === n ? i : e)) : [...Cn, i]), pC(Cn));
+      n && !Number.isInteger(n.memorial.nicho) && ar();
+      return i.memorial.id;
     }
     function lvQuita(e) {
       let t = lvPiezas.get(e);
@@ -49166,7 +49190,7 @@ vec3 egCine(vec3 c){
       if (!e) return;
       let t = [];
       for (let e of St.values()) e.anchor[1] === 0 && !dt(e.region) && t.push([e.anchor[0], e.anchor[2]]);
-      for (let e of Cn) t.push([e.x, e.z]);
+      for (let e of Cn) Number.isInteger(e.memorial.nicho) || t.push([e.x, e.z]);
       let n = un(0, 31);
       ((lr = lC(
         e,
@@ -50609,6 +50633,8 @@ vec3 egCine(vec3 c){
             AdditiveBlending: 2,
           },
           ground: (e, t) => (f.space === `earth` && !f.inside ? z(e, t) : 0),
+          // Iglesias y cementerios, con su atrio: ahí no se pone vida de casa (ropa tendida, por ejemplo)
+          sagrado: (e, t, n = 0) => Math.hypot(e - L[0], t - L[1]) < 40 + n || Object.values(LVTEMPLOS).some((r) => Math.hypot(e - r.x, t - r.z) < 28 + n) || !!lvCemIn(e, t, 10 + n) || !!lvCampoDe(e, t, 10 + n),
           floor: () => (f.inside && f.lvFloor ? { stairs: !!f.lvFloor.stair, upstairs: !!R?.alto, attic: Ct === `alto`, church: Ct === `church` } : null),
           uniforms: () => u,
           // Una escena aparte dibujada en un lienzo de la interfaz (la portada de cada recuerdo)
@@ -50775,7 +50801,7 @@ vec3 egCine(vec3 c){
         takeOff: wa,
         memorials: {
           // Esencial: dónde están los recuerdos propios, si un sitio está libre y añadir uno desde un plugin.
-          spots: () => Cn.map((e) => ({ id: e.memorial.id, x: e.x, z: e.z, yaw: e.yaw })),
+          spots: () => Cn.filter((e) => !Number.isInteger(e.memorial.nicho)).map((e) => ({ id: e.memorial.id, x: e.x, z: e.z, yaw: e.yaw })),
           free: (e, t) => f.space === `earth` && !f.inside && !mC(e, t, St.values(), Cn),
           add(e, t = {}) {
             if (f.space !== `earth` || f.inside) return null;
@@ -50799,11 +50825,15 @@ vec3 egCine(vec3 c){
             }
             return o.memorial.id;
           },
+          // Panteón (src/plugins/recuerdos-panteon.js): recuerdos que solo tienen nicho, sin sitio en el mapa.
+          // Se guardan con los demás, pero lejísimos, para que nada de fuera tropiece con ellos.
+          enPanteon: (e, t) => lvEnPan(e, t),
           mine: () => Cn.filter((e) => !e.memorial.ajeno).map((e) => e.memorial),
           // Vecinos: recuerdos públicos de otras familias que hay cerca. Van marcados con «ajeno».
           vecinos: {
             ids: () => Cn.filter((e) => e.memorial.ajeno).map((e) => e.memorial.id),
             add(e, t) {
+              if (Number.isInteger(e.nicho)) return !!lvEnPan({ ...t, id: e.id, role: `visitor`, offerings: [], ajeno: !0 }, e.nicho);
               if (f.space !== `earth` || Cn.some((t) => t.memorial.id === e.id || Math.hypot(t.x - e.x, t.z - e.z) < 3)) return !1;
               let n = hC(e.x, e.z, e.yaw ?? 0, Cn.length, t.name ?? ``, t.species ?? `Perro`, t.epitaph ?? ``);
               ((n.memorial = { ...n.memorial, ...t, id: e.id, plot: n.memorial.plot, role: `visitor`, offerings: [], ajeno: !0 }), (Cn = [...Cn, n]), pC(Cn), lvPon(n));
@@ -50834,6 +50864,7 @@ vec3 egCine(vec3 c){
           },
           focus(e) {
             let t = Cn.find((t) => t.memorial.id === e);
+            if (Number.isInteger(t?.memorial.nicho)) return void globalThis.Evergrove?.panteon?.ir(t.memorial.nicho);
             if (!t || f.space !== `earth` || f.inside) return;
             f.bike && wi(!1);
             let n = Math.sin(t.yaw),
@@ -50882,6 +50913,8 @@ vec3 egCine(vec3 c){
             nn && (cT(nn.land, nn.level, e, t), sn(nn.level, void 0, e));
           },
           leave: () => nn && void so(nn.from),
+          // Directo a un piso y un nicho, se esté donde se esté
+          ve: (e, t) => (f.bike && wi(!1), sn(e, nn?.from ?? { land: `oak`, level: 1 }, t)),
           enter: (e) => sn(1, e),
         },
         ride: () => wi(),
@@ -50927,7 +50960,7 @@ vec3 egCine(vec3 c){
             t.anchor[1] === 0 &&
               !dt(t.region) &&
               e.push({ x: t.anchor[0], z: t.anchor[2], kind: `memorial`, label: `` });
-          for (let t of Cn) t.memorial.ajeno || e.push({ x: t.x, z: t.z, kind: `mine`, label: t.memorial.name });
+          for (let t of Cn) t.memorial.ajeno || Number.isInteger(t.memorial.nicho) || e.push({ x: t.x, z: t.z, kind: `mine`, label: t.memorial.name });
           for (let t of globalThis.Evergrove?._mapPoints({ space: f.space, x: f.pos.x, z: f.pos.z }) ?? []) e.push(t);
           return { x: f.pos.x, z: f.pos.z, yaw: Math.atan2(f.facing.x, f.facing.z), points: e };
         },
@@ -51786,7 +51819,7 @@ vec3 egCine(vec3 c){
     let t = se(e);
     if (t) return le(t);
     // los puestos a mano: su cementerio y su parcela de ahora, o al aire libre
-    if (e.includes(`-libre-`)) return globalThis.Evergrove?.cementerios?.donde(i) ?? `Al aire libre`;
+    if (e.includes(`-libre-`)) return globalThis.Evergrove?.panteon?.donde(i) ?? globalThis.Evergrove?.cementerios?.donde(i) ?? `Al aire libre`;
     let n = e.split(`-`)[0],
       r = n === `lake` ? `Lago del Roble` : ct[n];
     return r ? r + ` · Parcela ` + e.split(`-`).at(-1) : `Jardín`;
@@ -53374,14 +53407,21 @@ vec3 egCine(vec3 c){
     let v = a(`div`, ``, `lv-memo-mas`),
       y = r.list().find((e) => e.empty),
       b = globalThis.Evergrove?.galeria;
-    y && v.append(o(`Dar un lugar a tu mascota`, () => (fL(), r.show(y.i)), `leaf`, `line`));
+    let x = globalThis.Evergrove?.panteon?.listo() ? () => globalThis.Evergrove.crear(`panteon`) : y && (() => r.show(y.i));
+    x && v.append(o(`Dar un lugar a tu mascota`, () => (fL(), x()), `leaf`, `line`));
     b && v.append(o(b.activa ? `Volver al panteón de siempre` : `Ir al panteón redondo`, () => (fL(), b.cambia()), `book`, `line`));
     v.append(o(`Volver al santuario`, () => (fL(), r.leave()), `undo`, `line`));
     Q.append(v);
   }
   function eL(e) {
-    let t = $?.pantheon;
-    if ((pL(e.empty ? `Hueco libre` : e.name), e.empty)) {
+    let t = $?.pantheon,
+      lvP = globalThis.Evergrove?.panteon,
+      lvM = e.record && $?.memorials.get(e.record.id);
+    // el propio (o uno ya abierto entero): su ficha de verdad, con todo
+    if (lvM && Number.isInteger(lvM.nicho)) return bL(lvM, !0);
+    if ((pL(e.reservado ? `Hueco reservado` : e.empty ? `Hueco libre` : e.name), e.empty)) {
+      if (e.reservado) return void Q.append(a(`p`, `Una familia ya ha elegido este hueco. Su recuerdo se verá aquí muy pronto.`), o(`Elegir otro hueco`, () => fL(), void 0, `primary`));
+      if (lvP?.listo()) return lvP.hueco(e, Q);
       (Q.append(
         a(
           `p`,
@@ -53755,7 +53795,8 @@ vec3 egCine(vec3 c){
           (e) => dL(`El memorial de ` + e.name + ` está listo. Puedes volver al taller desde su ficha.`),
           dL,
         ),
-      ));
+      ),
+      globalThis.Evergrove?.bus?.emit(`taller`, { memorial: e }));
   }
   function bL(e, t = !1) {
     ((t ||= e.plot.includes(`-libre-`)), pL(e.name));

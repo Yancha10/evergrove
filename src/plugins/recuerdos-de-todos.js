@@ -150,7 +150,7 @@
         }
       }
       async function visitar(row, abrir = !0) {
-        if (![row.x, row.z].every(Number.isFinite)) return;
+        if (![row.x, row.z].every(Number.isFinite)) return void (Number.isInteger(row.nicho) && E.panteon?.ir(row.nicho)); // solo está en el panteón
         ui.close?.();
         const p = E.player?.();
         if (p && (p.inside || p.space !== `earth`)) (api.go(`home`), await new Promise((k) => setTimeout(k, 900)));
@@ -179,7 +179,7 @@
       });
 
       E.bus.on(`nicho`, ({ nicho: n, content }) => {
-        n.record?.nicho && content.append(ui.button(`Visitar su rincón`, () => visitar(n.record.nicho), `pin`, `primary`));
+        n.record?.nicho && Number.isFinite(n.record.nicho.x) && content.append(ui.button(`Visitar su rincón`, () => visitar(n.record.nicho), `pin`, `primary`));
       });
 
       // ---------- Buscar ----------

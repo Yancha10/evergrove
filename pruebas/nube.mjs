@@ -241,6 +241,44 @@ for (const nuevo of [true, false]) {
   }
   await p.context().close();
 }
+console.log("Descansar solo en el panteón");
+{
+  const guardados = new Map();
+  const rpc = {
+    eg_nicho_libre: (q, d) => [{ nicho: d.p_quiero ?? 0, abiertos: 1764 }],
+    eg_nicho_reservados: () => [],
+    eg_mem_mine: () => [...guardados].map(([id, g]) => ({ id, data: g.data, x: null, z: null, yaw: 0, status: g.status, role: "owner" })),
+    eg_mis_nichos: () => [...guardados].map(([id, g]) => ({ id, nicho: g.nicho })),
+    // otra familia se ha adelantado: el servidor da el de al lado
+    eg_mem_save_panteon: (q, d) => (guardados.set(d.p_id, { data: d.p_data, status: d.p_public ? "pendiente" : "privado", nicho: guardados.get(d.p_id)?.nicho ?? d.p_nicho + 1 }), [{ id: d.p_id, status: d.p_public ? "pendiente" : "privado", nicho: guardados.get(d.p_id).nicho }]),
+  };
+  const ses = { "visita:hecha": true, "nube:on": true, "nube:acepta": true, "amigos:sesion": { access: "t-dani", refresh: "r-dani", exp: Date.now() + 36e5 } };
+  const s = servidor(rpc), p = await abrir(s, ses);
+  await p.waitForFunction(() => Evergrove.panteon?.listo(), null, { timeout: 60000 });
+  const id = await p.evaluate(async () => { const id = await Evergrove.panteon.pon({ name: "Brisa", species: "Gata" }, 40); Evergrove.bus.emit("recuerdo:creado", { id }); return id; });
+  await p.waitForFunction((id) => Evergrove.api.memorials.get(id)?.nicho === 41, id, { timeout: 30000 }).catch(() => 0);
+  await p.waitForTimeout(500);
+  ok((await p.evaluate((id) => Evergrove.api.memorials.get(id).nicho, id)) === 41, "si el hueco ya tiene dueño, se queda en el que da el servidor");
+  ok(!s.llamadas.includes("eg_mem_save") && guardados.get(id)?.data.name === "Brisa" && !("nicho" in guardados.get(id).data), "se guarda sin sitio en el mapa");
+  await p.context().close();
+  const p2 = await abrir(s, ses);
+  await p2.waitForFunction((id) => Evergrove.api.memorials.get(id), id, { timeout: 60000 });
+  const v = await p2.evaluate((id) => [Evergrove.api.memorials.get(id).nicho, Evergrove.api.memorials.spots().length, Evergrove.api.memorials.mine().length], id);
+  ok(String(v) === "41,0,1", "al volver está en su nicho y no fuera", String(v));
+  await p2.context().close();
+  // quien llega por su enlace
+  const s3 = servidor({ ...rpc, eg_mem_mine: () => [], eg_mem_public: (q, d) => [{ id: d.p_id, data: { name: "Brisa", species: "Gata", story: "Le gustaba el sol", photos: [] }, x: null, z: null, yaw: 0 }], eg_nicho_de: () => 41 }),
+    p3 = await abrir(s3, { "visita:hecha": true }, "#recuerdo=brisa0001");
+  await p3.waitForFunction(() => document.querySelector("dialog[open]")?.textContent.includes("Le gustaba el sol"), null, { timeout: 60000 }).catch(() => 0);
+  const w = await p3.evaluate(() => ({ piso: Evergrove.api.pantheon.state()?.level, ficha: !!document.querySelector("dialog[open]")?.textContent.includes("Le gustaba el sol"), fuera: Evergrove.api.memorials.spots().length }));
+  ok(w.piso === 1 && w.ficha && !w.fuera, "su enlace lleva al panteón y abre su ficha", JSON.stringify(w));
+  await p3.context().close();
+  // servidor de antes: no se ofrece
+  const s4 = servidor({ eg_nicho_libre: () => ({ __error: "Could not find the function public.eg_nicho_libre in the schema cache" }) }), p4 = await abrir(s4, ses);
+  await p4.waitForTimeout(6000);
+  ok((await p4.evaluate(() => Evergrove.panteon.listo())) === false && s4.llamadas.includes("eg_nicho_libre"), "con el servidor de antes, no se ofrece");
+  await p4.context().close();
+}
 await nav.close();
 console.log(mal ? `\n${mal} fallos` : "\nTodo bien.");
 process.exit(mal ? 1 : 0);
