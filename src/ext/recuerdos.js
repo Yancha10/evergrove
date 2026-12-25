@@ -142,6 +142,14 @@
     if (!r.ok) throw new Error(d?.message || `error ` + r.status);
     return d;
   };
+  // Una función del servidor (supabase/functions). Solo la usa la pantalla de revisar.
+  R.funcion = async (nombre, args = {}) => {
+    const s = await R.sesion();
+    const r = await fetch(base + `/functions/v1/` + nombre, { method: `POST`, headers: { apikey: KEY, Authorization: `Bearer ` + s.access, "Content-Type": `application/json` }, body: JSON.stringify(args) });
+    const d = await r.json().catch(() => null);
+    if (!r.ok) throw new Error(d?.error || `error ` + r.status);
+    return d;
+  };
   // Lectura pública sin identidad (fichas publicadas y revisadas).
   R.rpcPublico = async (fn, args = {}) => {
     const r = await fetch(base + `/rest/v1/rpc/` + fn, {

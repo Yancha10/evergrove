@@ -10,7 +10,8 @@
   "recuerdos": {
     "nube": true,
     "maximo": 12,
-    "porDia": 5
+    "porDia": 5,
+    "opina": false
   },
   "aligerar": {
     "metros": 380

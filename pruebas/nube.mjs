@@ -1,6 +1,7 @@
 // Pruebas de la nube con un servidor de mentira: identidad, retrato en la revisión y subida de fotos.
 // Abre index.html en Chromium y contesta aquí mismo a todo lo que la página pide a Supabase; no sale
 // nada fuera. Datos ficticios. Uso: npm i --no-save playwright && node tools/build.mjs && node pruebas/nube.mjs
+import { createHash } from "node:crypto";
 import { readFileSync, mkdirSync } from "node:fs";
 const { chromium } = await import(process.env.PLAYWRIGHT ?? "playwright");
 const raiz = new URL("../", import.meta.url);
@@ -32,6 +33,12 @@ function servidor(rpc = {}) {
       const r = rpc[fn]?.(quien, q.postDataJSON() ?? {}) ?? [];
       return r.__error ? di(400, { message: r.__error }) : di(200, r);
     }
+    if (u.startsWith("/functions/v1/")) {
+      const fn = u.slice(1).split("?")[0];
+      s.llamadas.push(fn);
+      const r = rpc[fn]?.(quien, q.postDataJSON() ?? {});
+      return r ? di(r.__error ? 502 : 200, r.__error ? { error: r.__error } : r) : di(404, {});
+    }
     if (u.startsWith("/storage/v1/object/")) {
       const ruta = u.replace("/storage/v1/object/", "").replace("authenticated/", "");
       if (q.method() === "GET") return s.archivos.has(ruta) ? di(200, s.archivos.get(ruta), "image/jpeg") : di(400, { statusCode: "404" });
@@ -44,9 +51,9 @@ function servidor(rpc = {}) {
   };
   return s;
 }
-async function abrir(s, almacen = {}, hash = "") {
+async function abrir(s, almacen = {}, hash = "", pagina = html) {
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "es-ES" });
-  await ctx.route("**/*", (r) => (r.request().url().startsWith(API) ? s.atender(r) : r.request().url().startsWith("http://evergrove.prueba/") ? r.fulfill({ contentType: "text/html; charset=utf-8", body: html }) : r.abort("blockedbyclient")));
+  await ctx.route("**/*", (r) => (r.request().url().startsWith(API) ? s.atender(r) : r.request().url().startsWith("http://evergrove.prueba/") ? r.fulfill({ contentType: "text/html; charset=utf-8", body: pagina }) : r.abort("blockedbyclient")));
   await ctx.addInitScript((a) => {
     // Aquí no hace falta pintar el mundo: así va rápido con WebGL por software
     for (const k of ["drawElements", "drawElementsInstanced", "drawArrays", "drawArraysInstanced"]) WebGL2RenderingContext.prototype[k] = () => {};
@@ -167,6 +174,44 @@ console.log("La revisión enseña el retrato público");
     console.log("CAPTURA revision " + b.toString("base64"));
   }
   await p.context().close();
+}
+console.log("El filtro opina, pero no decide");
+{
+  // La página solo deja correr el código cuya huella lleva escrita: al encenderlo hay que rehacerla
+  const codigo = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((t) => t.includes("opina:!1")) ?? "",
+    nuevo = codigo.replace("opina:!1", "opina:!0"),
+    sha = (t) => createHash("sha256").update(t, "utf8").digest("base64");
+  const conFiltro = codigo ? html.replace(codigo, () => nuevo).replaceAll(sha(codigo), sha(nuevo)) : html;
+  ok(conFiltro !== html, "de fábrica está apagado");
+  const f = (id, name) => ({ id, status: "pendiente", updated_at: "2026-12-24T10:00:00Z", avisos: [], data: { species: "Perro", name } });
+  const rpc = {
+    eg_admin_entrar: () => "admin",
+    eg_admin_resumen: () => ({ pendientes: 4, avisos: 0, publicados: 0, total: 4, hoy: 0, mb: 0, limites: { global_dia: 400, mb_total: 900 } }),
+    eg_admin_lista: () => [f("recuer1", "Ya mirado"), f("recuer2", "Nuevo"), f("recuer3", "Falla"), f("recuer4", "Grave")],
+    eg_opinion_leer: () => [{ id: "recuer1", nivel: "limpio", motivos: [] }],
+    eg_opinion_resumen: () => [{ nivel: "limpio", decision: "aprobado", n: 9 }, { nivel: "limpio", decision: "devuelto", n: 1 }, { nivel: "duda", decision: "aprobado", n: 3 }],
+    "functions/v1/opinar": (q, { id }) => ({ recuer2: { nivel: "duda", motivos: [{ que: "foto 1", m: "<b>violencia</b>" }] }, recuer3: { __error: "sin_opinion" }, recuer4: { nivel: "grave", motivos: [{ que: "texto", m: "odio" }] } })[id],
+  };
+  const rev = { "amigos:sesion": { access: "t-rev", refresh: "r-rev", exp: Date.now() + 36e5 } };
+  const s = servidor(rpc), p = await abrir(s, rev, "#revisar", conFiltro);
+  await p.waitForFunction(() => /no lo publicaría/.test(document.querySelector(".lv-rev")?.textContent ?? ""));
+  const v = await p.evaluate(() => [...document.querySelectorAll(".lv-rev article")].map((a) => ({ t: a.querySelector(".op").textContent, b: a.querySelectorAll(".op b").length, n: [...a.querySelectorAll("button")].map((b) => b.textContent + b.disabled).join() })));
+  ok(/nada raro/.test(v[0].t) && /dudas: <b>violencia<.b> \(foto 1\)/.test(v[1].t) && !v[1].b && /no ha podido/.test(v[2].t) && /odio/.test(v[3].t), "cada recuerdo con su opinión, como texto", JSON.stringify(v));
+  ok(new Set(v.map((x) => x.n)).size === 1 && !/true/.test(v[0].n), "los botones son los mismos diga lo que diga", v[0].n);
+  ok(s.llamadas.filter((x) => x === "functions/v1/opinar").length === 3 && !s.llamadas.includes("eg_admin_decidir"), "no repite el ya mirado ni decide nada");
+  ok(await p.evaluate(() => /10 veces y tú devolviste 1\. Avisó 3 veces y tú aprobaste 3/.test(document.querySelector(".lv-rev").textContent)), "cuenta los aciertos");
+  await p.screenshot({ path: "/tmp/opina.png" });
+  await p.context().close();
+  const s2 = servidor({ ...rpc, eg_opinion_leer: () => ({ __error: "no existe" }) }), p2 = await abrir(s2, rev, "#revisar", conFiltro);
+  await p2.waitForSelector(".lv-rev article");
+  await p2.waitForTimeout(1500);
+  ok(!s2.llamadas.includes("functions/v1/opinar"), "si el servidor no lo tiene, se revisa como siempre");
+  await p2.context().close();
+  const s3 = servidor(rpc), p3 = await abrir(s3, rev, "#revisar");
+  await p3.waitForSelector(".lv-rev article");
+  await p3.waitForTimeout(1500);
+  ok(!s3.llamadas.some((x) => /opin/.test(x)) && (await p3.evaluate(() => !document.querySelector(".lv-rev .op"))), "apagado: ni lo pide ni lo enseña");
+  await p3.context().close();
 }
 console.log("Al volver, se cuenta lo que han dejado");
 {

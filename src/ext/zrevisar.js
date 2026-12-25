@@ -46,6 +46,7 @@
 .lv-rev .fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:10px 0}
 .lv-rev .fotos img{width:100%;border-radius:12px;display:block}.lv-rev .fotos figure{margin:0}
 .lv-rev .txt{white-space:pre-wrap}.lv-rev .av{background:#fbe9e4;border-radius:12px;padding:8px 12px}
+.lv-rev .op{border-radius:12px;padding:8px 12px;background:#efe8da;font-size:.94rem}.lv-rev .op.bien{background:#e2efe6}.lv-rev .op.ojo{background:#fbf0cf}.lv-rev .op.av{background:#fbe0d9;font-weight:600}
 .lv-rev .cod{font:700 2rem/1.2 ui-monospace,monospace;letter-spacing:.12em;text-align:center;margin:18px 0}
 .lv-rev select,.lv-rev input{font:inherit;min-height:46px;width:100%;box-sizing:border-box;border-radius:12px;border:1px solid #cfc5b4;padding:8px 12px;background:#fff;color:inherit;margin:6px 0}`;
   const wrap = el(`div`, null, `lv-rev`),
@@ -63,6 +64,53 @@
     return (f.append(...b), f);
   };
   let que = `pendientes`;
+
+  // ---------- el filtro opina ----------
+  // Apagado mientras no se ponga «opina»: true en recuerdos (evergrove.config.json). Ver FILTRO.md.
+  // Solo dice qué le parece: los botones son los mismos y no cambia ninguno.
+  const OPINA = E.config?.recuerdos?.opina === !0,
+    DICE = { limpio: [`El filtro no ve nada raro.`, `bien`], duda: [`El filtro tiene dudas: `, `ojo`], grave: [`El filtro no lo publicaría: `, `av`] };
+  let turno = 0;
+  function dice(caja, o) {
+    const [t, cl] = DICE[o.nivel] ?? [];
+    if (!t) return;
+    caja.className = `op ` + cl;
+    caja.textContent = t + (o.nivel === `limpio` ? `` : (o.motivos ?? []).map((x) => `${x.m} (${x.que})`).join(`, `) + `.`) + ` Decides tú.`;
+  }
+  async function opinar(filas, cajas, pie) {
+    const yo = ++turno;
+    let ya;
+    try {
+      ya = new Map((await R.rpc(`eg_opinion_leer`, { p_ids: filas.map((f) => f.id) })).map((o) => [o.id, o]));
+    } catch {
+      for (const c of cajas.values()) c.remove(); // el servidor no lo tiene: se revisa como siempre
+      return;
+    }
+    R.rpc(`eg_opinion_resumen`).then((l) => {
+      const n = (a, b) => Number(l.find((x) => x.nivel === a && x.decision === b)?.n ?? 0),
+        [la, ld, ra, rd] = [n(`limpio`, `aprobado`), n(`limpio`, `devuelto`), n(`duda`, `aprobado`) + n(`grave`, `aprobado`), n(`duda`, `devuelto`) + n(`grave`, `devuelto`)];
+      la + ld + ra + rd && (pie.textContent = `Aciertos del filtro: dijo «nada raro» ${la + ld} veces y tú devolviste ${ld}. Avisó ${ra + rd} veces y tú aprobaste ${ra}.`);
+    }, () => 0);
+    for (const f of filas) {
+      const c = cajas.get(f.id);
+      if (ya.has(f.id)) dice(c, ya.get(f.id));
+      else c.textContent = `El filtro aún no lo ha mirado.`;
+    }
+    // de uno en uno, y solo mientras se esté mirando esta lista
+    for (const f of filas) {
+      if (ya.has(f.id)) continue;
+      if (yo !== turno || !wrap.isConnected) return;
+      const c = cajas.get(f.id);
+      c.textContent = `El filtro lo está mirando…`;
+      try {
+        const o = await R.funcion(`opinar`, { id: f.id });
+        o.nivel ? dice(c, o) : (c.textContent = `Ha cambiado: recarga la lista.`);
+      } catch (e) {
+        c.textContent = `El filtro no ha podido mirarlo. Revísalo como siempre.`;
+        if (/despacio|sin_clave|no_permitido/.test(e.message)) return;
+      }
+    }
+  }
 
   async function entrar() {
     decir(el(`p`, `Entrando…`));
@@ -109,6 +157,15 @@
       botones(pausa, salir()),
     );
     wrap.scrollTop = 0;
+    if (OPINA && que === `pendientes` && filas.length) {
+      const pie = el(`p`, null, `m`),
+        cajas = new Map([...caja.querySelectorAll(`article`)].map((a, i) => {
+          const c = el(`p`, `…`, `op`);
+          (c.setAttribute(`role`, `status`), a.querySelector(`.m`).after(c));
+          return [filas[i].id, c];
+        }));
+      (caja.append(pie), opinar(filas, cajas, pie));
+    } else turno++;
   }
 
   // ¿Son dos imágenes distintas? Se comparan muy reducidas, con el mismo recorte cuadrado de la miniatura

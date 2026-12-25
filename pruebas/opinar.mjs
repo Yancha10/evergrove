@@ -1,0 +1,71 @@
+// Pruebas del filtro que opina, con OpenAI y Supabase de mentira. No sale nada fuera. Uso: node pruebas/opinar.mjs
+import { atender, textos, contacto, rutas, juzga } from "../supabase/functions/opinar/nucleo.js";
+let mal = 0;
+const ok = (b, t, n = "") => (console.log(`  ${b ? "✓" : "✗"} ${t}${b || n === "" ? "" : ` · ${JSON.stringify(n)}`}`), b || mal++);
+const ID = "recuerdo01", V = "2026-12-25T10:00:00.123456+00:00";
+const mini = "data:image/jpeg;base64,/9j/AAAA";
+const base = { name: "Toby", species: "Perro", epitaph: "Siempre en casa", story: "Corría por la playa", thumb: mini, image: ID + "/aaaaaaaaaa.jpg", photos: [ID + "/bbbbbbbbbb.png", "otro99/cccccccccc.jpg"], moments: [{ date: "2020-05-01", title: "La nieve", photo: ID + "/aaaaaaaaaa.jpg" }] };
+async function lanza({ data = base, notas = () => ({}), openai, admin = !0, fila = !0, req = {}, clave = "sk-prueba", foto = 200, guardar = 200 } = {}) {
+  const s = { moderado: [], guardado: null, pedidos: [], esperas: [] };
+  const J = (st, o, h = {}) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json", ...h } });
+  const f = async (url, o) => {
+    s.pedidos.push([url, o.headers]);
+    if (url.startsWith("https://api.openai.com/")) {
+      const b = JSON.parse(o.body);
+      s.moderado.push(b.input[0]);
+      const r = openai?.(s.moderado.length);
+      if (r) return J(r[0], {}, r[1]);
+      return J(200, { results: [{ flagged: !1, categories: {}, category_scores: { sexual: 0.001, violence: 0.02, ...notas(b.input[0]) } }] });
+    }
+    if (url.endsWith("eg_opinion_material")) return admin ? J(200, fila ? [{ data, version: V }] : []) : J(400, { message: "no_permitido" });
+    if (url.endsWith("eg_opinion_guardar")) return ((s.guardado = JSON.parse(o.body)), J(guardar, !0));
+    if (url.includes("/storage/")) return new Response(foto === 200 ? new Uint8Array([1, 2, 3]) : "", { status: foto, headers: { "content-type": url.endsWith("png") ? "image/png" : "image/jpeg" } });
+    throw new Error("sale fuera: " + url);
+  };
+  const r = await atender(new Request("https://x.prueba/opinar", { method: "POST", headers: { authorization: "Bearer sesion", apikey: "publica", origin: "https://yancha10.github.io" }, body: JSON.stringify({ id: ID }), ...req }), { env: (k) => ({ SUPABASE_URL: "https://b.prueba", OPENAI_API_KEY: clave })[k], fetch: f, espera: async (ms) => s.esperas.push(ms) });
+  return { ...s, st: r.status, r: await r.json().catch(() => null), h: r.headers };
+}
+console.error = () => {};
+let x = await lanza();
+ok(x.st === 200 && x.r.nivel === "limpio" && x.guardado?.p_nivel === "limpio" && x.guardado.p_version === V, "recuerdo normal: limpio, y guardado para esa versión", x.r);
+ok(x.moderado.length === 4 && x.moderado.filter((m) => m.type === "image_url").length === 3, "mira el texto, el retrato y cada foto una vez", x.moderado.length);
+ok(/Toby/.test(x.moderado[0].text) && /La nieve/.test(x.moderado[0].text) && !/base64|\.jpg/.test(x.moderado[0].text), "el texto lleva nombre y momentos, sin fotos dentro");
+ok(!x.pedidos.some(([u]) => u.includes("otro99")), "no abre fotos de otra carpeta");
+ok(x.pedidos.every(([u, h]) => (u.startsWith("https://api.openai.com/") ? h.Authorization === "Bearer sk-prueba" : h.Authorization === "Bearer sesion" && !JSON.stringify(h).includes("sk-"))), "la clave solo va a OpenAI y la sesión solo a Supabase");
+x = await lanza({ notas: (p) => (p.type === "image_url" && p.image_url.url.startsWith("data:image/png") ? { "violence/graphic": 0.95 } : {}) });
+ok(x.r.nivel === "grave" && x.r.motivos[0].que === "foto 2" && x.r.motivos[0].m === "sangre o heridas", "foto con heridas: grave y dice cuál", x.r);
+x = await lanza({ notas: (p) => (p.type === "text" ? { violence: 0.9, "self-harm": 0.9 } : {}) });
+ok(x.r.nivel === "duda", "hablar de la muerte nunca pasa de duda", x.r);
+ok(juzga({ categories: { harassment: !0 }, category_scores: { harassment: 0.2 } }).nivel === "duda", "si OpenAI lo marca, al menos duda");
+x = await lanza({ data: { ...base, story: "Llámame al 600 123 456" } });
+ok(x.r.nivel === "duda" && /teléfono/.test(x.r.motivos[0].m), "un teléfono: duda", x.r);
+ok(!contacto("2010-05-01 a 2024-12-03. Vivió 2010 - 2024. 12/05/2010 - 03/12/2024").length, "las fechas no son teléfonos", contacto("2010-05-01 a 2024-12-03. Vivió 2010 - 2024. 12/05/2010 - 03/12/2024"));
+ok(contacto("escribe a ana@ejemplo.com").includes("un correo") && contacto("mira www.tienda.example").includes("un enlace"), "correo y enlace sí");
+ok(!contacto("Era muy buena.Es la mejor. Jugaba con el sr.Pérez").length, "un punto pegado no es un enlace", contacto("Era muy buena.Es la mejor."));
+x = await lanza({ foto: 404 });
+ok(x.r.nivel === "duda" && x.r.motivos.some((m) => /no se ha podido mirar/.test(m.m)), "foto que no se abre: duda, no limpio", x.r);
+x = await lanza({ data: { ...base, photos: Array.from({ length: 30 }, (_, i) => `${ID}/${String(i).padStart(10, "0")}.jpg`) } });
+ok(x.r.nivel === "duda" && x.r.motivos.some((m) => /sin mirar/.test(m.m)), "demasiadas fotos: lo dice");
+x = await lanza({ data: { ...base, sound: ID + "/dddddddddd.mp3" } });
+ok(x.r.nivel === "duda" && x.r.motivos[0].que === "sonido", "el sonido hay que escucharlo");
+x = await lanza({ openai: (n) => (n === 1 ? [429, { "retry-after": "3" }] : null) });
+ok(x.st === 200 && x.esperas[0] === 3000, "si OpenAI pide calma, espera y sigue", x.esperas);
+x = await lanza({ openai: () => [429] });
+ok(x.st === 502 && x.r.error === "despacio" && !x.guardado, "sin cupo: sin opinión y nada guardado", x.r);
+x = await lanza({ openai: () => [401] });
+ok(x.st === 502 && !x.guardado && x.moderado.length === 1, "clave mala: sin opinión y no insiste");
+x = await lanza({ guardar: 500 });
+ok(x.st === 502, "si no se puede guardar, lo dice");
+x = await lanza({ admin: !1 });
+ok(x.st === 403 && !x.moderado.length, "quien no revisa no gasta nada");
+x = await lanza({ fila: !1 });
+ok(x.r.nada && !x.moderado.length, "ya mirado: no se vuelve a mandar");
+x = await lanza({ clave: "" });
+ok(x.st === 503 && !x.pedidos.length, "sin clave no hace nada");
+x = await lanza({ req: { body: JSON.stringify({ id: "../../x" }) } });
+ok(x.st === 400 && !x.pedidos.length, "un identificador raro no pasa");
+x = await lanza({ req: { headers: { apikey: "publica", origin: "https://otra.example" } } });
+ok(x.st === 401 && !x.h.get("access-control-allow-origin"), "sin sesión, o desde otra web, no");
+ok(textos({ name: " A ", tags: ["b", "b"], likes: ["pelota"], jardin: ["zz"] }).join() === "A,b,pelota" && rutas({ image: "x" }, ID).length === 0, "recoge los textos sin repetir");
+console.log(mal ? `\n${mal} fallos` : "\nTodo bien.");
+process.exit(mal ? 1 : 0);
