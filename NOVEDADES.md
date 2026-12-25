@@ -2,6 +2,10 @@
 
 Resumen para probar y para quien siga trabajando en el código (ver también `LAVADO.md`).
 
+## Menús en Safari
+- `menus.js` ya no reparte con columnas de CSS: Safari no respeta `break-inside` en las rejillas y partía las tarjetas. `corta()` mide las piezas y decide dónde acaba cada página; `clip-path` tapa lo de la siguiente.
+- `pruebas/menus-safari.py` recorre todas las ventanas en WebKitGTK y falla si algo sale cortado o encima de otra cosa.
+
 ## Panteón para mucha gente
 - `supabase/migrations/20261225000000_evergrove_panteon.sql` (**sin aplicar todavía**): lista `eg_nichos` con número fijo, `eg_nicho_piso`, `eg_nicho_buscar`. El juego usa las de antes mientras no estén.
 - Medido en un Postgres local con 200.000 recuerdos y 2 núcleos: piso 5000, de 4 s a menos de 1 ms; buscar «luna», de 1,7 s a menos de 1 ms. Con 40 conexiones a la vez: piso, de 43 s a 5 ms; buscar, de 69 s a 7 ms.

@@ -34,8 +34,10 @@
         DER = `M9 5l7 7-7 7`;
 
       // ================= Páginas en vez de scroll =================
-      // El contenido se reparte en columnas del ancho de la ventana (CSS multicolumna) y se pasa de
-      // una a otra. Si cabe entero, no hay ni páginas ni puntos.
+      // El contenido sigue seguido, de arriba abajo, y cada página enseña un tramo. Los cortes se
+      // miden: nunca caen dentro de un botón, una tarjeta, una foto o una línea de texto. (Antes se
+      // usaban columnas de CSS, pero Safari no respeta «no partir» en las rejillas y en el iPhone
+      // salían las tarjetas cortadas.) Si cabe entero, no hay ni páginas ni puntos.
       const barra = ui.el(`div`, ``, `mn-pie`),
         atras = boton(`Página anterior`, IZQ, `mn-flecha`, () => ir(pag - 1)),
         sig = boton(`Página siguiente`, DER, `mn-flecha`, () => ir(pag + 1)),
@@ -45,7 +47,7 @@
       let caja = null, // lo que se reparte en páginas
         pag = 0,
         n = 1,
-        paso = 1;
+        cortes = [0]; // dónde empieza cada página, y al final dónde acaba la última
       const suave = () => !matchMedia(`(prefers-reduced-motion:reduce)`).matches && !E.api?.lv?.calm?.();
       function pinta() {
         ((atras.disabled = pag <= 0), (sig.disabled = pag >= n - 1));
@@ -65,14 +67,71 @@
         }
       }
       function ir(k, ya) {
+        const antes = pag;
         pag = Math.max(0, Math.min(n - 1, k));
-        caja?.scrollTo({ left: pag * paso, behavior: ya || !suave() ? `auto` : `smooth` });
+        if (caja) {
+          const h = caja.clientHeight;
+          caja.scrollTop = cortes[pag];
+          // lo que ya es de la página siguiente no se asoma por abajo
+          caja.style.clipPath = `inset(-80px -70px ${Math.max(0, h - (cortes[pag + 1] - cortes[pag]))}px -70px)`; // el título de la ventana queda por encima
+          if (!ya && pag !== antes && suave()) caja.animate?.([{ opacity: 0.15 }, { opacity: 1 }], { duration: 170, easing: `ease-out` });
+        }
         pinta();
       }
       function suelta() {
         if (!caja) return;
-        (caja.classList.remove(`mn-cols`), caja.style.removeProperty(`--mn-h`), (caja.onscroll = null));
+        (caja.classList.remove(`mn-cols`), caja.style.removeProperty(`--mn-h`), caja.style.removeProperty(`--mn-cola`), (caja.style.clipPath = ``), (caja.scrollTop = 0), (caja.onscroll = null));
         caja = null;
+      }
+      const ENTERO = `article,li,tr,button,label,input,select,textarea,.mn-ops,.mn-hora,.portrait,canvas,img,svg,video,audio`,
+        TITULO = `h3,h4,summary,.mn-campo,.chip-title`;
+      // Las piezas que no se parten, en alturas desde lo alto de la caja
+      function piezas(c, h) {
+        const y0 = c.getBoundingClientRect().top - c.scrollTop,
+          l = [];
+        const mete = (r) => r.height > 0 && r.width > 0 && l.push([r.top - y0, r.bottom - y0]);
+        for (const e of c.querySelectorAll(ENTERO)) {
+          const r = e.getBoundingClientRect();
+          r.height <= h && mete(r);
+        }
+        // títulos: se van con lo que viene detrás
+        for (const e of c.querySelectorAll(TITULO)) {
+          const r = e.getBoundingClientRect();
+          if (!r.height || !r.width) continue;
+          let sig = null;
+          for (let q = e; q && q !== c && !sig; q = q.parentElement) for (let x = q.nextElementSibling; x && !sig; x = x.nextElementSibling) x.getBoundingClientRect().height && (sig = x);
+          const d = sig?.querySelector(ENTERO)?.getBoundingClientRect() ?? sig?.getBoundingClientRect(),
+            fin = d?.height ? Math.min(d.bottom, d.top + 60) : r.bottom;
+          l.push([r.top - y0, Math.max(r.bottom, fin) - y0]);
+        }
+        // textos: línea a línea
+        const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT),
+          g = document.createRange();
+        for (let t = w.nextNode(); t; t = w.nextNode()) {
+          if (!t.data.trim()) continue;
+          g.selectNodeContents(t);
+          for (const r of g.getClientRects()) mete(r);
+        }
+        return l;
+      }
+      function corta(c) {
+        const h = c.clientHeight,
+          total = c.scrollHeight,
+          l = piezas(c, h),
+          fin = Math.min(total, Math.max(0, ...l.map((e) => e[1])) + 2),
+          k = [0];
+        for (let y = 0; fin - y > h + 1 && k.length < 200; ) {
+          let hasta = y + h;
+          for (let cambia = !0; cambia; ) {
+            cambia = !1;
+            for (const [a, b] of l) a < hasta - 0.5 && b > hasta + 0.5 && a > y + 1 && ((hasta = a), (cambia = !0));
+          }
+          // la página siguiente empieza en su primera pieza, sin arrastrar el hueco
+          const primera = Math.min(...l.filter((e) => e[0] >= hasta - 1).map((e) => e[0]));
+          y = Number.isFinite(primera) ? Math.max(hasta, primera - 4) : hasta;
+          k.push(y);
+        }
+        return (k.push(fin), k);
       }
       // qué se pagina en esta ventana, y cuánto alto tiene
       function cual() {
@@ -80,10 +139,10 @@
         if (!s) return null;
         const mapa = s.querySelector(`.map-right`);
         if (mapa) return estrecho() && dlg.dataset.mnTab !== `lugares` ? null : mapa;
-        const traje = s.querySelector(`.outfitter > .garments:not([hidden]), .outfitter .garments:not([hidden])`);
+        const traje = s.querySelector(`.outfitter :is(.garments,.extras):not([hidden])`);
         // en pantallas muy bajas se pagina la ventana entera, con el muñeco en la primera
         if (traje && innerHeight < 600 && !bajo()) return s;
-        if (traje) return [...s.querySelectorAll(`.outfitter .garments`)].find((e) => e.offsetParent) ?? traje;
+        if (traje) return [...s.querySelectorAll(`.outfitter :is(.garments,.extras)`)].find((e) => e.offsetParent) ?? traje;
         return s;
       }
       // móvil tumbado: poca altura; el mapa y el viajero van a dos columnas
@@ -124,17 +183,18 @@
               alto = Math.max(bajo() ? 60 : 96, alto - pasa);
               c.style.setProperty(`--mn-h`, alto + `px`);
             }
-            const w = c.clientWidth,
-              g = parseFloat(getComputedStyle(c).columnGap) || 0;
-            paso = w + g;
-            n = Math.max(1, Math.round((c.scrollWidth + g) / paso));
+            cortes = corta(c);
+            n = cortes.length - 1;
+            // que se pueda bajar hasta la última aunque sea corta
+            c.style.setProperty(`--mn-cola`, Math.max(0, Math.ceil(cortes[n - 1] + c.clientHeight - c.scrollHeight)) + `px`);
             barra.hidden = n < 2;
-            let id;
+            // si algo mueve la caja (el foco del teclado, el lector de pantalla), se va a esa página
             c.onscroll = () => {
-              const k = Math.round(c.scrollLeft / paso);
-              k !== pag && ((pag = Math.max(0, Math.min(n - 1, k))), pinta());
-              clearTimeout(id);
-              id = setTimeout(() => Math.abs(c.scrollLeft - pag * paso) > 1 && ir(pag), 110);
+              if (Math.abs(c.scrollTop - cortes[pag]) < 2) return;
+              const y = c.scrollTop + c.clientHeight / 2;
+              let k = 0;
+              while (k < n - 1 && cortes[k + 1] <= y) k++;
+              ir(k, !0);
             };
             ir(antes, !0);
           }
@@ -388,6 +448,38 @@
       dlg.addEventListener(`load`, pide, !0);
       dlg.addEventListener(`toggle`, pide, !0);
       document.fonts?.ready?.then(pide);
+      dlg.addEventListener(`focusin`, (e) => {
+        if (!caja?.contains(e.target) || n < 2) return;
+        const y = e.target.getBoundingClientRect().top - caja.getBoundingClientRect().top + caja.scrollTop + 2;
+        let k = 0;
+        while (k < n - 1 && cortes[k + 1] <= y) k++;
+        k !== pag && ir(k, !0);
+      });
+      // con el dedo, a los lados o arriba y abajo; con la rueda, igual
+      let dedo = null;
+      dlg.addEventListener(`touchstart`, (e) => (dedo = caja && n > 1 && e.touches.length === 1 && caja.contains(e.target) && !e.target.closest(`input[type=range],canvas,.map,textarea`) ? [e.touches[0].clientX, e.touches[0].clientY] : null), { passive: !0 });
+      dlg.addEventListener(
+        `touchend`,
+        (e) => {
+          if (!dedo) return;
+          const x = e.changedTouches[0].clientX - dedo[0],
+            y = e.changedTouches[0].clientY - dedo[1],
+            d = Math.abs(x) > Math.abs(y) ? x : y;
+          ((dedo = null), Math.abs(d) > 36 && ir(pag + (d < 0 ? 1 : -1)));
+        },
+        { passive: !0 },
+      );
+      let rueda = 0;
+      dlg.addEventListener(
+        `wheel`,
+        (e) => {
+          if (!caja?.contains(e.target) || n < 2) return;
+          const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+          if (Math.abs(d) < 8 || performance.now() - rueda < 320) return;
+          ((rueda = performance.now()), ir(pag + (d > 0 ? 1 : -1)));
+        },
+        { passive: !0 },
+      );
       // flechas del teclado para pasar de página, salvo al escribir o en una barra
       dlg.addEventListener(`keydown`, (e) => {
         if (n < 2 || !caja || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
@@ -414,11 +506,11 @@
 .mn dialog p{margin:0 0 12px}
 .mn dialog>section>p.muted,.mn dialog .lv-pesca>p,.mn dialog .finder .match-note{text-align:center;text-wrap:balance}
 /* ---- páginas ---- */
-.mn dialog .mn-cols{height:var(--mn-h);columns:auto;column-width:100%;column-count:1;column-fill:auto;column-gap:calc(var(--mn-m)*2);overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x}
-.mn dialog .mn-cols::-webkit-scrollbar{display:none}
+.mn dialog .mn-cols{height:var(--mn-h);overflow:hidden;overscroll-behavior:contain;touch-action:pinch-zoom}
+.mn dialog .mn-cols:after{content:"";display:block;height:var(--mn-cola,0px)}
 .mn dialog>section.mn-cols{margin-bottom:0}
-.mn dialog .mn-cols :is(article,li,tr,button,label,.mn-ops,.mn-hora,.lv-chips,.look-chips,.portrait,canvas,h3+*:is(p)){break-inside:avoid}
-.mn dialog .mn-cols :is(h3,h4,.mn-campo,.chip-title){break-after:avoid;break-inside:avoid}
+/* dentro de una página no hay otra caja con su propio desplazamiento */
+.mn dialog>section :is(.vault-list,.maplist,.finder,.match-list,ul,ol){overflow:visible!important;max-height:none!important}
 .mn .mn-pie{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;height:56px;padding:0 12px 6px}
 .mn .mn-pie[hidden]{display:none}
 .mn .mn-flecha{width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:none;color:inherit;display:grid;place-items:center}
@@ -496,7 +588,7 @@
 .mn dialog .map-right h3:first-child{margin-top:0}
 .mn dialog .map-right .maplist{gap:8px;margin:0 0 12px}
 .mn dialog .map-right .maplist button{min-height:52px;border:0;border-radius:14px;background:#fffdf6;box-shadow:0 1px 0 #153c3314;padding:7px 9px;margin:0;font-size:.86rem;align-items:center}
-.mn dialog .map-right .maplist button small{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
+.mn dialog .map-right .maplist button small{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .mn dialog .map-right .maplist button{min-height:60px}
 .mn dialog .map-more>summary{list-style:none;font:500 1.02rem Fraunces,serif;text-align:center;padding:8px 0 10px;pointer-events:none}
 .mn dialog .map-more>summary::-webkit-details-marker{display:none}
@@ -533,6 +625,15 @@
 .mn dialog .outfit-panels .colour-pick input::-webkit-color-swatch-wrapper{padding:0}.mn dialog .outfit-panels .colour-pick input::-webkit-color-swatch{border:0;border-radius:50%}
 .mn dialog .outfit-panels .garments>label{margin:0 0 10px;text-align:center}
 .mn dialog .chip-title{text-align:center;margin:2px 0 7px;font-size:.84rem;opacity:.82}
+/* ---- panteón ---- */
+.mn dialog .vault-nav{display:grid;grid-template-columns:1fr 66px 1fr 1fr .6fr;gap:6px;margin:0 0 8px}
+.mn dialog .vault-nav input[type=number]{width:100%;min-width:0;min-height:44px;padding:4px 6px;text-align:center;font-size:16px;margin:0}
+.mn dialog section :is(.vault-nav,.vault-tabs,.vault-chips)>button.line,.mn dialog section :is(.vault-tabs,.vault-chips)>button.primary{width:100%;min-width:0;min-height:44px;margin:0;padding:4px;border-radius:13px;font-size:.78rem;line-height:1.1;gap:4px;display:flex;align-items:center;justify-content:center;text-align:center}
+.mn dialog .vault-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 8px}
+.mn dialog .vault-tabs~.vault-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 6px}
+.mn dialog .vault-list{margin:0}.mn dialog .vault-list li{padding:5px 2px}
+.mn dialog .vault-list li>button.line{min-height:44px;margin:0;width:auto;padding:4px 14px;border-radius:13px}
+.mn dialog .vault-list li.lv-mas{display:block;text-align:center;border:0;opacity:.75;padding:12px 0}
 /* ---- crear, fichas y textos ---- */
 .mn dialog .photo-drop{display:flex;justify-content:center;width:100%;box-sizing:border-box;border-radius:16px;min-height:54px;margin:0 0 14px}
 .mn dialog .lv-steps+p.muted{text-align:center}
@@ -563,19 +664,24 @@
 .mn dialog>section:has(>.map-layout){display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:14px;margin-bottom:8px}
 .mn dialog>section:has(>.map-layout)>.lv-buscar{grid-column:2;grid-row:1;margin:0 0 8px}
 .mn dialog>section:has(>.map-layout)>.lv-buscar input{min-height:44px;height:44px;font-size:16px}
+.mn dialog>section:has(>.map-layout)>.lv-buscar input::placeholder{font-size:12.5px}
 .mn dialog .mn-tabs{display:none}
 .mn dialog .map-layout{display:contents}
-.mn dialog .map-left{grid-column:1;grid-row:1/span 2;position:relative;min-width:0;height:calc(var(--alto) - 58px)}
+.mn dialog .map-left{grid-column:1;grid-row:1/span 2;position:static;min-width:0;height:calc(var(--alto) - 58px)}
 .mn dialog .map-right{grid-column:2;grid-row:2;min-width:0}
-.mn dialog .map-left .map{height:100%;max-height:none;max-width:none;width:100%;margin:0}
+.mn dialog .map-left .map{height:100%;max-height:none;max-width:none;width:100%;margin:0;overflow:hidden;border-radius:16px;background:#f4f3f0}
 .mn dialog .map-left .map svg{width:100%;height:100%;max-height:none}
-.mn dialog .map-left .map-switch{position:absolute;left:8px;top:8px;z-index:2;width:auto;min-height:40px;margin:0;padding:4px 12px;font-size:.8rem;box-shadow:0 2px 8px #153c3333}
+.mn dialog .map-left .map-switch{position:absolute;left:14px;top:4px;z-index:3;width:auto;max-width:34%;min-height:42px;margin:0;padding:4px 14px;font-size:.84rem}
 .mn dialog .map-left>p.muted{display:none}
-.mn dialog .credit-map:not([hidden]){display:block;position:absolute;left:4px;right:60px;bottom:2px;z-index:2;font-size:.56rem;line-height:1.2;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.mn dialog .credit-map:not([hidden]){display:block;position:absolute;left:18px;right:52%;bottom:10px;z-index:2;font-size:.56rem;line-height:1.2;text-shadow:0 0 3px #fff,0 0 3px #fff}
 .mn dialog .map-right .maplist{grid-template-columns:1fr 1fr;gap:6px}
-.mn dialog .map-right .maplist button{min-height:48px;padding:4px 8px}
+.mn dialog .map-right .maplist button{min-height:46px;padding:4px 8px}
+.mn dialog .map-right .maplist button small{display:none!important}
 .mn dialog:has(.map-layout)>.mn-pie{margin-left:calc(14px + (100% - 42px)*.5454 + 14px);padding:0 8px;position:absolute;left:0;right:0;bottom:2px}
 .mn dialog .map-right.mn-cols{margin-bottom:38px}
+.mn dialog .vault-tabs~.vault-chips{grid-template-columns:repeat(6,1fr)}
+.mn dialog .vault-list{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.mn dialog .vault-list li{min-width:0}
+.mn dialog .vault-list li.lv-otras-t,.mn dialog .vault-list li.lv-mas{grid-column:1/-1}
 /* viajero: el muñeco siempre a la vista */
 .mn dialog>section:has(>.outfitter){position:static}
 .mn dialog .outfitter{display:grid!important;grid-template-columns:196px minmax(0,1fr);gap:0 14px;align-items:start}
@@ -590,7 +696,7 @@
 .mn dialog>section>.outfitter~.primary{position:absolute;left:14px;bottom:8px;width:196px;min-height:44px;margin:0;font-size:.86rem;padding:4px 8px}
 .mn dialog:has(.outfitter)>.mn-pie{position:absolute;left:220px;width:calc(50% - 176px);min-width:150px;bottom:8px;padding:0;grid-template-columns:40px 1fr 40px}
 .mn dialog:has(.outfitter)>.mn-pie .mn-punto{width:14px}
-.mn dialog .outfit-panels .garments{margin-bottom:60px}
+.mn dialog .outfit-panels :is(.garments,.extras){margin-bottom:60px}
 }
 @media (max-height:340px) and (orientation:landscape){.mn .mn-ficha{gap:3px;padding:3px}.mn .mn-ficha i{width:32px;height:32px}}
 @media (prefers-reduced-motion:reduce){.mn dialog *{transition:none!important}}

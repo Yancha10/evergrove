@@ -51280,7 +51280,7 @@ vec3 egCine(vec3 c){
         ((S.z = nz), lvgFrame(S));
       };
       let bar = document.createElement(`div`);
-      bar.style.cssText = `position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;border-radius:8px;overflow:hidden;box-shadow:0 1px 4px #0004;background:#fff`;
+      bar.style.cssText = `position:absolute;left:8px;bottom:34px;display:flex;flex-direction:column;border-radius:10px;overflow:hidden;box-shadow:0 1px 4px #0004;background:#fff`;
       for (let [t, k, lab] of [
         [`+`, 2, `Acercar`],
         [`−`, 0.5, `Alejar`],
@@ -51289,7 +51289,7 @@ vec3 egCine(vec3 c){
         b.type = `button`;
         b.textContent = t;
         b.setAttribute(`aria-label`, lab);
-        b.style.cssText = `width:34px;height:34px;border:0;background:#fff;color:#5f6368;font:500 22px/1 Roboto,Arial,sans-serif;padding:0;cursor:pointer;min-height:0;display:flex;align-items:center;justify-content:center` + (k < 1 ? `;border-top:1px solid #e8eaed` : ``);
+        b.style.cssText = `width:42px;height:40px;border:0;background:#fff;color:#5f6368;font:500 22px/1 Roboto,Arial,sans-serif;padding:0;cursor:pointer;min-height:0;display:flex;align-items:center;justify-content:center` + (k < 1 ? `;border-top:1px solid #e8eaed` : ``);
         b.onclick = (e) => (e.stopPropagation(), zoom(k));
         bar.append(b);
       }
@@ -51461,10 +51461,10 @@ vec3 egCine(vec3 c){
         lvgLabel(17, 56, `Altos`, { fs: 7.4, col: LVG.txt2, anchor: `start`, bold: !0 }) +
         lvgLabel(118, 161, `Valle`, { fs: 7.4, col: `#137333`, bold: !0 }) +
         lvgLabel(240, 196, `Oasis`, { fs: 7.4, col: `#8d6e1f`, bold: !0 }) +
-        lvgLabel(153, 99, `Lago`, { fs: 5.6, col: LVG.wtxt, italic: !0 }) +
+        lvgLabel(161, 119, `Lago`, { fs: 5.6, col: LVG.wtxt, italic: !0 }) +
         pin(`home`, `home`, `Inicio`) +
         pin(`oak`, `tree`, `Roble`) +
-        pin(`lake`, `wave`, `Puente`, { left: !0 }) +
+        pin(`lake`, `wave`, `Puente`) +
         pin(`ice`, `wave`, `Hielo`) +
         pin(`pool`, `wave`, `Poza`) +
         pin(`portal`, `star`, `Observatorio`) +
@@ -53263,15 +53263,18 @@ vec3 egCine(vec3 c){
             }[t]
           : null,
         n = r.list().filter((t) => !t.empty && (!e || e.some((e) => t.species.includes(e))));
-      for (let e of n.slice(0, 120)) p.append(m(e, i.level));
-      let a = r.list().find((e) => e.empty);
-      a &&
+      // primero las familias de verdad; el resto se encuentra antes por su nombre que pasando páginas
+      n.sort((e, t) => !!(t.familia || t.claim) - !!(e.familia || e.claim));
+      for (let e of n.slice(0, 40)) p.append(m(e, i.level));
+      n.length > 40 && p.append(a(`li`, `Hay más en este piso. Búscalos por su nombre.`, `lv-mas`));
+      let lvHueco = r.list().find((e) => e.empty);
+      lvHueco &&
         Q.append(
           o(
             `Dar un lugar a tu mascota en este piso`,
             () => (
               fL(),
-              r.show(a.i),
+              r.show(lvHueco.i),
               dL(`Este hueco está libre. En la versión completa pondrás aquí su foto y su nombre.`)
             ),
             `leaf`,
