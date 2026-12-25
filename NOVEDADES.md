@@ -6,6 +6,9 @@ Resumen para probar y para quien siga trabajando en el código (ver también `LA
 - `menus.js` ya no reparte con columnas de CSS: Safari no respeta `break-inside` en las rejillas y partía las tarjetas. `corta()` mide las piezas y decide dónde acaba cada página; `clip-path` tapa lo de la siguiente.
 - `pruebas/menus-safari.py` recorre todas las ventanas en WebKitGTK y falla si algo sale cortado o encima de otra cosa.
 
+## Aspecto de noche
+- `src/plugins/zz-noche.js`: solo colores, encima de todo lo demás. No se aplica con `html.lv-contraste`. Texto de todas las ventanas con contraste de 4,3 o más.
+
 ## Fichas en 3D, buscar, crear y elegir nicho
 - `src/plugins/ficha-memorial.js`: portada de `card` y `nicho`. `E.memorial3d.escena(canvas, memorial, {nicho, velas, flores, siempre})` y `.miniatura(img, memorial)`. Dibuja con `lv.escena.pinta` (destino propio, sin tocar el lienzo del juego), solo con la portada a la vista; baja la resolución si un cuadro pasa de 26 ms. 14 fichas seguidas: mismas texturas y búferes al cerrar.
 - `src/plugins/elegir-nicho.js` usa `pantheon.cerca/pick/open`. `lvMira` en la cámara levanta la vista hacia los nichos altos.

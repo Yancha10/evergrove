@@ -46421,12 +46421,12 @@ void main(){
   function hM(e, t, n, r, i, a) {
     let o = new yp(),
       s = pM(t, r, ``, void 0, a);
-    o.background = new G(`#e6e8cf`);
+    o.background = new G(globalThis.document?.documentElement.classList.contains(`lv-contraste`) ? `#e6e8cf` : `#2b4769`);
     let c = new ay(`#fff4ce`, 2.45);
     c.position.set(2, 4, 3);
     let l = new ry(-0.91, 0.91, 1.076, -1.076, 0.1, 12);
     (l.position.set(0, 1.43, 4), l.lookAt(0, 0.845, 0), (s.root.rotation.y = i));
-    let u = new K(new d1(0.5, 48), new hg({ color: `#bec6a4` }));
+    let u = new K(new d1(0.5, 48), new hg({ color: globalThis.document?.documentElement.classList.contains(`lv-contraste`) ? `#bec6a4` : `#1b3150` }));
     ((u.material.userData.owned = !0),
       (u.rotation.x = -Math.PI / 2),
       u.scale.set(1.21, 0.78, 1),
@@ -50458,7 +50458,7 @@ vec3 egCine(vec3 c){
             transform: `translateX(-50%)`,
             padding: `5px 13px`,
             borderRadius: `999px`,
-            background: `#13373099`,
+            background: `#13233b99`,
             color: `#fffaed`,
             font: `500 0.8rem system-ui, sans-serif`,
             pointerEvents: `none`,

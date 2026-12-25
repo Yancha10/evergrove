@@ -5,6 +5,9 @@ Cada vez que se publique algo, una línea aquí: `- HH:MM Título: qué cambia p
 de nadie y sin contar por dónde va la seguridad. `tools/build.mjs` lo mete en la app y avisa si falta el día de hoy.
 
 ## 2026-12-25
+- 13:17 Todos los menús tienen ya el aspecto de la ficha de la lápida: azul de noche, letras crema y dorado. También el mapa, los ajustes, el viajero, el taller, los amigos y los botones de la pantalla principal.
+- 13:17 En el iPhone, la ficha ya enseña el nombre de la mascota arriba y no tiene páginas vacías.
+- 13:17 La ventana de amigos se abría con el título encima del texto; ya se lee bien.
 - 12:47 Al abrir un recuerdo o un nicho se ve su lápida de verdad, en 3D, de noche y con velas. Se gira con el dedo, y la vela o la flor que dejas aparece delante.
 - 12:47 En la pared del panteón ya se puede elegir cualquier nicho: tócalo, o sube y baja por la columna con las flechas (en el teclado, Q y Z). El elegido se marca con luz.
 - 12:47 Crear un recuerdo enseña arriba cómo va quedando la lápida, con dibujos de cada animal y una miniatura de cada forma.

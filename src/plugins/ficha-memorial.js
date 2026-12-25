@@ -451,13 +451,14 @@
       const css = document.createElement(`style`);
       css.textContent = `
 .mn dialog.lv-noche[open][data-mn-pag="0"]{background:radial-gradient(130% 75% at 50% 32%,#2a4463,#13233b 52%,#0a1424);color:#f7ecd4;box-shadow:0 24px 80px #000a,inset 0 0 0 1px #e9c57c55}
-.mn dialog.lv-noche[data-mn-pag="0"]>section>h2{color:#f3d592;font-size:1.6rem;text-shadow:0 2px 10px #000a;z-index:2;pointer-events:none}
+.mn dialog.lv-noche[data-mn-pag="0"]>section>h2{color:#f3d592;font-size:1.6rem;text-shadow:0 2px 10px #000a;pointer-events:none}
 .mn dialog.lv-noche[data-mn-pag="0"]>.close{background:#ffffff1f;color:#fff}
 .mn dialog.lv-noche>section{margin-left:0;margin-right:0;padding:0 var(--mn-m)}
 .lv-memo{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:min(560px,68vh);text-align:center}
 .mn-cols>.lv-memo{height:calc(var(--mn-h) - 1px);min-height:0;margin-bottom:10px}
 .lv-memo-escena{position:relative;min-height:0;margin:0 calc(var(--mn-m)*-1)}
 .lv-memo-escena canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y;outline-offset:-6px;-webkit-mask-image:linear-gradient(#0000,#000 9%,#000 88%,#0000);mask-image:linear-gradient(#0000,#000 9%,#000 88%,#0000)}
+.mn dialog.lv-noche[data-mn-pag]:not([data-mn-pag="0"]) .lv-memo canvas{display:none} /* en Safari, un lienzo recortado se llevaba el título */
 .lv-memo-escena canvas:active{cursor:grabbing}
 .mn dialog .lv-memo-pie{position:relative;padding:2px 0 4px}
 .mn dialog .lv-memo-pie .kind{margin:0;font-size:.86rem;font-weight:600;letter-spacing:.06em;color:#e9c57c}

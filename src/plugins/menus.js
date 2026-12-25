@@ -73,7 +73,8 @@
           const h = caja.clientHeight;
           caja.scrollTop = cortes[pag];
           // lo que ya es de la página siguiente no se asoma por abajo
-          caja.style.clipPath = `inset(-80px -70px ${Math.max(0, h - (cortes[pag + 1] - cortes[pag]))}px -70px)`; // el título de la ventana queda por encima
+          const sobra = Math.max(0, h - (cortes[pag + 1] - cortes[pag]));
+          caja.style.clipPath = sobra > (pag === 0 && caja.querySelector(`.lv-memo`) ? 11 : 0) ? `inset(-80px -70px ${sobra}px -70px)` : ``; // el título de la ventana queda por encima
           if (!ya && pag !== antes && suave()) caja.animate?.([{ opacity: 0.15 }, { opacity: 1 }], { duration: 170, easing: `ease-out` });
         }
         (dlg.dataset.mnPag !== String(pag) && (dlg.dataset.mnPag = pag), pinta());
@@ -89,17 +90,20 @@
       function piezas(c, h) {
         const y0 = c.getBoundingClientRect().top - c.scrollTop,
           l = [];
+        // lo de dentro de un desplegable cerrado no se ve, pero Safari le da medidas igual
+        const plegado = (e) => { const d = e.closest(`details:not([open])`); return !!d && c.contains(d) && !d.querySelector(`:scope > summary`)?.contains(e); };
         const mete = (r) => r.height > 0 && r.width > 0 && l.push([r.top - y0, r.bottom - y0]);
         for (const e of c.querySelectorAll(ENTERO)) {
+          if (plegado(e)) continue;
           const r = e.getBoundingClientRect();
           r.height <= h && mete(r);
         }
         // títulos: se van con lo que viene detrás
         for (const e of c.querySelectorAll(TITULO)) {
           const r = e.getBoundingClientRect();
-          if (!r.height || !r.width) continue;
+          if (!r.height || !r.width || plegado(e)) continue;
           let sig = null;
-          for (let q = e; q && q !== c && !sig; q = q.parentElement) for (let x = q.nextElementSibling; x && !sig; x = x.nextElementSibling) x.getBoundingClientRect().height && (sig = x);
+          for (let q = e; q && q !== c && !sig && !(q !== e && q.matches(`.lv-rc,.guestbook,.companion-choice`)); q = q.parentElement) for (let x = q.nextElementSibling; x && !sig; x = x.nextElementSibling) x.getBoundingClientRect().height && (sig = x);
           const d = sig?.querySelector(ENTERO)?.getBoundingClientRect() ?? sig?.getBoundingClientRect(),
             fin = d?.height ? Math.min(d.bottom, d.top + 60) : r.bottom;
           l.push([r.top - y0, Math.max(r.bottom, fin) - y0]);
@@ -108,7 +112,7 @@
         const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT),
           g = document.createRange();
         for (let t = w.nextNode(); t; t = w.nextNode()) {
-          if (!t.data.trim()) continue;
+          if (!t.data.trim() || plegado(t.parentElement)) continue;
           g.selectNodeContents(t);
           for (const r of g.getClientRects()) mete(r);
         }
